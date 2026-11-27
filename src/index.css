@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #111518;
+    color: #ede7dc;
+    overflow-x: hidden;
+  }
+}
+
+@keyframes gentle-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes tip-tremble {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-2.5px, 1px); }
+  40% { transform: translate(2.5px, -1px); }
+  60% { transform: translate(-2px, -1px); }
+  80% { transform: translate(2px, 1px); }
+}
+
+@keyframes dust-rise {
+  0% {
+    opacity: 0.85;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.4);
+  }
+}
+
+.animate-undo-urgent {
+  animation: gentle-pulse 1.3s ease-in-out infinite;
+}
+
+.animate-tip-tremble {
+  animation: tip-tremble 280ms ease-out;
+}
+
+.animate-dust-rise {
+  animation: dust-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-undo-urgent,
+  .animate-tip-tremble,
+  .animate-dust-rise {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Racines",
+  "description": "Prototype de jeu de puzzle-plateforme sur grille où une créature traverse des ruines suspendues en faisant pousser des racines qui puisent l'eau des pierres par zone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

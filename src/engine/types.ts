@@ -1,0 +1,111 @@
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export type CellKind = 'stone' | 'empty' | 'void' | 'exit';
+
+export type ZonePalette = 'emerald' | 'amber';
+
+export interface ZoneDef {
+  id: string;
+  name: string;
+  maxDrops: number;
+  palette: ZonePalette;
+  /** Returns true if cell (x, y) belongs to this zone */
+  contains: (x: number, y: number) => boolean;
+}
+
+export interface RootDef {
+  id: string;
+  label: string;
+  seedPos: Point;
+  /** Ordered path of cells from index 0 (closest to seed) to tip */
+  path: Point[];
+}
+
+export type PlateType = 'held' | 'latch';
+
+export interface PlateDef {
+  id: string;
+  pos: Point;
+  type: PlateType;
+  glyph: 'diamond' | 'crescent' | 'triangle';
+}
+
+export interface DoorDef {
+  id: string;
+  pos: Point;
+  linkedPlateId: string;
+  glyph: 'diamond' | 'crescent' | 'triangle';
+  isExit?: boolean;
+}
+
+export interface BlockDef {
+  id: string;
+  startPos: Point;
+}
+
+export interface LevelDef {
+  id: string;
+  index: number;
+  title: string;
+  subtitle: string;
+  width: number;
+  height: number;
+  /** Row-major [y][x], where y=0 is bottom and y=height-1 is top */
+  cells: CellKind[][];
+  zones: ZoneDef[];
+  roots: RootDef[];
+  plates: PlateDef[];
+  doors: DoorDef[];
+  blocks: BlockDef[];
+  startPos: Point;
+}
+
+export interface GameState {
+  creaturePos: Point;
+  lastSafePos: Point;
+  facing: -1 | 1;
+  rootLengths: Record<string, number>;
+  blocks: Record<string, Point>;
+  latchedPlates: Record<string, boolean>;
+}
+
+export type ControlMode = 'halo' | 'global';
+
+export interface WaterStatus {
+  maxDrops: number;
+  usedDrops: number;
+  remainingDrops: number;
+}
+
+export interface RetractionPreview {
+  rootId: string;
+  segmentPos: Point;
+  zoneId: string;
+  affectedCreature: boolean;
+  affectedBlockIds: string[];
+  deactivatingPlateIds: string[];
+  closingDoorIds: string[];
+}
+
+export type GrowOutcome =
+  | { status: 'ok'; pushedBlock: boolean; latchedPlate: boolean; carriedCreature: boolean }
+  | { status: 'dry'; zoneId: string; tipPos: Point }
+  | { status: 'blocked'; tipPos: Point }
+  | { status: 'max' }
+  | { status: 'out_of_range' };
+
+export type RetractOutcome =
+  | { status: 'ok'; freedZoneId: string }
+  | { status: 'min' }
+  | { status: 'out_of_range' };
+
+export interface ActionLogEntry {
+  timestamp: number;
+  levelId: string;
+  mode: ControlMode;
+  action: 'move_left' | 'move_right' | 'grow' | 'retract' | 'undo' | 'reset' | 'switch_target' | 'win';
+  detail?: string;
+}
