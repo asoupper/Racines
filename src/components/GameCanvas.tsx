@@ -6,6 +6,7 @@ import {
   getWaterStatus,
   getZoneAt,
   isDoorOpen,
+  isGraftFed,
   isPlateActive,
 } from '../engine/rules';
 import {
@@ -79,12 +80,14 @@ function GlyphShape({
 
 function ZoneDropletCluster({
   zone,
+  maxDrops,
   remaining,
   anchorX,
   anchorY,
   illuminated,
 }: {
   zone: ZoneDef;
+  maxDrops: number;
   remaining: number;
   anchorX: number;
   anchorY: number;
@@ -96,7 +99,7 @@ function ZoneDropletCluster({
   const mossFill = isEmerald
     ? remaining > 0 ? '#2D6A5E' : '#4E4B42'
     : remaining > 0 ? '#7D5C2B' : '#564E43';
-  const totalWidth = zone.maxDrops * 16 + 14;
+  const totalWidth = Math.max(1, maxDrops) * 16 + 14;
 
   return (
     <g transform={`translate(${anchorX}, ${anchorY})`}>
@@ -110,7 +113,7 @@ function ZoneDropletCluster({
         fill={mossFill}
         stroke={illuminated ? activeFill : 'rgba(255,255,255,0.12)'}
         strokeWidth={illuminated ? 2 : 1}
-        style={{ transition: 'fill 220ms ease, stroke 180ms ease' }}
+        style={{ transition: 'fill 220ms ease, stroke 180ms ease, width 200ms ease' }}
       />
       {/* Organic moss tufts */}
       <path
@@ -118,7 +121,7 @@ function ZoneDropletCluster({
         fill={mossFill}
         opacity={0.9}
       />
-      {Array.from({ length: zone.maxDrops }).map((_, idx) => {
+      {Array.from({ length: maxDrops }).map((_, idx) => {
         const isFull = idx < remaining;
         const isRecoveringSlot = illuminated && idx === remaining;
         const dx = 10 + idx * 16;
@@ -161,43 +164,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const waterStatus = getWaterStatus(level, state);
   const targetableIds = getTargetableRootIds(level, state, mode);
 
-  // Compute zone droplet anchor positions along stone walls inside each zone
-  const zoneAnchors = React.useMemo(() => {
-    const anchors: Record<string, { x: number; y: number }> = {};
-    for (const z of level.zones) {
-      // Find topmost stone row inside this zone to anchor the moss droplet fringe cleanly
-      let bestX = PAD_X + 14;
-      let bestY = PAD_Y + 12;
-      if (level.zones.length === 1) {
-        bestX = PAD_X + 12;
-        bestY = PAD_Y + 14;
-      } else {
-        // Multi-zone: anchor high for upper zone, low for lower zone
-        let minYCell = level.height;
-        let maxYCell = -1;
-        for (let y = 0; y < level.height; y++) {
-          for (let x = 0; x < level.width; x++) {
-            if (z.contains(x, y)) {
-              if (y < minYCell) minYCell = y;
-              if (y > maxYCell) maxYCell = y;
-            }
-          }
-        }
-        const isUpper = maxYCell === level.height - 1;
-        if (isUpper) {
-          bestX = PAD_X + 12;
-          bestY = PAD_Y + 14;
-        } else {
-          bestX = PAD_X + 12;
-          bestY = PAD_Y + (level.height - 1) * CELL + CELL - 16;
-        }
-      }
-      anchors[z.id] = { x: bestX, y: bestY };
-    }
-    return anchors;
-  }, [level]);
-
-  // Identify boundary y-level between 2 horizontal zones if applicable
+  // Identify boundary y-level or x-level between 2 zones if applicable
   const zoneDividerY = React.useMemo(() => {
     if (level.zones.length < 2) return null;
     for (let y = 1; y < level.height; y++) {
@@ -209,6 +176,54 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     }
     return null;
   }, [level]);
+
+  const zoneDividerX = React.useMemo(() => {
+    if (level.zones.length < 2 || zoneDividerY !== null) return null;
+    for (let x = 1; x < level.width; x++) {
+      const prevZ = getZoneAt(level, x - 1, 0);
+      const currZ = getZoneAt(level, x, 0);
+      if (prevZ !== currZ) {
+        return PAD_X + x * CELL;
+      }
+    }
+    return null;
+  }, [level, zoneDividerY]);
+
+  // Compute zone droplet anchor positions along stone walls inside each zone
+  const zoneAnchors = React.useMemo(() => {
+    const anchors: Record<string, { x: number; y: number }> = {};
+    for (const z of level.zones) {
+      let bestX = PAD_X + 12;
+      let bestY = PAD_Y + 14;
+      if (level.zones.length > 1) {
+        let minXCell = level.width;
+        let maxYCell = -1;
+        for (let y = 0; y < level.height; y++) {
+          for (let x = 0; x < level.width; x++) {
+            if (z.contains(x, y)) {
+              if (x < minXCell) minXCell = x;
+              if (y > maxYCell) maxYCell = y;
+            }
+          }
+        }
+        if (zoneDividerX !== null) {
+          const isLeft = minXCell === 0;
+          const maxD = waterStatus[z.id]?.maxDrops ?? z.maxDrops;
+          const shelfW = Math.max(1, maxD) * 16 + 14;
+          bestX = isLeft ? PAD_X + 12 : svgWidth - PAD_X - shelfW - 8;
+          bestY = PAD_Y + 14;
+        } else {
+          const isUpper = maxYCell === level.height - 1;
+          bestX = PAD_X + 12;
+          bestY = isUpper
+            ? PAD_Y + 14
+            : PAD_Y + (level.height - 1) * CELL + CELL - 16;
+        }
+      }
+      anchors[z.id] = { x: bestX, y: bestY };
+    }
+    return anchors;
+  }, [level, zoneDividerX, svgWidth, waterStatus]);
 
   const creaturePx = toPx(state.creaturePos.x, state.creaturePos.y, level.height);
 
@@ -301,6 +316,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               y1={zoneDividerY}
               x2={svgWidth - PAD_X}
               y2={zoneDividerY}
+              stroke="#EDE7DC"
+              strokeOpacity={0.28}
+              strokeWidth={1.5}
+              strokeDasharray="6 6"
+            />
+          </g>
+        )}
+        {zoneDividerX !== null && (
+          <g>
+            <line
+              x1={zoneDividerX}
+              y1={PAD_Y}
+              x2={zoneDividerX}
+              y2={svgHeight - PAD_Y}
               stroke="#EDE7DC"
               strokeOpacity={0.28}
               strokeWidth={1.5}
@@ -501,6 +530,60 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             );
           }
 
+          if (plate.type === 'dry') {
+            // Sun-chalice drought seal ("sceau de sécheresse", active when zone remainingDrops === 0)
+            return (
+              <g
+                key={plate.id}
+                opacity={blinking ? 0.35 : 1}
+                style={{ transition: 'opacity 160ms ease' }}
+              >
+                <polygon
+                  points={`${cx},${top + 6} ${left + CELL - 9},${top + 14} ${left + CELL - 9},${top + CELL - 14} ${cx},${top + CELL - 6} ${left + 9},${top + CELL - 14} ${left + 9},${top + 14}`}
+                  fill={active ? 'rgba(252,211,77,0.2)' : 'rgba(255,255,255,0.03)'}
+                  stroke={active ? '#FCD34D' : '#A8987A'}
+                  strokeWidth={1.7}
+                />
+                {/* Crossed droplet bar / drought rays */}
+                <line
+                  x1={cx - 12}
+                  y1={cy}
+                  x2={cx - 16}
+                  y2={cy}
+                  stroke={active ? '#FDE68A' : '#8C7E6A'}
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                />
+                <line
+                  x1={cx + 12}
+                  y1={cy}
+                  x2={cx + 16}
+                  y2={cy}
+                  stroke={active ? '#FDE68A' : '#8C7E6A'}
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                />
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={10.5}
+                  fill="none"
+                  stroke={active ? '#FDE68A' : '#8C7E6A'}
+                  strokeWidth={1.2}
+                  strokeDasharray={active ? undefined : '2.5 2.5'}
+                />
+                <GlyphShape
+                  glyph={plate.glyph}
+                  cx={cx}
+                  cy={cy}
+                  size={6}
+                  stroke={active ? '#FDE68A' : '#C5B89E'}
+                  fill={active ? 'rgba(253,230,138,0.34)' : 'none'}
+                />
+              </g>
+            );
+          }
+
           // Held plate ("socle maintenu")
           return (
             <g
@@ -620,6 +703,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const isSelected = selectedTargetId === root.id;
           const cmdPt = getRootCommandPoint(level, state, root.id);
           const cmdPx = toPx(cmdPt.x, cmdPt.y, level.height);
+          const graftFed = isGraftFed(level, state, root);
+          const seedZone = level.zones.find(
+            (z) => z.id === getZoneAt(level, root.seedPos.x, root.seedPos.y)
+          );
+          const seedEmerald = seedZone?.palette !== 'amber';
 
           const isDryTip =
             dryPulse &&
@@ -628,23 +716,73 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           return (
             <g key={`root-${root.id}`}>
-              {/* Seed Bulb inside stone */}
+              {/* Seed Bulb inside stone (or floating Graft Bud when root.isGraft) */}
               <g
                 onClick={() => isTargetable && onSelectTarget(root.id)}
                 className={isTargetable ? 'cursor-pointer' : undefined}
               >
-                <circle
-                  cx={seedPx.cx}
-                  cy={seedPx.cy}
-                  r={11}
-                  fill="#1C2221"
-                  stroke={isSelected && len === 0 ? '#FDE68A' : '#85968E'}
-                  strokeWidth={isSelected && len === 0 ? 2.2 : 1.4}
-                />
-                <path
-                  d={`M ${seedPx.cx} ${seedPx.cy - 6} C ${seedPx.cx + 5} ${seedPx.cy - 1}, ${seedPx.cx + 4} ${seedPx.cy + 5}, ${seedPx.cx} ${seedPx.cy + 6} C ${seedPx.cx - 4} ${seedPx.cy + 5}, ${seedPx.cx - 5} ${seedPx.cy - 1}, ${seedPx.cx} ${seedPx.cy - 6} Z`}
-                  fill="#B7D9C6"
-                />
+                {root.isGraft ? (
+                  <>
+                    {/* Graft socket ring (dashed when dormant, living glow when fed) */}
+                    <circle
+                      cx={seedPx.cx}
+                      cy={seedPx.cy}
+                      r={13}
+                      fill={
+                        graftFed
+                          ? seedEmerald
+                            ? 'rgba(45, 212, 191, 0.14)'
+                            : 'rgba(245, 158, 11, 0.14)'
+                          : 'rgba(17, 21, 24, 0.45)'
+                      }
+                      stroke={
+                        isSelected && len === 0
+                          ? '#FDE68A'
+                          : graftFed
+                          ? seedEmerald
+                            ? '#5EEAD4'
+                            : '#FCD34D'
+                          : '#85968E'
+                      }
+                      strokeWidth={isSelected && len === 0 ? 2.2 : graftFed ? 1.8 : 1.3}
+                      strokeDasharray={graftFed ? undefined : '3 3'}
+                    />
+                    <circle
+                      cx={seedPx.cx}
+                      cy={seedPx.cy}
+                      r={8.5}
+                      fill={graftFed ? '#1C2624' : '#181D1F'}
+                      stroke={graftFed ? (seedEmerald ? '#2DD4BF' : '#F59E0B') : '#5E6B66'}
+                      strokeWidth={1.1}
+                    />
+                    <path
+                      d={`M ${seedPx.cx} ${seedPx.cy - 5.5} C ${seedPx.cx + 4.5} ${seedPx.cy - 1}, ${seedPx.cx + 3.5} ${seedPx.cy + 4.5}, ${seedPx.cx} ${seedPx.cy + 5.5} C ${seedPx.cx - 3.5} ${seedPx.cy + 4.5}, ${seedPx.cx - 4.5} ${seedPx.cy - 1}, ${seedPx.cx} ${seedPx.cy - 5.5} Z`}
+                      fill={
+                        graftFed
+                          ? seedEmerald
+                            ? '#5EEAD4'
+                            : '#FCD34D'
+                          : '#74857E'
+                      }
+                      opacity={graftFed ? 1 : 0.65}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <circle
+                      cx={seedPx.cx}
+                      cy={seedPx.cy}
+                      r={11}
+                      fill="#1C2221"
+                      stroke={isSelected && len === 0 ? '#FDE68A' : '#85968E'}
+                      strokeWidth={isSelected && len === 0 ? 2.2 : 1.4}
+                    />
+                    <path
+                      d={`M ${seedPx.cx} ${seedPx.cy - 6} C ${seedPx.cx + 5} ${seedPx.cy - 1}, ${seedPx.cx + 4} ${seedPx.cy + 5}, ${seedPx.cx} ${seedPx.cy + 6} C ${seedPx.cx - 4} ${seedPx.cy + 5}, ${seedPx.cx - 5} ${seedPx.cy - 1}, ${seedPx.cx} ${seedPx.cy - 6} Z`}
+                      fill="#B7D9C6"
+                    />
+                  </>
+                )}
                 {showSeedLabels && (
                   <g pointerEvents="none">
                     <rect
@@ -683,11 +821,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 const zone = level.zones.find((z) => z.id === zoneId)!;
 
                 const isTip = idx === len - 1;
-                const isFadingForPreview =
+                const isDirectRetract =
                   showRetractPreview &&
                   retractionPreview?.rootId === root.id &&
                   retractionPreview.segmentPos.x === seg.x &&
                   retractionPreview.segmentPos.y === seg.y;
+                const isCascadeWilt =
+                  showRetractPreview &&
+                  Boolean(
+                    retractionPreview?.cascadingSegments?.some(
+                      (pt) => pt.x === seg.x && pt.y === seg.y
+                    )
+                  );
+                const isFadingForPreview = isDirectRetract || isCascadeWilt;
 
                 const sapMain =
                   zone.palette === 'emerald' ? '#2DD4BF' : '#F59E0B';
@@ -805,7 +951,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           );
         })}
 
-        {/* Pushable Monolith Blocks (K) */}
+        {/* Pushable Monolith & Water Blocks */}
         {level.blocks.map((b) => {
           const pos = state.blocks[b.id];
           if (!pos) return null;
@@ -813,6 +959,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const willFall =
             showRetractPreview &&
             retractionPreview?.affectedBlockIds.includes(b.id);
+          const isWater = b.kind === 'water';
 
           return (
             <g
@@ -827,24 +974,37 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 y={3}
                 width={CELL - 6}
                 height={CELL - 6}
-                rx={5}
-                fill="#A8987A"
-                stroke={willFall ? '#F87171' : '#EDE7DC'}
-                strokeOpacity={willFall ? 0.95 : 0.55}
-                strokeWidth={willFall ? 2.2 : 1.5}
+                rx={isWater ? 7 : 5}
+                fill={isWater ? '#265352' : '#A8987A'}
+                stroke={willFall ? '#F87171' : isWater ? '#5EEAD4' : '#EDE7DC'}
+                strokeOpacity={willFall ? 0.95 : isWater ? 0.85 : 0.55}
+                strokeWidth={willFall ? 2.2 : isWater ? 1.8 : 1.5}
               />
-              {/* Carved inner stone frame */}
+              {/* Carved inner stone / water frame */}
               <rect
                 x={9}
                 y={9}
                 width={CELL - 18}
                 height={CELL - 18}
-                rx={2}
-                fill="#8C7B60"
-                stroke="#655844"
+                rx={isWater ? 5 : 2}
+                fill={isWater ? '#163536' : '#8C7B60'}
+                stroke={isWater ? '#2DD4BF' : '#655844'}
+                strokeOpacity={isWater ? 0.5 : 1}
                 strokeWidth={1.2}
               />
-              <line x1={12} y1={7} x2={CELL - 12} y2={7} stroke="#D6C6A5" strokeWidth={1.8} opacity={0.65} />
+              {isWater ? (
+                <g transform={`translate(${CELL / 2}, ${CELL / 2})`}>
+                  <path
+                    d="M 0 -8.5 C 4 -3.2, 6.2 0.8, 6.2 3.8 A 6.2 6.2 0 1 1 -6.2 3.8 C -6.2 0.8, -4 -3.2, 0 -8.5 Z"
+                    fill="#5EEAD4"
+                    stroke="#0F766E"
+                    strokeWidth={1.2}
+                  />
+                  <circle cx={-1.8} cy={2.6} r={1.4} fill="#FFFFFF" opacity={0.7} />
+                </g>
+              ) : (
+                <line x1={12} y1={7} x2={CELL - 12} y2={7} stroke="#D6C6A5" strokeWidth={1.8} opacity={0.65} />
+              )}
               {willFall && (
                 <path
                   d={`M ${CELL / 2} ${CELL - 15} L ${CELL / 2} ${CELL - 5} M ${CELL / 2 - 4} ${CELL - 9} L ${CELL / 2} ${CELL - 5} L ${CELL / 2 + 4} ${CELL - 9}`}
@@ -933,14 +1093,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         {/* Diegetic Water Droplets on Moss Fringes per Zone (no numeric counters!) */}
         {level.zones.map((z) => {
           const anchor = zoneAnchors[z.id];
-          const remaining = waterStatus[z.id].remainingDrops;
+          const status = waterStatus[z.id];
           const illuminated =
-            showRetractPreview && retractionPreview?.zoneId === z.id;
+            showRetractPreview &&
+            (retractionPreview?.zoneId === z.id ||
+              Boolean(
+                retractionPreview?.cascadingSegments?.some(
+                  (pt) => getZoneAt(level, pt.x, pt.y) === z.id
+                )
+              ));
           return (
             <ZoneDropletCluster
               key={`drops-${z.id}`}
               zone={z}
-              remaining={remaining}
+              maxDrops={status.maxDrops}
+              remaining={status.remainingDrops}
               anchorX={anchor.x}
               anchorY={anchor.y}
               illuminated={Boolean(illuminated)}

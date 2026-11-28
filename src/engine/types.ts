@@ -22,15 +22,18 @@ export interface RootDef {
   seedPos: Point;
   /** Ordered path of cells from index 0 (closest to seed) to tip */
   path: Point[];
+  /** Dormant graft bulb sitting in empty space, awakened when another root covers seedPos */
+  isGraft?: boolean;
 }
 
-export type PlateType = 'held' | 'latch';
+export type PlateType = 'held' | 'latch' | 'dry';
 
 export interface PlateDef {
   id: string;
   pos: Point;
   type: PlateType;
   glyph: 'diamond' | 'crescent' | 'triangle';
+  zoneId?: string;
 }
 
 export interface DoorDef {
@@ -41,9 +44,22 @@ export interface DoorDef {
   isExit?: boolean;
 }
 
+export type BlockKind = 'stone' | 'water';
+
 export interface BlockDef {
   id: string;
   startPos: Point;
+  kind?: BlockKind;
+}
+
+export interface ChapterDef {
+  id: string;
+  index: number;
+  roman: string;
+  title: string;
+  newElement: string;
+  description: string;
+  levelIds: string[];
 }
 
 export interface LevelDef {
@@ -84,6 +100,7 @@ export interface RetractionPreview {
   rootId: string;
   segmentPos: Point;
   zoneId: string;
+  cascadingSegments?: Point[];
   affectedCreature: boolean;
   affectedBlockIds: string[];
   deactivatingPlateIds: string[];

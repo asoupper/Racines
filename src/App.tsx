@@ -15,7 +15,7 @@ import {
 import { GameCanvas } from './components/GameCanvas';
 import { PlaytestDrawer } from './components/PlaytestDrawer';
 import { soundEngine } from './engine/audio';
-import { LEVELS } from './engine/levels';
+import { CHAPTERS, getChapterForLevel, LEVELS } from './engine/levels';
 import {
   createInitialState,
   getRetractionPreview,
@@ -491,10 +491,19 @@ export default function App() {
     [level, state, mode]
   );
 
+  const currentChapter = React.useMemo(
+    () => getChapterForLevel(level.id),
+    [level.id]
+  );
+  const nextLevel = levelIdx < LEVELS.length - 1 ? LEVELS[levelIdx + 1] : null;
+  const isChapterEnd = Boolean(
+    nextLevel && getChapterForLevel(nextLevel.id).id !== currentChapter.id
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-[#111518] text-[#EDE7DC]">
       {/* Top Bar (3-zone contract) */}
-      <header className="flex items-center justify-between gap-8 px-6 py-4 border-b border-white/8">
+      <header className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/8">
         <a
           href="#top"
           onClick={(e) => {
@@ -507,27 +516,31 @@ export default function App() {
         </a>
 
         <nav
-          aria-label="Sélection des salles"
-          className="flex items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8 overflow-x-auto min-w-0"
+          aria-label="Sélection des chapitres"
+          className="flex items-center gap-0.5 p-1 rounded-lg bg-[#171C20] border border-white/8 overflow-x-auto min-w-0"
         >
-          {LEVELS.map((lvl, idx) => {
-            const active = idx === levelIdx;
-            const solved = roomStats[lvl.id]?.solved;
+          {CHAPTERS.map((chap) => {
+            const active = chap.id === currentChapter.id;
+            const chapSolved = chap.levelIds.every(
+              (id) => roomStats[id]?.solved
+            );
+            const firstIdx = LEVELS.findIndex((l) => l.id === chap.levelIds[0]);
+            const shortTitle = chap.title.replace(/^Les\s+/i, '');
             return (
               <button
-                key={lvl.id}
+                key={chap.id}
                 type="button"
-                onClick={() => loadLevel(idx)}
-                title={`Salle ${lvl.index} · ${lvl.title}`}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                onClick={() => firstIdx !== -1 && loadLevel(firstIdx)}
+                title={`Chapitre ${chap.roman} · ${chap.title} — ${chap.newElement}`}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[#EDE7DC] text-[#111518]'
-                    : solved
+                    : chapSolved
                     ? 'text-[#5EEAD4] hover:bg-white/6'
                     : 'text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
                 }`}
               >
-                {lvl.index}
+                {chap.roman}. {shortTitle}
               </button>
             );
           })}
@@ -561,6 +574,50 @@ export default function App() {
 
       {/* Main Centered Playfield */}
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-5 gap-4 max-w-[960px] w-full mx-auto">
+        {/* Chapter Context Strip & 4-Room Switcher */}
+        <div className="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/8">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs">
+            <span className="font-medium text-[#5EEAD4] whitespace-nowrap">
+              Chapitre {currentChapter.roman} · {currentChapter.title}
+            </span>
+            <span className="text-white/25 hidden sm:inline" aria-hidden="true">·</span>
+            <span className="text-[#9CA3AF]">
+              Nouvel élément : {currentChapter.newElement}
+            </span>
+          </div>
+
+          <div
+            role="group"
+            aria-label={`Salles du chapitre ${currentChapter.roman}`}
+            className="flex items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8 shrink-0"
+          >
+            {currentChapter.levelIds.map((lvlId) => {
+              const idx = LEVELS.findIndex((l) => l.id === lvlId);
+              if (idx === -1) return null;
+              const lvl = LEVELS[idx];
+              const active = idx === levelIdx;
+              const solved = roomStats[lvl.id]?.solved;
+              return (
+                <button
+                  key={lvl.id}
+                  type="button"
+                  onClick={() => loadLevel(idx)}
+                  title={`Salle ${lvl.index} · ${lvl.title}`}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                    active
+                      ? 'bg-[#EDE7DC] text-[#111518]'
+                      : solved
+                      ? 'text-[#5EEAD4] hover:bg-white/6'
+                      : 'text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
+                  }`}
+                >
+                  Salle {lvl.index}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Room Header */}
         <div className="w-full max-w-[780px] flex items-baseline justify-between gap-4">
           <div className="flex items-baseline gap-3">
@@ -623,7 +680,7 @@ export default function App() {
                       onClick={() => loadLevel(levelIdx + 1)}
                       className="px-5 py-2 text-xs font-medium rounded-lg bg-[#EDE7DC] text-[#111518] hover:bg-white transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      Salle suivante
+                      {isChapterEnd ? 'Chapitre suivant' : 'Salle suivante'}
                     </button>
                   ) : (
                     <button

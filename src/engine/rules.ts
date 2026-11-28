@@ -6,6 +6,7 @@ import {
   Point,
   RetractOutcome,
   RetractionPreview,
+  RootDef,
   WaterStatus,
 } from './types';
 
@@ -72,8 +73,19 @@ export function getWaterStatus(
   state: GameState
 ): Record<string, WaterStatus> {
   const used: Record<string, number> = {};
+  const bonus: Record<string, number> = {};
   for (const z of level.zones) {
     used[z.id] = 0;
+    bonus[z.id] = 0;
+  }
+  for (const b of level.blocks) {
+    if (b.kind === 'water') {
+      const pos = state.blocks[b.id];
+      if (pos) {
+        const zid = getZoneAt(level, pos.x, pos.y);
+        bonus[zid] = (bonus[zid] ?? 0) + 1;
+      }
+    }
   }
   for (const root of level.roots) {
     const len = state.rootLengths[root.id] ?? 0;
@@ -85,11 +97,12 @@ export function getWaterStatus(
   }
   const result: Record<string, WaterStatus> = {};
   for (const z of level.zones) {
+    const maxD = z.maxDrops + (bonus[z.id] ?? 0);
     const u = used[z.id] ?? 0;
     result[z.id] = {
-      maxDrops: z.maxDrops,
+      maxDrops: maxD,
       usedDrops: u,
-      remainingDrops: Math.max(0, z.maxDrops - u),
+      remainingDrops: Math.max(0, maxD - u),
     };
   }
   return result;
@@ -105,6 +118,11 @@ export function isPlateActive(
   if (!plate) return false;
   if (plate.type === 'latch') {
     return Boolean(state.latchedPlates[plate.id]);
+  }
+  if (plate.type === 'dry') {
+    const zid = plate.zoneId ?? getZoneAt(level, plate.pos.x, plate.pos.y);
+    const water = getWaterStatus(level, state);
+    return (water[zid]?.remainingDrops ?? 1) === 0;
   }
   const segMap = segments ?? getActiveSegmentsMap(level, state);
   return segMap.has(`${plate.pos.x},${plate.pos.y}`);
@@ -300,15 +318,28 @@ export function chebyshevDistance(a: Point, b: Point): number {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 }
 
+export function isGraftFed(
+  level: LevelDef,
+  state: GameState,
+  root: RootDef,
+  segments?: Map<string, { rootId: string; index: number; zoneId: string }>
+): boolean {
+  if (!root.isGraft) return true;
+  const segMap = segments ?? getActiveSegmentsMap(level, state);
+  const seg = segMap.get(`${root.seedPos.x},${root.seedPos.y}`);
+  return Boolean(seg && seg.rootId !== root.id);
+}
+
 export function isRootInRange(
   level: LevelDef,
   state: GameState,
   rootId: string,
   mode: ControlMode
 ): boolean {
-  if (mode === 'global') return true;
   const root = level.roots.find((r) => r.id === rootId);
   if (!root) return false;
+  if (!isGraftFed(level, state, root)) return false;
+  if (mode === 'global') return true;
   if (chebyshevDistance(state.creaturePos, root.seedPos) <= 2) return true;
   const len = state.rootLengths[rootId] ?? 0;
   if (len > 0 && chebyshevDistance(state.creaturePos, root.path[len - 1]) <= 2) {
@@ -485,6 +516,17 @@ export function growRoot(
 
   if (pushedBlock) {
     applyBlockGravity(level, nextState);
+    if (blockId) {
+      const blockDef = level.blocks.find((b) => b.id === blockId);
+      if (blockDef?.kind === 'water') {
+        const postWater = getWaterStatus(level, nextState);
+        for (const z of level.zones) {
+          if (postWater[z.id].usedDrops > postWater[z.id].maxDrops) {
+            return { state, outcome: { status: 'blocked', tipPos: prevCell } };
+          }
+        }
+      }
+    }
   }
   applyCreatureGravity(level, nextState);
 
@@ -516,6 +558,21 @@ export function retractRoot(
   const nextState = cloneState(state);
   nextState.rootLengths[rootId] = len - 1;
 
+  // Cascade-wilt any graft roots that are no longer fed by an active segment
+  let wilted = true;
+  while (wilted) {
+    wilted = false;
+    const segs = getActiveSegmentsMap(level, nextState);
+    for (const r of level.roots) {
+      if (r.isGraft && (nextState.rootLengths[r.id] ?? 0) > 0) {
+        if (!isGraftFed(level, nextState, r, segs)) {
+          nextState.rootLengths[r.id] = 0;
+          wilted = true;
+        }
+      }
+    }
+  }
+
   applyBlockGravity(level, nextState);
   applyCreatureGravity(level, nextState);
 
@@ -536,13 +593,40 @@ export function getRetractionPreview(
   const segmentPos = root.path[len - 1];
   const zoneId = getZoneAt(level, segmentPos.x, segmentPos.y);
 
-  const affectedCreature =
-    state.creaturePos.x === segmentPos.x &&
-    state.creaturePos.y === segmentPos.y + 1;
+  // Simulate post-retraction lengths to identify any cascading wilted graft segments
+  const simState = cloneState(state);
+  simState.rootLengths[rootId] = len - 1;
+  const cascadingSegments: Point[] = [];
+  let wilted = true;
+  while (wilted) {
+    wilted = false;
+    const segs = getActiveSegmentsMap(level, simState);
+    for (const r of level.roots) {
+      const rLen = simState.rootLengths[r.id] ?? 0;
+      if (r.isGraft && rLen > 0 && !isGraftFed(level, simState, r, segs)) {
+        for (let i = 0; i < rLen; i++) {
+          cascadingSegments.push(r.path[i]);
+        }
+        simState.rootLengths[r.id] = 0;
+        wilted = true;
+      }
+    }
+  }
+
+  const allRemoved = [segmentPos, ...cascadingSegments];
+  const removedZones = new Set(
+    allRemoved.map((pt) => getZoneAt(level, pt.x, pt.y))
+  );
+
+  const affectedCreature = allRemoved.some(
+    (pt) =>
+      state.creaturePos.x === pt.x &&
+      state.creaturePos.y === pt.y + 1
+  );
 
   const affectedBlockIds: string[] = [];
   for (const [id, bPos] of Object.entries(state.blocks)) {
-    if (bPos.x === segmentPos.x && bPos.y === segmentPos.y + 1) {
+    if (allRemoved.some((pt) => bPos.x === pt.x && bPos.y === pt.y + 1)) {
       affectedBlockIds.push(id);
     }
   }
@@ -550,11 +634,18 @@ export function getRetractionPreview(
   const deactivatingPlateIds: string[] = [];
   const closingDoorIds: string[] = [];
   for (const plate of level.plates) {
-    if (
+    const heldAffected =
       plate.type === 'held' &&
-      plate.pos.x === segmentPos.x &&
-      plate.pos.y === segmentPos.y
-    ) {
+      allRemoved.some((pt) => plate.pos.x === pt.x && plate.pos.y === pt.y);
+    const dryZoneId =
+      plate.type === 'dry'
+        ? plate.zoneId ?? getZoneAt(level, plate.pos.x, plate.pos.y)
+        : null;
+    const dryAffected =
+      dryZoneId !== null &&
+      removedZones.has(dryZoneId) &&
+      isPlateActive(level, state, plate.id);
+    if (heldAffected || dryAffected) {
       deactivatingPlateIds.push(plate.id);
       for (const door of level.doors) {
         if (door.linkedPlateId === plate.id) {
@@ -568,6 +659,7 @@ export function getRetractionPreview(
     rootId,
     segmentPos,
     zoneId,
+    cascadingSegments,
     affectedCreature,
     affectedBlockIds,
     deactivatingPlateIds,

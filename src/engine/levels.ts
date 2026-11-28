@@ -1,4 +1,15 @@
-import { BlockDef, CellKind, DoorDef, LevelDef, PlateDef, Point, RootDef, ZoneDef } from './types';
+import {
+  BlockDef,
+  BlockKind,
+  CellKind,
+  ChapterDef,
+  DoorDef,
+  LevelDef,
+  PlateDef,
+  Point,
+  RootDef,
+  ZoneDef,
+} from './types';
 
 function parseCells(rowsTopToBottom: string[], seedChars: Set<string>): CellKind[][] {
   const height = rowsTopToBottom.length;
@@ -42,16 +53,24 @@ interface BuildConfig {
   subtitle: string;
   map: string[];
   zones: ZoneDef[];
-  roots: Array<{ id: string; label: string; seedChar: string; path: Point[] }>;
-  plates?: Array<{ id: string; char: string; type: PlateDef['type']; glyph: PlateDef['glyph'] }>;
+  roots: Array<{ id: string; label: string; seedChar: string; path: Point[]; isGraft?: boolean }>;
+  plates?: Array<{
+    id: string;
+    char: string;
+    type: PlateDef['type'];
+    glyph: PlateDef['glyph'];
+    zoneId?: string;
+  }>;
   doors?: Array<{ id: string; char: string; linkedPlateId: string; glyph: DoorDef['glyph']; isExit?: boolean }>;
-  blocks?: Array<{ id: string; char: string }>;
+  blocks?: Array<{ id: string; char: string; kind?: BlockKind }>;
 }
 
 function buildLevel(cfg: BuildConfig): LevelDef {
   const height = cfg.map.length;
   const width = cfg.map[0].length;
-  const seedChars = new Set(cfg.roots.map((r) => r.seedChar));
+  const seedChars = new Set(
+    cfg.roots.filter((r) => !r.isGraft).map((r) => r.seedChar)
+  );
   const cells = parseCells(cfg.map, seedChars);
   const startPos = findChar(cfg.map, '@');
 
@@ -60,6 +79,7 @@ function buildLevel(cfg: BuildConfig): LevelDef {
     label: r.label,
     seedPos: findChar(cfg.map, r.seedChar),
     path: r.path,
+    isGraft: r.isGraft,
   }));
 
   const plates: PlateDef[] = (cfg.plates ?? []).map((p) => ({
@@ -67,6 +87,7 @@ function buildLevel(cfg: BuildConfig): LevelDef {
     pos: findChar(cfg.map, p.char),
     type: p.type,
     glyph: p.glyph,
+    zoneId: p.zoneId,
   }));
 
   const doors: DoorDef[] = (cfg.doors ?? []).map((d) => ({
@@ -80,6 +101,7 @@ function buildLevel(cfg: BuildConfig): LevelDef {
   const blocks: BlockDef[] = (cfg.blocks ?? []).map((b) => ({
     id: b.id,
     startPos: findChar(cfg.map, b.char),
+    kind: b.kind,
   }));
 
   return {
@@ -1511,4 +1533,893 @@ export const LEVELS: LevelDef[] = [
       { id: 'l1', char: 'L' },
     ],
   }),
+
+  // Salle 21 : La Pierre d'eau (Pousser une pierre d'eau d'une veine à l'autre)
+  buildLevel({
+    id: 'salle-21',
+    index: 21,
+    title: "La Pierre d'eau",
+    subtitle: "Transférer la pierre d'eau dans la veine voisine",
+    map: [
+      '############',
+      '#..........#',
+      '#.........>#',
+      '#.........##',
+      '#@..HK.....#',
+      '###V#####A##',
+      '############',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 1,
+        palette: 'emerald',
+        contains: (x) => x <= 5,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 1,
+        palette: 'amber',
+        contains: (x) => x >= 6,
+      },
+    ],
+    roots: [
+      {
+        id: 'V',
+        label: 'V',
+        seedChar: 'V',
+        path: [{ x: 3, y: 2 }],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [{ x: 5, y: 2 }],
+      },
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 9, y: 2 },
+          { x: 9, y: 3 },
+        ],
+      },
+    ],
+    blocks: [{ id: 'k1', char: 'K', kind: 'water' }],
+  }),
+
+  // Salle 22 : Le Double Réservoir (Hisser, libérer le halo et transférer la pierre d'eau)
+  buildLevel({
+    id: 'salle-22',
+    index: 22,
+    title: 'Le Double Réservoir',
+    subtitle: "Rendre l'eau d'ascension pour expédier la pierre d'eau",
+    map: [
+      '##############',
+      '#............#',
+      '#....HK......>',
+      '##.####.##.###',
+      '#........#..##',
+      '#@...........#',
+      '##V####.##A###',
+      '##############',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 2,
+        palette: 'emerald',
+        contains: (x) => x <= 6,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 2,
+        palette: 'amber',
+        contains: (x) => x >= 7,
+      },
+    ],
+    roots: [
+      {
+        id: 'V',
+        label: 'V',
+        seedChar: 'V',
+        path: [
+          { x: 2, y: 2 },
+          { x: 2, y: 3 },
+          { x: 2, y: 4 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [{ x: 6, y: 5 }],
+      },
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 10, y: 2 },
+          { x: 10, y: 3 },
+          { x: 10, y: 4 },
+        ],
+      },
+    ],
+    blocks: [{ id: 'k1', char: 'K', kind: 'water' }],
+  }),
+
+  // Salle 23 : L'Écluse hydratée (Ouvrir en haut puis envoyer la pierre d'eau en bas)
+  buildLevel({
+    id: 'salle-23',
+    index: 23,
+    title: "L'Écluse hydratée",
+    subtitle: "Ouvrir en haut puis précipiter la pierre d'eau vers le socle bas",
+    map: [
+      '##############',
+      '#.M..HK......#',
+      '##.####.######',
+      '#@....E.....D#',
+      '##V####.R.P###',
+      '##############',
+    ],
+    zones: [
+      {
+        id: 'nord',
+        name: 'Veine haute',
+        maxDrops: 1,
+        palette: 'emerald',
+        contains: (_x, y) => y >= 3,
+      },
+      {
+        id: 'sud',
+        name: 'Veine basse',
+        maxDrops: 1,
+        palette: 'amber',
+        contains: (_x, y) => y <= 2,
+      },
+    ],
+    roots: [
+      {
+        id: 'V',
+        label: 'V',
+        seedChar: 'V',
+        path: [
+          { x: 2, y: 2 },
+          { x: 2, y: 3 },
+          { x: 2, y: 4 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [{ x: 6, y: 4 }],
+      },
+      {
+        id: 'R',
+        label: 'R',
+        seedChar: 'R',
+        path: [
+          { x: 9, y: 1 },
+          { x: 10, y: 1 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'M', type: 'latch', glyph: 'crescent' },
+      { id: 'p2', char: 'P', type: 'held', glyph: 'diamond' },
+    ],
+    doors: [
+      {
+        id: 'd1',
+        char: 'E',
+        linkedPlateId: 'p1',
+        glyph: 'crescent',
+        isExit: false,
+      },
+      {
+        id: 'd2',
+        char: 'D',
+        linkedPlateId: 'p2',
+        glyph: 'diamond',
+        isExit: true,
+      },
+    ],
+    blocks: [{ id: 'k1', char: 'K', kind: 'water' }],
+  }),
+
+  // Salle 24 : La Cascade de pierre (Empiler pierre brute et pierre d'eau dans le gouffre)
+  buildLevel({
+    id: 'salle-24',
+    index: 24,
+    title: 'La Cascade de pierre',
+    subtitle: "Superposer pierre brute et pierre d'eau au fond du puits",
+    map: [
+      '##############',
+      '#.....W......#',
+      '#....HK......#',
+      '##.####.....>#',
+      '#@..........##',
+      '##V.........##',
+      '#######.###.##',
+      '#######.###B##',
+      '##############',
+    ],
+    zones: [
+      {
+        id: 'nord',
+        name: 'Veine haute',
+        maxDrops: 1,
+        palette: 'emerald',
+        contains: (_x, y) => y >= 6,
+      },
+      {
+        id: 'sud',
+        name: 'Veine basse',
+        maxDrops: 2,
+        palette: 'amber',
+        contains: (_x, y) => y <= 5,
+      },
+    ],
+    roots: [
+      {
+        id: 'V',
+        label: 'V',
+        seedChar: 'V',
+        path: [
+          { x: 2, y: 4 },
+          { x: 2, y: 5 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [{ x: 6, y: 6 }],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 11, y: 2 },
+          { x: 11, y: 3 },
+          { x: 11, y: 4 },
+        ],
+      },
+    ],
+    blocks: [
+      { id: 'k1', char: 'K' },
+      { id: 'w1', char: 'W', kind: 'water' },
+    ],
+  }),
+
+  // Salle 25 : Le Sceau de sécheresse (Assécher la veine à 0 goutte)
+  buildLevel({
+    id: 'salle-25',
+    index: 25,
+    title: 'Le Sceau de sécheresse',
+    subtitle: 'Assécher toute la veine pour ouvrir la sortie',
+    map: [
+      '#########',
+      '#...R...#',
+      '#.....SD#',
+      '#.#V#####',
+      '#.E.M..@#',
+      '#B#######',
+      '#########',
+    ],
+    zones: [
+      {
+        id: 'z1',
+        name: 'Veine émeraude',
+        maxDrops: 3,
+        palette: 'emerald',
+        contains: () => true,
+      },
+    ],
+    roots: [
+      {
+        id: 'V',
+        label: 'V',
+        seedChar: 'V',
+        path: [
+          { x: 3, y: 2 },
+          { x: 4, y: 2 },
+        ],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 1, y: 2 },
+          { x: 1, y: 3 },
+        ],
+      },
+      {
+        id: 'R',
+        label: 'R',
+        seedChar: 'R',
+        path: [{ x: 4, y: 4 }],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'M', type: 'latch', glyph: 'crescent' },
+      { id: 'p2', char: 'S', type: 'dry', glyph: 'diamond' },
+    ],
+    doors: [
+      {
+        id: 'd1',
+        char: 'E',
+        linkedPlateId: 'p1',
+        glyph: 'crescent',
+        isExit: false,
+      },
+      {
+        id: 'd2',
+        char: 'D',
+        linkedPlateId: 'p2',
+        glyph: 'diamond',
+        isExit: true,
+      },
+    ],
+  }),
+
+  // Salle 26 : Le Compte juste (Double sceau de sécheresse Nord et Sud)
+  buildLevel({
+    id: 'salle-26',
+    index: 26,
+    title: 'Le Compte juste',
+    subtitle: 'Épuiser exactement la veine haute puis la veine basse',
+    map: [
+      '#############',
+      '#....C......#',
+      '#@.S....E...#',
+      '#########..D#',
+      '#.......T.###',
+      '#.........###',
+      '#........B###',
+      '#############',
+    ],
+    zones: [
+      {
+        id: 'nord',
+        name: 'Veine haute',
+        maxDrops: 2,
+        palette: 'emerald',
+        contains: (_x, y) => y >= 5,
+      },
+      {
+        id: 'sud',
+        name: 'Veine basse',
+        maxDrops: 2,
+        palette: 'amber',
+        contains: (_x, y) => y <= 4,
+      },
+    ],
+    roots: [
+      {
+        id: 'C',
+        label: 'C',
+        seedChar: 'C',
+        path: [
+          { x: 5, y: 5 },
+          { x: 4, y: 5 },
+        ],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 9, y: 2 },
+          { x: 9, y: 3 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'S', type: 'dry', glyph: 'crescent', zoneId: 'nord' },
+      { id: 'p2', char: 'T', type: 'dry', glyph: 'diamond', zoneId: 'sud' },
+    ],
+    doors: [
+      {
+        id: 'd1',
+        char: 'E',
+        linkedPlateId: 'p1',
+        glyph: 'crescent',
+        isExit: false,
+      },
+      {
+        id: 'd2',
+        char: 'D',
+        linkedPlateId: 'p2',
+        glyph: 'diamond',
+        isExit: true,
+      },
+    ],
+  }),
+
+  // Salle 27 : Vases et Sécheresse (Chasser la pierre d'eau pour assécher la veine haute)
+  buildLevel({
+    id: 'salle-27',
+    index: 27,
+    title: 'Vases et Sécheresse',
+    subtitle: "Chasser la pierre d'eau pour assécher la veine haute",
+    map: [
+      '#############',
+      '#...........#',
+      '#.S..HK....D#',
+      '##.####....##',
+      '#@.........##',
+      '##V........##',
+      '#######.##B##',
+      '#############',
+    ],
+    zones: [
+      {
+        id: 'nord',
+        name: 'Veine haute',
+        maxDrops: 1,
+        palette: 'emerald',
+        contains: (_x, y) => y >= 5,
+      },
+      {
+        id: 'sud',
+        name: 'Veine basse',
+        maxDrops: 2,
+        palette: 'amber',
+        contains: (_x, y) => y <= 4,
+      },
+    ],
+    roots: [
+      {
+        id: 'V',
+        label: 'V',
+        seedChar: 'V',
+        path: [
+          { x: 2, y: 3 },
+          { x: 2, y: 4 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [{ x: 6, y: 5 }],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 10, y: 2 },
+          { x: 10, y: 3 },
+          { x: 10, y: 4 },
+        ],
+      },
+    ],
+    plates: [{ id: 'p1', char: 'S', type: 'dry', glyph: 'diamond', zoneId: 'nord' }],
+    doors: [
+      {
+        id: 'd1',
+        char: 'D',
+        linkedPlateId: 'p1',
+        glyph: 'diamond',
+        isExit: true,
+      },
+    ],
+    blocks: [{ id: 'k1', char: 'K', kind: 'water' }],
+  }),
+
+  // Salle 28 : Le Sanctuaire des Sources (Synthèse Eau + Contrainte exacte)
+  buildLevel({
+    id: 'salle-28',
+    index: 28,
+    title: 'Le Sanctuaire des Sources',
+    subtitle: 'Combler le gouffre à deux étages et assécher la cime',
+    map: [
+      '##############',
+      '#.....W......#',
+      '#.S..HK......#',
+      '##.####.....D#',
+      '#@..........##',
+      '##V.........##',
+      '#######.###.##',
+      '#######.###B##',
+      '##############',
+    ],
+    zones: [
+      {
+        id: 'nord',
+        name: 'Veine haute',
+        maxDrops: 1,
+        palette: 'emerald',
+        contains: (_x, y) => y >= 6,
+      },
+      {
+        id: 'sud',
+        name: 'Veine basse',
+        maxDrops: 2,
+        palette: 'amber',
+        contains: (_x, y) => y <= 5,
+      },
+    ],
+    roots: [
+      {
+        id: 'V',
+        label: 'V',
+        seedChar: 'V',
+        path: [
+          { x: 2, y: 4 },
+          { x: 2, y: 5 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [{ x: 6, y: 6 }],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 11, y: 2 },
+          { x: 11, y: 3 },
+          { x: 11, y: 4 },
+        ],
+      },
+    ],
+    plates: [{ id: 'p1', char: 'S', type: 'dry', glyph: 'diamond', zoneId: 'nord' }],
+    doors: [
+      {
+        id: 'd1',
+        char: 'D',
+        linkedPlateId: 'p1',
+        glyph: 'diamond',
+        isExit: true,
+      },
+    ],
+    blocks: [
+      { id: 'k1', char: 'K' },
+      { id: 'w1', char: 'W', kind: 'water' },
+    ],
+  }),
+
+  // Salle 29 : Le Bourgeon dormant (Éveiller une greffe par une racine active)
+  buildLevel({
+    id: 'salle-29',
+    index: 29,
+    title: 'Le Bourgeon dormant',
+    subtitle: 'Rejoindre le bourgeon flottant pour faire pousser la greffe',
+    map: [
+      '###########',
+      '#........>#',
+      '#......####',
+      '#@..G.....#',
+      '###A#######',
+      '###########',
+    ],
+    zones: [
+      {
+        id: 'z1',
+        name: 'Veine émeraude',
+        maxDrops: 5,
+        palette: 'emerald',
+        contains: () => true,
+      },
+    ],
+    roots: [
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 3, y: 2 },
+          { x: 4, y: 2 },
+        ],
+      },
+      {
+        id: 'G',
+        label: 'G',
+        seedChar: 'G',
+        isGraft: true,
+        path: [
+          { x: 4, y: 3 },
+          { x: 5, y: 3 },
+          { x: 6, y: 3 },
+        ],
+      },
+    ],
+  }),
+
+  // Salle 30 : La Sève partagée (Sevrage en cascade : rétracter la mère flétrit la greffe)
+  buildLevel({
+    id: 'salle-30',
+    index: 30,
+    title: 'La Sève partagée',
+    subtitle: "Sevrer la racine mère pour récupérer d'un coup toute la sève",
+    map: [
+      '#############',
+      '#.........E.>',
+      '#.......#.###',
+      '#...M...#.###',
+      '#....#..#.###',
+      '#@..G.......#',
+      '###A#####B###',
+      '#############',
+    ],
+    zones: [
+      {
+        id: 'z1',
+        name: 'Veine émeraude',
+        maxDrops: 4,
+        palette: 'emerald',
+        contains: () => true,
+      },
+    ],
+    roots: [
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 3, y: 2 },
+          { x: 4, y: 2 },
+        ],
+      },
+      {
+        id: 'G',
+        label: 'G',
+        seedChar: 'G',
+        isGraft: true,
+        path: [
+          { x: 4, y: 3 },
+          { x: 4, y: 4 },
+        ],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 9, y: 2 },
+          { x: 9, y: 3 },
+          { x: 9, y: 4 },
+          { x: 9, y: 5 },
+        ],
+      },
+    ],
+    plates: [{ id: 'p1', char: 'M', type: 'latch', glyph: 'crescent' }],
+    doors: [
+      {
+        id: 'd1',
+        char: 'E',
+        linkedPlateId: 'p1',
+        glyph: 'crescent',
+        isExit: false,
+      },
+    ],
+  }),
+
+  // Salle 31 : Greffe entre deux veines (Relayer la greffe d'une veine à l'autre)
+  buildLevel({
+    id: 'salle-31',
+    index: 31,
+    title: 'Greffe entre deux veines',
+    subtitle: "Éveiller la greffe en veine ouest puis puiser dans la veine est",
+    map: [
+      '#############',
+      '#..........>#',
+      '#.......#####',
+      '#@...G......#',
+      '####A########',
+      '#############',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 3,
+        palette: 'emerald',
+        contains: (x) => x <= 5,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 2,
+        palette: 'amber',
+        contains: (x) => x >= 6,
+      },
+    ],
+    roots: [
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 4, y: 2 },
+          { x: 5, y: 2 },
+        ],
+      },
+      {
+        id: 'G',
+        label: 'G',
+        seedChar: 'G',
+        isGraft: true,
+        path: [
+          { x: 5, y: 3 },
+          { x: 6, y: 3 },
+          { x: 7, y: 3 },
+        ],
+      },
+    ],
+  }),
+
+  // Salle 32 : La Canopée des Reliques (Synthèse Greffe + Pierre d'eau + Contrainte exacte)
+  buildLevel({
+    id: 'salle-32',
+    index: 32,
+    title: 'La Canopée des Reliques',
+    subtitle: "Greffe, pierre d'eau et sceau de sécheresse en harmonie",
+    map: [
+      '#############',
+      '#...........#',
+      '#..#GK......#',
+      '#@.#A#......#',
+      '##V###....PD#',
+      '######.B..###',
+      '########~~###',
+    ],
+    zones: [
+      {
+        id: 'nord',
+        name: 'Veine haute',
+        maxDrops: 2,
+        palette: 'emerald',
+        contains: (_x, y) => y >= 3,
+      },
+      {
+        id: 'sud',
+        name: 'Veine basse',
+        maxDrops: 1,
+        palette: 'amber',
+        contains: (_x, y) => y <= 2,
+      },
+    ],
+    roots: [
+      {
+        id: 'V',
+        label: 'V',
+        seedChar: 'V',
+        path: [
+          { x: 2, y: 3 },
+          { x: 2, y: 4 },
+        ],
+      },
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [{ x: 4, y: 4 }],
+      },
+      {
+        id: 'G',
+        label: 'G',
+        seedChar: 'G',
+        isGraft: true,
+        path: [{ x: 5, y: 4 }],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 8, y: 1 },
+          { x: 9, y: 1 },
+        ],
+      },
+    ],
+    plates: [{ id: 'p1', char: 'P', type: 'dry', glyph: 'diamond', zoneId: 'nord' }],
+    doors: [
+      {
+        id: 'd1',
+        char: 'D',
+        linkedPlateId: 'p1',
+        glyph: 'diamond',
+        isExit: true,
+      },
+    ],
+    blocks: [{ id: 'k1', char: 'K', kind: 'water' }],
+  }),
 ];
+
+export const CHAPTERS: ChapterDef[] = [
+  {
+    id: 'chapitre-1',
+    index: 1,
+    roman: 'I',
+    title: 'Les Racines',
+    newElement: 'Racines porteuses, socles maintenus et mâchoires de pierre',
+    description: 'Pousser sous ses pieds, rendre l’eau empruntée et maintenir un socle.',
+    levelIds: ['salle-1', 'salle-2', 'salle-3', 'salle-4'],
+  },
+  {
+    id: 'chapitre-2',
+    index: 2,
+    roman: 'II',
+    title: 'Les Bassins',
+    newElement: 'Doubles veines d’eau et monolithes poussables',
+    description: 'Gérer deux réserves indépendantes et déplacer des pierres massives.',
+    levelIds: ['salle-5', 'salle-6', 'salle-7', 'salle-8'],
+  },
+  {
+    id: 'chapitre-3',
+    index: 3,
+    roman: 'III',
+    title: 'Les Écluses',
+    newElement: 'Portes intérieures et levage vertical de pierre',
+    description: 'Amorcer une racine en halo, franchir une écluse et hisser un bloc.',
+    levelIds: ['salle-9', 'salle-10', 'salle-11', 'salle-12'],
+  },
+  {
+    id: 'chapitre-4',
+    index: 4,
+    roman: 'IV',
+    title: 'Les Croisements',
+    newElement: 'Cases disputées, galeries en pointe et bascules',
+    description: 'Partager une case entre deux graines et faire chuter un bloc.',
+    levelIds: ['salle-13', 'salle-14', 'salle-15', 'salle-16'],
+  },
+  {
+    id: 'chapitre-5',
+    index: 5,
+    roman: 'V',
+    title: 'Les Profondeurs',
+    newElement: 'Monolithes empilés et doubles écluses',
+    description: 'Empiler deux pierres et synchroniser deux portes intérieures.',
+    levelIds: ['salle-17', 'salle-18', 'salle-19', 'salle-20'],
+  },
+  {
+    id: 'chapitre-6',
+    index: 6,
+    roman: 'VI',
+    title: 'Les Pierres d’eau',
+    newElement: 'Pierres d’eau mobiles (+1 goutte par zone)',
+    description: 'Déplacer une réserve d’eau mobile d’une veine à l’autre.',
+    levelIds: ['salle-21', 'salle-22', 'salle-23', 'salle-24'],
+  },
+  {
+    id: 'chapitre-7',
+    index: 7,
+    roman: 'VII',
+    title: 'Contrainte exacte',
+    newElement: 'Sceaux de sécheresse (bassin à 0 goutte)',
+    description: 'Épuiser intégralement une veine pour déverrouiller les sceaux.',
+    levelIds: ['salle-25', 'salle-26', 'salle-27', 'salle-28'],
+  },
+  {
+    id: 'chapitre-8',
+    index: 8,
+    roman: 'VIII',
+    title: 'Les Greffes',
+    newElement: 'Bourgeons greffés et flétrissement en cascade',
+    description: 'Éveiller un bourgeon dormant par une racine active et doser la sève partagée.',
+    levelIds: ['salle-29', 'salle-30', 'salle-31', 'salle-32'],
+  },
+];
+
+export function getChapterForLevel(levelId: string): ChapterDef {
+  return (
+    CHAPTERS.find((c) => c.levelIds.includes(levelId)) ?? CHAPTERS[0]
+  );
+}
+

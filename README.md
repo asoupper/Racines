@@ -1,6 +1,6 @@
 # Racines
 
-**Racines** is a 2D grid-based puzzle-platformer featuring **20 rooms** of increasing difficulty. You guide a small creature across suspended ruins by growing and retracting roots—each root draws water from the stone zone it grows through.
+**Racines** is a 2D grid-based puzzle-platformer featuring **32 rooms across 8 chapters** of increasing difficulty. You guide a small creature across suspended ruins by growing and retracting roots—each root draws water from the stone zone it grows through.
 
 ---
 
@@ -24,8 +24,8 @@ To run the game locally from GitHub on **macOS** or **Windows**, you only need:
      ```
 2. **Clone the repository and enter the project folder**:
    ```bash
-   git clone <GITHUB_REPO_URL>
-   cd <REPO_FOLDER_NAME>
+   git clone https://github.com/asoupper/Racines.git
+   cd Racines
    ```
 3. **Install dependencies**:
    ```bash
@@ -56,8 +56,8 @@ Press `Ctrl + C` in Terminal to stop the server.
    *(Restart PowerShell after installing so `node`, `npm`, and `git` are available in your PATH.)*
 2. **Clone the repository and enter the project folder**:
    ```powershell
-   git clone <GITHUB_REPO_URL>
-   cd <REPO_FOLDER_NAME>
+   git clone https://github.com/asoupper/Racines.git
+   cd Racines
    ```
 3. **Install dependencies**:
    ```powershell
@@ -116,3 +116,11 @@ If you prefer not to use Git:
 | Advance to next room (once solved) | `Enter` |
 
 You can also click roots directly on the grid, toggle between **Reduced range** and **Global range**, and open the **Test & Solveur** drawer to verify any room.
+
+---
+
+## Branching Workflow
+
+- `main`: stable release branch.
+- `develop`: active integration branch for new chapters, mechanics, and fixes.
+- Feature changes branch off `develop` (`feature/<name>`) and merge back into `develop` after review.
