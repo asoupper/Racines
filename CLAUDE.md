@@ -16,7 +16,7 @@ Le code a dépassé le périmètre du prototype décrit dans la proposition (7 s
 ## Commandes
 
 ```bash
-npm install --legacy-peer-deps   # obligatoire : esbuild ^0.25 (devDeps) entre en conflit avec le peer de vite 8
+npm install
 npm run dev                      # http://localhost:3000
 npm run lint                     # tsc --noEmit (seul contrôle statique ; pas d'ESLint)
 npm run build                    # bundle dans dist/
