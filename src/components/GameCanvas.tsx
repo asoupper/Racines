@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  getActiveSegmentsMap,
   getBlockAt,
   getRootCommandPoint,
   getTargetableRootIds,
@@ -29,6 +30,7 @@ interface GameCanvasProps {
   showSeedLabels?: boolean;
   onSelectTarget: (rootId: string) => void;
   onStepDirection: (dx: -1 | 1) => void;
+  onInspectMechanism?: (label: string | null) => void;
 }
 
 const CELL = 56;
@@ -72,11 +74,18 @@ function GlyphShape({
     const d = `M ${cx} ${cy - h} L ${cx + size} ${cy + h * 0.8} L ${cx - size} ${cy + h * 0.8} Z`;
     return <path d={d} stroke={stroke} fill={fill} strokeWidth={1.75} strokeLinejoin="round" className={className} />;
   }
-  // crescent
-  const r = size * 0.9;
-  const d = `M ${cx + r * 0.3} ${cy - r} A ${r} ${r} 0 1 0 ${cx + r * 0.3} ${cy + r} A ${r * 0.72} ${r * 0.72} 0 1 1 ${cx + r * 0.3} ${cy - r} Z`;
-  return <path d={d} stroke={stroke} fill={fill} strokeWidth={1.5} strokeLinejoin="round" className={className} />;
+  // crescent (visually centered inside circular medallions)
+  const r = size * 0.92;
+  const xTip = cx + r * 0.42;
+  const d = `M ${xTip} ${cy - r} A ${r} ${r} 0 1 0 ${xTip} ${cy + r} A ${r * 0.72} ${r * 0.72} 0 1 1 ${xTip} ${cy - r} Z`;
+  return <path d={d} stroke={stroke} fill={fill} strokeWidth={1.55} strokeLinejoin="round" className={className} />;
 }
+
+const GLYPH_NAMES: Record<'diamond' | 'crescent' | 'triangle', string> = {
+  diamond: 'Losange',
+  crescent: 'Croissant',
+  triangle: 'Triangle',
+};
 
 function ZoneDropletCluster({
   zone,
@@ -157,12 +166,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   showSeedLabels = false,
   onSelectTarget,
   onStepDirection,
+  onInspectMechanism,
 }) => {
+  const [hoveredPlateId, setHoveredPlateId] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setHoveredPlateId(null);
+    onInspectMechanism?.(null);
+  }, [level.id, onInspectMechanism]);
+
   const svgWidth = level.width * CELL + PAD_X * 2;
   const svgHeight = level.height * CELL + PAD_Y * 2;
 
   const waterStatus = getWaterStatus(level, state);
   const targetableIds = getTargetableRootIds(level, state, mode);
+  const activeSegmentsMap = getActiveSegmentsMap(level, state);
 
   // Identify boundary y-level or x-level between 2 zones if applicable
   const zoneDividerY = React.useMemo(() => {
@@ -401,29 +419,72 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           })
         )}
 
+        {/* Engraved Plate-to-Door Conduit Filaments */}
+        {level.doors.map((door) => {
+          const plate = level.plates.find((p) => p.id === door.linkedPlateId);
+          if (!plate) return null;
+          const pPx = toPx(plate.pos.x, plate.pos.y, level.height);
+          const dPx = toPx(door.pos.x, door.pos.y, level.height);
+          const dx = dPx.cx - pPx.cx;
+          const dy = dPx.cy - pPx.cy;
+          const dist = Math.hypot(dx, dy) || 1;
+          const arcOffset = Math.min(28, Math.max(12, dist * 0.12));
+          const nx = -dy / dist;
+          const ny = dx / dist;
+          const rawCtrlY = (pPx.cy + dPx.cy) / 2 + ny * arcOffset;
+          const ctrlX = Math.max(PAD_X + 10, Math.min(svgWidth - PAD_X - 10, (pPx.cx + dPx.cx) / 2 + nx * arcOffset));
+          const ctrlY = Math.max(PAD_Y + 10, Math.min(svgHeight - PAD_Y - 10, rawCtrlY));
+
+          const open = isDoorOpen(level, state, door.id);
+          const isHovered = hoveredPlateId === plate.id;
+          const isWarning =
+            showRetractPreview && retractionPreview?.closingDoorIds.includes(door.id);
+          const baseColor =
+            plate.type === 'held'
+              ? '#5EEAD4'
+              : plate.type === 'latch'
+              ? '#F59E0B'
+              : '#FCD34D';
+          const strokeColor = isWarning ? '#F87171' : baseColor;
+
+          return (
+            <path
+              key={`conduit-${plate.id}-${door.id}`}
+              d={`M ${pPx.cx} ${pPx.cy} Q ${ctrlX} ${ctrlY} ${dPx.cx} ${dPx.cy}`}
+              fill="none"
+              stroke={strokeColor}
+              strokeOpacity={isHovered || isWarning ? 0.85 : open ? 0.36 : 0.14}
+              strokeWidth={isHovered || isWarning ? 2.4 : open ? 1.8 : 1.2}
+              strokeDasharray={open || isHovered || isWarning ? undefined : '3 5'}
+              strokeLinecap="round"
+              pointerEvents="none"
+              style={{ transition: 'stroke-opacity 160ms ease, stroke-width 160ms ease' }}
+            />
+          );
+        })}
+
         {/* Always-open Exit (>) */}
         {Array.from({ length: level.height }).map((_, y) =>
           Array.from({ length: level.width }).map((__, x) => {
             if (level.cells[y][x] !== 'exit') return null;
             const { left, top, cx, cy } = toPx(x, y, level.height);
+            const archPath = `M ${left + 5} ${top + CELL - 3} L ${left + 5} ${top + 22} A 23 19 0 0 1 ${left + CELL - 5} ${top + 22} L ${left + CELL - 5} ${top + CELL - 3} Z`;
             return (
               <g key={`exit-${x}-${y}`}>
-                <rect
-                  x={left + 4}
-                  y={top + 4}
-                  width={CELL - 8}
-                  height={CELL - 8}
-                  rx={8}
+                <title>Sortie ouverte — amener la créature ici</title>
+                <path
+                  d={archPath}
                   fill="url(#exitMist)"
                   stroke="#FDE68A"
-                  strokeOpacity={0.55}
-                  strokeWidth={1.5}
+                  strokeOpacity={0.7}
+                  strokeWidth={1.7}
+                  strokeLinejoin="round"
                 />
                 <path
-                  d={`M ${cx - 5} ${cy - 7} L ${cx + 5} ${cy} L ${cx - 5} ${cy + 7}`}
+                  d={`M ${cx - 5} ${cy - 4} L ${cx + 5} ${cy + 3} L ${cx - 5} ${cy + 10}`}
                   fill="none"
                   stroke="#FDE68A"
-                  strokeWidth={2.2}
+                  strokeWidth={2.4}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -469,152 +530,334 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           );
         })}
 
-        {/* Plates (Socles) */}
+        {/* Plates / Locks (Socles & Verrous) */}
         {level.plates.map((plate) => {
           const { left, top, cx, cy } = toPx(plate.pos.x, plate.pos.y, level.height);
           const active = isPlateActive(level, state, plate.id);
           const blinking =
             showRetractPreview &&
             retractionPreview?.deactivatingPlateIds.includes(plate.id);
+          const isHovered = hoveredPlateId === plate.id;
+          const glyphLabel = GLYPH_NAMES[plate.glyph];
+
+          const targetZoneId =
+            plate.zoneId ?? getZoneAt(level, plate.pos.x, plate.pos.y);
+          const targetZone = level.zones.find((z) => z.id === targetZoneId);
+
+          const inspectText =
+            plate.type === 'latch'
+              ? `Verrou à déclic (${glyphLabel}) · ${
+                  active
+                    ? 'enclenché — reste actif même après rétraction'
+                    : 'toucher avec une racine pour le verrouiller définitivement'
+                }`
+              : plate.type === 'dry'
+              ? `Sceau de sécheresse (${glyphLabel}) · ${
+                  active
+                    ? `veine ${targetZone?.name ?? ''} à sec — porte ouverte`
+                    : `vider la veine ${targetZone?.name ?? ''} à 0 goutte pour ouvrir`
+                }`
+              : `Socle maintenu (${glyphLabel}) · ${
+                  active
+                    ? 'maintenu par une racine — porte ouverte tant qu’elle y reste'
+                    : 'laisser une racine sur ce socle pour maintenir la porte ouverte'
+                }`;
+
+          const handleEnter = () => {
+            setHoveredPlateId(plate.id);
+            onInspectMechanism?.(inspectText);
+          };
+          const handleLeave = () => {
+            setHoveredPlateId((prev) => (prev === plate.id ? null : prev));
+            onInspectMechanism?.(null);
+          };
 
           if (plate.type === 'latch') {
-            // Stone jaw mechanism ("mâchoire de pierre")
+            // Mechanical Snap-Clasp / Padlock Latch ("verrou à déclic mémorisé")
             return (
               <g
                 key={plate.id}
-                opacity={blinking ? 0.45 : 1}
+                onMouseEnter={handleEnter}
+                onMouseLeave={handleLeave}
                 style={{ transition: 'opacity 160ms ease' }}
               >
-                {/* Upper & lower jaw teeth */}
+                <title>{inspectText}</title>
+                {isHovered && (
+                  <rect
+                    x={left + 2}
+                    y={top + 2}
+                    width={CELL - 4}
+                    height={CELL - 4}
+                    rx={10}
+                    fill="none"
+                    stroke="#FCD34D"
+                    strokeWidth={1.6}
+                    strokeOpacity={0.85}
+                  />
+                )}
+                {/* Padlock U-shackle at top: open/lifted when unlatched, snapped closed when latched */}
+                {active ? (
+                  <path
+                    d={`M ${cx - 8} ${top + 20} L ${cx - 8} ${top + 12} A 8 7 0 0 1 ${cx + 8} ${top + 12} L ${cx + 8} ${top + 20}`}
+                    fill="none"
+                    stroke="#FCD34D"
+                    strokeWidth={2.8}
+                    strokeLinecap="round"
+                  />
+                ) : (
+                  <path
+                    d={`M ${cx - 8} ${top + 20} L ${cx - 8} ${top + 10} A 8 7 0 0 1 ${cx + 8} ${top + 9}`}
+                    fill="none"
+                    stroke="#B09872"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                  />
+                )}
+                {/* Heavy mechanical lock housing */}
+                <rect
+                  x={left + 11}
+                  y={top + 19}
+                  width={CELL - 22}
+                  height={27}
+                  rx={6}
+                  fill={active ? '#3B2B13' : '#211D18'}
+                  stroke={active ? '#FCD34D' : '#8F7B5E'}
+                  strokeWidth={active ? 2 : 1.5}
+                  strokeDasharray={active ? undefined : '4 2.5'}
+                />
+                {/* Clamped mechanical ratchet side jaws */}
                 <path
                   d={
                     active
-                      ? `M ${left + 10} ${top + 14} L ${cx} ${cy - 3} L ${left + CELL - 10} ${top + 14}`
-                      : `M ${left + 10} ${top + 8} L ${cx} ${top + 17} L ${left + CELL - 10} ${top + 8}`
+                      ? `M ${left + 7} ${top + 26} L ${left + 11} ${top + 26} M ${left + 7} ${top + 38} L ${left + 11} ${top + 38} M ${left + CELL - 11} ${top + 26} L ${left + CELL - 7} ${top + 26} M ${left + CELL - 11} ${top + 38} L ${left + CELL - 7} ${top + 38}`
+                      : `M ${left + 5} ${top + 24} L ${left + 8} ${top + 28} L ${left + 5} ${top + 32} M ${left + CELL - 5} ${top + 24} L ${left + CELL - 8} ${top + 28} L ${left + CELL - 5} ${top + 32}`
                   }
                   fill="none"
-                  stroke={active ? '#FCD34D' : '#A8987A'}
-                  strokeWidth={2.5}
+                  stroke={active ? '#FCD34D' : '#9C8767'}
+                  strokeWidth={1.8}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                <path
-                  d={
-                    active
-                      ? `M ${left + 10} ${top + CELL - 14} L ${cx} ${cy + 3} L ${left + CELL - 10} ${top + CELL - 14}`
-                      : `M ${left + 10} ${top + CELL - 8} L ${cx} ${top + CELL - 17} L ${left + CELL - 10} ${top + CELL - 8}`
-                  }
-                  fill="none"
-                  stroke={active ? '#FCD34D' : '#A8987A'}
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+                {/* Central Glyph Seal */}
                 <circle
                   cx={cx}
-                  cy={cy}
-                  r={14}
-                  fill={active ? 'rgba(252,211,77,0.16)' : 'rgba(168,152,122,0.08)'}
-                  stroke={active ? '#FCD34D' : '#A8987A'}
-                  strokeWidth={1.4}
-                />
-                <GlyphShape
-                  glyph={plate.glyph}
-                  cx={cx}
-                  cy={cy}
-                  size={6.5}
-                  stroke={active ? '#FDE68A' : '#C5B89E'}
-                  fill={active ? 'rgba(253,230,138,0.28)' : 'none'}
-                />
-              </g>
-            );
-          }
-
-          if (plate.type === 'dry') {
-            // Sun-chalice drought seal ("sceau de sécheresse", active when zone remainingDrops === 0)
-            return (
-              <g
-                key={plate.id}
-                opacity={blinking ? 0.35 : 1}
-                style={{ transition: 'opacity 160ms ease' }}
-              >
-                <polygon
-                  points={`${cx},${top + 6} ${left + CELL - 9},${top + 14} ${left + CELL - 9},${top + CELL - 14} ${cx},${top + CELL - 6} ${left + 9},${top + CELL - 14} ${left + 9},${top + 14}`}
-                  fill={active ? 'rgba(252,211,77,0.2)' : 'rgba(255,255,255,0.03)'}
-                  stroke={active ? '#FCD34D' : '#A8987A'}
-                  strokeWidth={1.7}
-                />
-                {/* Crossed droplet bar / drought rays */}
-                <line
-                  x1={cx - 12}
-                  y1={cy}
-                  x2={cx - 16}
-                  y2={cy}
-                  stroke={active ? '#FDE68A' : '#8C7E6A'}
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={cx + 12}
-                  y1={cy}
-                  x2={cx + 16}
-                  y2={cy}
-                  stroke={active ? '#FDE68A' : '#8C7E6A'}
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                />
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={10.5}
-                  fill="none"
-                  stroke={active ? '#FDE68A' : '#8C7E6A'}
+                  cy={top + 32.5}
+                  r={10}
+                  fill={active ? 'rgba(252,211,77,0.22)' : '#171410'}
+                  stroke={active ? '#FDE68A' : '#8F7B5E'}
                   strokeWidth={1.2}
-                  strokeDasharray={active ? undefined : '2.5 2.5'}
                 />
                 <GlyphShape
                   glyph={plate.glyph}
                   cx={cx}
-                  cy={cy}
+                  cy={top + 32.5}
                   size={6}
-                  stroke={active ? '#FDE68A' : '#C5B89E'}
+                  stroke={active ? '#FDE68A' : '#D6C6A5'}
                   fill={active ? 'rgba(253,230,138,0.34)' : 'none'}
                 />
               </g>
             );
           }
 
-          // Held plate ("socle maintenu")
+          if (plate.type === 'dry') {
+            // Drought / 0-Drop Seal ("sceau de sécheresse", shows target zone droplet + empty slash)
+            const isEmeraldZone = targetZone?.palette !== 'amber';
+            const zoneAccent = isEmeraldZone ? '#5EEAD4' : '#FCD34D';
+            const zoneFill = isEmeraldZone ? '#2DD4BF' : '#F59E0B';
+            const strokeCol = blinking
+              ? '#F87171'
+              : active
+              ? '#FCD34D'
+              : zoneAccent;
+
+            return (
+              <g
+                key={plate.id}
+                opacity={blinking ? 0.45 : 1}
+                onMouseEnter={handleEnter}
+                onMouseLeave={handleLeave}
+                style={{ transition: 'opacity 160ms ease' }}
+              >
+                <title>{inspectText}</title>
+                {isHovered && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={25}
+                    fill="none"
+                    stroke={strokeCol}
+                    strokeWidth={1.6}
+                    strokeOpacity={0.85}
+                  />
+                )}
+                {/* Solar drought rays when 0 drops active */}
+                {active &&
+                  [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+                    const rad = (deg * Math.PI) / 180;
+                    return (
+                      <line
+                        key={deg}
+                        x1={cx + Math.cos(rad) * 20}
+                        y1={cy + Math.sin(rad) * 20}
+                        x2={cx + Math.cos(rad) * 24.5}
+                        y2={cy + Math.sin(rad) * 24.5}
+                        stroke="#FDE68A"
+                        strokeWidth={1.6}
+                        strokeLinecap="round"
+                      />
+                    );
+                  })}
+                {/* Octagonal Stone Seal with Zone-Tinted Outer Bezel */}
+                <polygon
+                  points={`${cx - 8},${top + 6} ${cx + 8},${top + 6} ${left + CELL - 6},${cy - 8} ${left + CELL - 6},${cy + 8} ${cx + 8},${top + CELL - 6} ${cx - 8},${top + CELL - 6} ${left + 6},${cy + 8} ${left + 6},${cy - 8}`}
+                  fill={active ? 'rgba(252,211,77,0.18)' : 'rgba(18,22,25,0.84)'}
+                  stroke={strokeCol}
+                  strokeOpacity={active ? 1 : 0.72}
+                  strokeWidth={active ? 2 : 1.5}
+                />
+                {/* Top Droplet Gauge: filled in zone color while basin > 0; hollow & crossed when 0 */}
+                <g transform={`translate(${cx}, ${top + 17})`}>
+                  <path
+                    d="M 0 -5.5 C 2.6 -2, 3.9 0.5, 3.9 2.4 A 3.9 3.9 0 1 1 -3.9 2.4 C -3.9 0.5, -2.6 -2, 0 -5.5 Z"
+                    fill={active ? 'rgba(17,21,24,0.65)' : zoneFill}
+                    stroke={active ? '#FDE68A' : zoneAccent}
+                    strokeWidth={1.2}
+                  />
+                  {active && (
+                    <line
+                      x1={-5.5}
+                      y1={5}
+                      x2={5.5}
+                      y2={-5}
+                      stroke="#FDE68A"
+                      strokeWidth={1.7}
+                      strokeLinecap="round"
+                    />
+                  )}
+                </g>
+                {/* Bottom Glyph Medallion */}
+                <circle
+                  cx={cx}
+                  cy={top + 36}
+                  r={8.5}
+                  fill="#121619"
+                  stroke={active ? '#FDE68A' : '#8C7E6A'}
+                  strokeWidth={1.2}
+                />
+                <GlyphShape
+                  glyph={plate.glyph}
+                  cx={cx}
+                  cy={top + 36}
+                  size={5.2}
+                  stroke={active ? '#FDE68A' : '#D6C6A5'}
+                  fill={active ? 'rgba(253,230,138,0.34)' : 'none'}
+                />
+              </g>
+            );
+          }
+
+          // Held Pressure Cradle ("socle maintenu")
+          const heldStroke = blinking
+            ? '#F87171'
+            : active
+            ? '#5EEAD4'
+            : '#809591';
+          const bracketInset = active ? 9 : 6;
           return (
             <g
               key={plate.id}
-              opacity={blinking ? 0.35 : 1}
+              opacity={blinking ? 0.42 : 1}
+              onMouseEnter={handleEnter}
+              onMouseLeave={handleLeave}
               style={{ transition: 'opacity 160ms ease' }}
             >
+              <title>{inspectText}</title>
+              {isHovered && (
+                <rect
+                  x={left + 3}
+                  y={top + 3}
+                  width={CELL - 6}
+                  height={CELL - 6}
+                  rx={11}
+                  fill="none"
+                  stroke={heldStroke}
+                  strokeWidth={1.6}
+                  strokeOpacity={0.85}
+                />
+              )}
               <rect
-                x={left + 9}
-                y={top + 9}
-                width={CELL - 18}
-                height={CELL - 18}
+                x={left + 8}
+                y={top + 8}
+                width={CELL - 16}
+                height={CELL - 16}
                 rx={9}
-                fill={active ? 'rgba(94,234,212,0.18)' : 'rgba(255,255,255,0.04)'}
-                stroke={active ? '#5EEAD4' : '#A8987A'}
-                strokeWidth={1.6}
+                fill={active ? 'rgba(94,234,212,0.2)' : 'rgba(20,30,29,0.68)'}
+                stroke={heldStroke}
+                strokeWidth={active ? 2 : 1.5}
                 strokeDasharray={active ? undefined : '4 3'}
+              />
+              {/* Spring pressure corner brackets (open when waiting, compressed inward when held) */}
+              <path
+                d={`M ${left + bracketInset} ${top + 14} L ${left + bracketInset} ${top + bracketInset} L ${left + 14} ${top + bracketInset}`}
+                fill="none"
+                stroke={heldStroke}
+                strokeWidth={1.8}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${left + CELL - 14} ${top + bracketInset} L ${left + CELL - bracketInset} ${top + bracketInset} L ${left + CELL - bracketInset} ${top + 14}`}
+                fill="none"
+                stroke={heldStroke}
+                strokeWidth={1.8}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${left + bracketInset} ${top + CELL - 14} L ${left + bracketInset} ${top + CELL - bracketInset} L ${left + 14} ${top + CELL - bracketInset}`}
+                fill="none"
+                stroke={heldStroke}
+                strokeWidth={1.8}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${left + CELL - 14} ${top + CELL - bracketInset} L ${left + CELL - bracketInset} ${top + CELL - bracketInset} L ${left + CELL - bracketInset} ${top + CELL - 14}`}
+                fill="none"
+                stroke={heldStroke}
+                strokeWidth={1.8}
+                strokeLinecap="round"
+              />
+              {/* Bottom contact plinth bar */}
+              <line
+                x1={left + 16}
+                y1={top + CELL - 11}
+                x2={left + CELL - 16}
+                y2={top + CELL - 11}
+                stroke={heldStroke}
+                strokeWidth={2}
+                strokeLinecap="round"
+                opacity={active ? 0.95 : 0.45}
+              />
+              {/* Central Glyph Socket */}
+              <circle
+                cx={cx}
+                cy={cy - 1}
+                r={10.5}
+                fill="#13191B"
+                stroke={heldStroke}
+                strokeWidth={1.2}
               />
               <GlyphShape
                 glyph={plate.glyph}
                 cx={cx}
-                cy={cy}
-                size={7}
-                stroke={active ? '#99F6E4' : '#C5B89E'}
-                fill={active ? 'rgba(94,234,212,0.32)' : 'none'}
+                cy={cy - 1}
+                size={6.2}
+                stroke={active ? '#99F6E4' : '#C5D1CE'}
+                fill={active ? 'rgba(94,234,212,0.34)' : 'none'}
               />
             </g>
           );
         })}
 
-        {/* Doors (Portes) */}
+        {/* Doors (Portes intérieures à herse & Portails de sortie) */}
         {level.doors.map((door) => {
           const { left, top, cx, cy } = toPx(door.pos.x, door.pos.y, level.height);
           const open = isDoorOpen(level, state, door.id);
@@ -622,72 +865,303 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const blinkingClose =
             showRetractPreview &&
             retractionPreview?.closingDoorIds.includes(door.id);
+          const isHovered = hoveredPlateId === door.linkedPlateId;
+          const glyphLabel = GLYPH_NAMES[door.glyph];
 
+          const doorTitle = isFinalExit
+            ? `Portail de sortie (${glyphLabel}) · ${
+                open ? 'ouvert — amener la créature ici' : 'scellé par le socle correspondant'
+              }`
+            : `Porte de passage (${glyphLabel}) · ${
+                open ? 'herse levée — passage libre' : 'herse fermée — bloque le passage'
+              }`;
+
+          const handleEnter = () => {
+            setHoveredPlateId(door.linkedPlateId);
+            onInspectMechanism?.(doorTitle);
+          };
+          const handleLeave = () => {
+            setHoveredPlateId((prev) =>
+              prev === door.linkedPlateId ? null : prev
+            );
+            onInspectMechanism?.(null);
+          };
+
+          if (isFinalExit) {
+            // EXIT PORTAL ("Portail de sortie / Arche sanctuaire")
+            const archPath = `M ${left + 4} ${top + CELL - 2} L ${left + 4} ${top + 22} A 24 20 0 0 1 ${left + CELL - 4} ${top + 22} L ${left + CELL - 4} ${top + CELL - 2} Z`;
+            return (
+              <g
+                key={door.id}
+                onMouseEnter={handleEnter}
+                onMouseLeave={handleLeave}
+              >
+                <title>{doorTitle}</title>
+                {isHovered && (
+                  <path
+                    d={archPath}
+                    fill="none"
+                    stroke="#FDE68A"
+                    strokeWidth={4}
+                    strokeOpacity={0.35}
+                  />
+                )}
+                {open ? (
+                  <g opacity={blinkingClose ? 0.52 : 1}>
+                    {/* Illuminated Sanctuary Portal */}
+                    <path
+                      d={archPath}
+                      fill="url(#exitMist)"
+                      stroke={blinkingClose ? '#F87171' : '#FDE68A'}
+                      strokeWidth={blinkingClose ? 2.2 : 1.8}
+                      strokeLinejoin="round"
+                    />
+                    {/* Parted door leaves tucked at inner jambs */}
+                    <rect x={left + 5} y={top + 21} width={4} height={CELL - 24} rx={1.5} fill="#5C4D36" />
+                    <rect x={left + CELL - 9} y={top + 21} width={4} height={CELL - 24} rx={1.5} fill="#5C4D36" />
+                    {/* Unlocked Glyph in arch keystone */}
+                    <circle cx={cx} cy={top + 11.5} r={6.5} fill="#171A1C" stroke="#FDE68A" strokeWidth={1.1} />
+                    <GlyphShape
+                      glyph={door.glyph}
+                      cx={cx}
+                      cy={top + 11.5}
+                      size={3.8}
+                      stroke="#FDE68A"
+                      fill="rgba(253,230,138,0.28)"
+                    />
+                    {/* Clear Exit Chevron (>) */}
+                    <path
+                      d={`M ${cx - 5} ${cy - 2} L ${cx + 5} ${cy + 5} L ${cx - 5} ${cy + 12}`}
+                      fill="none"
+                      stroke={blinkingClose ? '#F87171' : '#FDE68A'}
+                      strokeWidth={2.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </g>
+                ) : (
+                  <g>
+                    {/* Sealed Exit Portal: stone double-doors + golden light seam + > hint */}
+                    <path
+                      d={archPath}
+                      fill="#2B251D"
+                      stroke={isHovered ? '#FDE68A' : '#A68E5C'}
+                      strokeWidth={1.8}
+                      strokeLinejoin="round"
+                    />
+                    {/* Subtle carved wing panels */}
+                    <rect x={left + 9} y={top + 22} width={16} height={CELL - 27} rx={2} fill="#362F25" stroke="#5A4D3B" strokeWidth={1} />
+                    <rect x={cx + 3} y={top + 22} width={16} height={CELL - 27} rx={2} fill="#362F25" stroke="#5A4D3B" strokeWidth={1} />
+                    {/* Golden light leaking through the vertical seam */}
+                    <line
+                      x1={cx}
+                      y1={top + 18}
+                      x2={cx}
+                      y2={top + CELL - 3}
+                      stroke="#FDE68A"
+                      strokeOpacity={0.38}
+                      strokeWidth={1.5}
+                    />
+                    {/* Small > exit crest in keystone */}
+                    <path
+                      d={`M ${cx - 3.5} ${top + 8.5} L ${cx + 3.5} ${top + 12} L ${cx - 3.5} ${top + 15.5}`}
+                      fill="none"
+                      stroke="#FDE68A"
+                      strokeOpacity={0.72}
+                      strokeWidth={1.8}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    {/* Central lock medallion with matching Glyph */}
+                    <circle cx={cx} cy={cy + 5} r={11.5} fill="#181410" stroke="#D6C6A5" strokeWidth={1.5} />
+                    <GlyphShape
+                      glyph={door.glyph}
+                      cx={cx}
+                      cy={cy + 5}
+                      size={6.2}
+                      stroke="#EDE7DC"
+                    />
+                  </g>
+                )}
+              </g>
+            );
+          }
+
+          // INTERIOR PASSAGE GATE ("Porte-grille à herse")
           return (
-            <g key={door.id}>
+            <g
+              key={door.id}
+              onMouseEnter={handleEnter}
+              onMouseLeave={handleLeave}
+            >
+              <title>{doorTitle}</title>
+              {isHovered && (
+                <rect
+                  x={left + 1}
+                  y={top + 1}
+                  width={CELL - 2}
+                  height={CELL - 2}
+                  rx={6}
+                  fill="none"
+                  stroke="#FDE68A"
+                  strokeWidth={2}
+                  strokeOpacity={0.75}
+                />
+              )}
               {open ? (
-                <g opacity={blinkingClose ? 0.38 : 1}>
+                <g opacity={blinkingClose ? 0.72 : 1}>
+                  {/* Open archway: stone side jambs + top lintel with retracted bar tips */}
                   <rect
-                    x={left + 4}
-                    y={top + 4}
-                    width={CELL - 8}
-                    height={CELL - 8}
-                    rx={8}
-                    fill={isFinalExit ? 'url(#exitMist)' : 'rgba(237, 231, 220, 0.05)'}
-                    stroke={
-                      blinkingClose
-                        ? '#F87171'
-                        : isFinalExit
-                        ? '#FDE68A'
-                        : 'rgba(168, 152, 122, 0.45)'
-                    }
-                    strokeWidth={blinkingClose ? 2.2 : isFinalExit ? 1.6 : 1.2}
-                    strokeDasharray={isFinalExit ? undefined : '4 3'}
+                    x={left + 2}
+                    y={top + 2}
+                    width={5}
+                    height={CELL - 4}
+                    rx={2}
+                    fill="#3E372F"
+                    stroke={blinkingClose ? '#F87171' : '#7C6E5B'}
+                    strokeWidth={1}
+                  />
+                  <rect
+                    x={left + CELL - 7}
+                    y={top + 2}
+                    width={5}
+                    height={CELL - 4}
+                    rx={2}
+                    fill="#3E372F"
+                    stroke={blinkingClose ? '#F87171' : '#7C6E5B'}
+                    strokeWidth={1}
+                  />
+                  <rect
+                    x={left + 2}
+                    y={top + 2}
+                    width={CELL - 4}
+                    height={12}
+                    rx={3}
+                    fill="#352F28"
+                    stroke={blinkingClose ? '#F87171' : '#8C7E6A'}
+                    strokeWidth={1.2}
+                  />
+                  {/* Retracted portcullis tips tucked under lintel */}
+                  {[14, 22, 34, 42].map((bx) => (
+                    <line
+                      key={bx}
+                      x1={left + bx}
+                      y1={top + 14}
+                      x2={left + bx}
+                      y2={top + 17.5}
+                      stroke={blinkingClose ? '#F87171' : '#A8987A'}
+                      strokeWidth={2.6}
+                      strokeLinecap="round"
+                    />
+                  ))}
+                  {/* If Shift preview predicts closing, show ghost falling bars */}
+                  {blinkingClose && (
+                    <g opacity={0.75}>
+                      {[14, 22, 34, 42].map((bx) => (
+                        <line
+                          key={`warn-${bx}`}
+                          x1={left + bx}
+                          y1={top + 18}
+                          x2={left + bx}
+                          y2={top + CELL - 6}
+                          stroke="#F87171"
+                          strokeWidth={2.2}
+                          strokeDasharray="4 4"
+                        />
+                      ))}
+                    </g>
+                  )}
+                  {/* Clear walkable passage tint */}
+                  <rect
+                    x={left + 8}
+                    y={top + 15}
+                    width={CELL - 16}
+                    height={CELL - 18}
+                    rx={4}
+                    fill="rgba(237, 231, 220, 0.035)"
+                  />
+                  {/* Illuminated Glyph badge cleanly housed in the top stone lintel */}
+                  <circle
+                    cx={cx}
+                    cy={top + 8}
+                    r={6}
+                    fill="#16191B"
+                    stroke={blinkingClose ? '#F87171' : '#5EEAD4'}
+                    strokeWidth={1.1}
                   />
                   <GlyphShape
                     glyph={door.glyph}
                     cx={cx}
-                    cy={cy}
-                    size={7}
-                    stroke={isFinalExit ? '#FDE68A' : 'rgba(237, 231, 220, 0.45)'}
-                    fill={isFinalExit ? 'rgba(253,230,138,0.22)' : 'none'}
+                    cy={top + 8}
+                    size={3.8}
+                    stroke={blinkingClose ? '#F87171' : '#99F6E4'}
+                    fill={blinkingClose ? 'none' : 'rgba(94,234,212,0.28)'}
                   />
                 </g>
               ) : (
                 <g>
+                  {/* Closed Portcullis Gate: dark archway + 4 heavy vertical bars + lock crossbar */}
                   <rect
                     x={left + 2}
                     y={top + 2}
                     width={CELL - 4}
                     height={CELL - 4}
-                    rx={5}
-                    fill="#342E28"
-                    stroke="#8C7E6A"
-                    strokeWidth={1.8}
+                    rx={4}
+                    fill="#1D1A16"
+                    stroke={isHovered ? '#FDE68A' : '#8C7E6A'}
+                    strokeWidth={1.7}
                   />
-                  <line
-                    x1={left + 8}
-                    y1={top + 8}
-                    x2={left + CELL - 8}
-                    y2={top + CELL - 8}
-                    stroke="#5B5145"
+                  {/* Stone jambs & lintel */}
+                  <rect x={left + 2} y={top + 2} width={5.5} height={CELL - 4} rx={2} fill="#463E35" />
+                  <rect x={left + CELL - 7.5} y={top + 2} width={5.5} height={CELL - 4} rx={2} fill="#463E35" />
+                  <rect x={left + 2} y={top + 2} width={CELL - 4} height={8} rx={2} fill="#4E453B" />
+                  {/* 4 Vertical Iron Portcullis Bars */}
+                  {[14, 22, 34, 42].map((bx) => (
+                    <g key={bx}>
+                      <line
+                        x1={left + bx}
+                        y1={top + 10}
+                        x2={left + bx}
+                        y2={top + CELL - 4}
+                        stroke="#7D6F5E"
+                        strokeWidth={3.8}
+                      />
+                      <line
+                        x1={left + bx - 0.8}
+                        y1={top + 10}
+                        x2={left + bx - 0.8}
+                        y2={top + CELL - 4}
+                        stroke="#B8A78F"
+                        strokeWidth={1}
+                      />
+                    </g>
+                  ))}
+                  {/* Horizontal Locking Crossbar */}
+                  <rect
+                    x={left + 6}
+                    y={cy - 4.5}
+                    width={CELL - 12}
+                    height={9}
+                    rx={2}
+                    fill="#2D261F"
+                    stroke="#A8987A"
+                    strokeWidth={1.3}
+                  />
+                  {/* Central Lock Medallion */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={11.5}
+                    fill="#161411"
+                    stroke="#D6C6A5"
                     strokeWidth={1.5}
                   />
-                  <line
-                    x1={left + CELL - 8}
-                    y1={top + 8}
-                    x2={left + 8}
-                    y2={top + CELL - 8}
-                    stroke="#5B5145"
-                    strokeWidth={1.5}
-                  />
-                  <circle cx={cx} cy={cy} r={12} fill="#25201C" stroke="#8C7E6A" strokeWidth={1.2} />
                   <GlyphShape
                     glyph={door.glyph}
                     cx={cx}
                     cy={cy}
-                    size={6.5}
-                    stroke="#C5B89E"
+                    size={6.2}
+                    stroke="#EDE7DC"
                   />
                 </g>
               )}
@@ -1014,6 +1488,58 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   fill="none"
                 />
               )}
+            </g>
+          );
+        })}
+
+        {/* Active Plate Overlay Badges (keeps covered plates/locks legible above roots & blocks) */}
+        {level.plates.map((plate) => {
+          const coveredByRoot = activeSegmentsMap.has(`${plate.pos.x},${plate.pos.y}`);
+          const coveredByBlock = getBlockAt(state, plate.pos.x, plate.pos.y) !== null;
+          if (!coveredByRoot && !coveredByBlock) return null;
+
+          const { left, top } = toPx(plate.pos.x, plate.pos.y, level.height);
+          const active = isPlateActive(level, state, plate.id);
+          const blinking =
+            showRetractPreview &&
+            retractionPreview?.deactivatingPlateIds.includes(plate.id);
+          const badgeColor = blinking
+            ? '#F87171'
+            : plate.type === 'held'
+            ? '#5EEAD4'
+            : '#FCD34D';
+
+          return (
+            <g key={`plate-overlay-${plate.id}`} pointerEvents="none">
+              {active && (
+                <rect
+                  x={left + 3}
+                  y={top + 5}
+                  width={CELL - 6}
+                  height={CELL - 10}
+                  rx={10}
+                  fill="none"
+                  stroke={badgeColor}
+                  strokeWidth={2}
+                  strokeOpacity={0.85}
+                />
+              )}
+              <circle
+                cx={left + CELL - 10}
+                cy={top + 10}
+                r={8}
+                fill="#111518"
+                stroke={active ? badgeColor : '#8C7E6A'}
+                strokeWidth={1.4}
+              />
+              <GlyphShape
+                glyph={plate.glyph}
+                cx={left + CELL - 10}
+                cy={top + 10}
+                size={4.4}
+                stroke={active ? badgeColor : '#D6C6A5'}
+                fill={active ? `${badgeColor}44` : 'none'}
+              />
             </g>
           );
         })}
