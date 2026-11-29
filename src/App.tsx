@@ -56,6 +56,7 @@ export default function App() {
     tipPos: Point;
     key: number;
   } | null>(null);
+  const [inspectedMechanism, setInspectedMechanism] = React.useState<string | null>(null);
 
   const [logs, setLogs] = React.useState<ActionLogEntry[]>([]);
   const [roomStats, setRoomStats] = React.useState<Record<string, RoomStats>>(
@@ -647,6 +648,7 @@ export default function App() {
             showSeedLabels={drawerOpen}
             onSelectTarget={(id) => setSelectedTargetId(id)}
             onStepDirection={handleMove}
+            onInspectMechanism={setInspectedMechanism}
           />
 
           {/* Room Cleared Overlay Card */}
@@ -829,11 +831,15 @@ export default function App() {
           </div>
         </div>
 
-        {/* Concise Keyboard Legend */}
-        <div className="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A828C] pt-1">
-          <span>
-            Déplacement : ← → ou A D · Racine : ↑ ↓ ou W S (graine ou pointe à ≤ 2 cases) · Cible : Tab · Retour : U / ⌫ · Zéro : R · Aperçu : Shift
-          </span>
+        {/* Concise Keyboard / Mechanism Legend */}
+        <div className="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A828C] pt-1 min-h-[20px]">
+          {inspectedMechanism ? (
+            <span className="text-[#D6C6A5]">{inspectedMechanism}</span>
+          ) : (
+            <span>
+              Déplacement : ← → ou A D · Racine : ↑ ↓ ou W S (graine ou pointe à ≤ 2 cases) · Cible : Tab · Retour : U / ⌫ · Zéro : R · Aperçu : Shift
+            </span>
+          )}
         </div>
       </main>
 

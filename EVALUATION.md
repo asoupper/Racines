@@ -1,6 +1,6 @@
 # Grille d'évaluation des niveaux — Racines
 
-Ce document sert à évaluer objectivement chacune des **32 salles** (Chapitres I à VIII) après playtest, afin d'identifier les salles à conserver telles quelles, à ajuster ou à retravailler.
+Ce document sert à évaluer objectivement chacune des **29 salles** (Chapitres I à VII) après playtest, afin d'identifier les salles à conserver telles quelles, à ajuster ou à retravailler.
 
 ---
 
@@ -65,71 +65,64 @@ Ce document sert à évaluer objectivement chacune des **32 salles** (Chapitres 
 
 ---
 
-## 5. Fiche d'évaluation des 32 salles
+## 5. Fiche d'évaluation des 29 salles
 
-### Chapitre I · Les Racines *(Racines porteuses, socles maintenus et mâchoires de pierre)*
+### Chapitre I · Les Racines *(Racines porteuses et socles maintenus)*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
 | **1** | L'Éveil | | | | | | | |
 | **2** | La Corniche | | | | | | | |
 | **3** | La Trappe | | | | | | | |
-| **4** | La Cuve | | | | | | | |
+| **4** | La Relève | | | | | | | |
 
-### Chapitre II · Les Bassins *(Doubles veines d'eau et monolithes poussables)*
+### Chapitre II · Les Verrous *(Socles verrouillés, portes intérieures et cases disputées)*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **5** | Les Deux Veines | | | | | | | |
-| **6** | Le Contrepoids | | | | | | | |
-| **7** | Le Bloc | | | | | | | |
-| **8** | Le Passeur | | | | | | | |
+| **5** | Le Déclic | | | | | | | |
+| **6** | Le Seuil | | | | | | | |
+| **7** | La Cuve | | | | | | | |
+| **8** | Le Carrefour scellé | | | | | | | |
 
-### Chapitre III · Les Écluses *(Portes intérieures et levage vertical de pierre)*
+### Chapitre III · Les Bassins *(Doubles veines d’eau indépendantes)*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **9** | Le Seuil | | | | | | | |
+| **9** | Les Deux Veines | | | | | | | |
 | **10** | L'Écluse | | | | | | | |
-| **11** | La Cathédrale | | | | | | | |
-| **12** | L'Élévateur de pierre | | | | | | | |
+| **11** | Les Vases communicants | | | | | | | |
+| **12** | La Double Écluse | | | | | | | |
 
-### Chapitre IV · Les Croisements *(Cases disputées, galeries en pointe et bascules)*
+### Chapitre IV · Les Monolithes *(Blocs de pierre poussables et gravité)*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **13** | Le Carrefour | | | | | | | |
-| **14** | La Relève | | | | | | | |
-| **15** | Les Vases communicants | | | | | | | |
-| **16** | La Bascule | | | | | | | |
+| **13** | Le Contrepoids | | | | | | | |
+| **14** | L'Élévateur de pierre | | | | | | | |
+| **15** | La Bascule | | | | | | | |
+| **16** | Les Deux Monolithes | | | | | | | |
+| **17** | L'Archipel des Racines | | | | | | | |
 
-### Chapitre V · Les Profondeurs *(Monolithes empilés et doubles écluses)*
+### Chapitre V · Les Pierres d’eau *(Pierres d’eau mobiles (+1 goutte par zone))*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **17** | Les Deux Monolithes | | | | | | | |
-| **18** | La Double Écluse | | | | | | | |
-| **19** | Le Pont d'ambre | | | | | | | |
-| **20** | L'Archipel des Racines | | | | | | | |
+| **18** | La Pierre d'eau | | | | | | | |
+| **19** | Le Double Réservoir | | | | | | | |
+| **20** | L'Écluse hydratée | | | | | | | |
+| **21** | La Cascade de pierre | | | | | | | |
 
-### Chapitre VI · Les Pierres d'eau *(Pierres d'eau mobiles (+1 goutte par zone))*
+### Chapitre VI · Contrainte exacte *(Sceaux de sécheresse (bassin à 0 goutte))*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **21** | La Pierre d'eau | | | | | | | |
-| **22** | Le Double Réservoir | | | | | | | |
-| **23** | L'Écluse hydratée | | | | | | | |
-| **24** | La Cascade de pierre | | | | | | | |
+| **22** | Le Sceau de sécheresse | | | | | | | |
+| **23** | Le Compte juste | | | | | | | |
+| **24** | Vases et Sécheresse | | | | | | | |
+| **25** | Le Sanctuaire des Sources | | | | | | | |
 
-### Chapitre VII · Contrainte exacte *(Sceaux de sécheresse à 0 goutte)*
+### Chapitre VII · Les Greffes *(Bourgeons greffés et flétrissement en cascade)*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **25** | Le Sceau de sécheresse | | | | | | | |
-| **26** | Le Compte juste | | | | | | | |
-| **27** | Vases et Sécheresse | | | | | | | |
-| **28** | Le Sanctuaire des Sources | | | | | | | |
-
-### Chapitre VIII · Les Greffes *(Bourgeons greffés et flétrissement en cascade)*
-| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **29** | Le Bourgeon dormant | | | | | | | |
-| **30** | La Sève partagée | | | | | | | |
-| **31** | Greffe entre deux veines | | | | | | | |
-| **32** | La Canopée des Reliques | | | | | | | |
+| **26** | Le Bourgeon dormant | | | | | | | |
+| **27** | La Sève partagée | | | | | | | |
+| **28** | Greffe entre deux veines | | | | | | | |
+| **29** | La Canopée des Reliques | | | | | | | |
 
 ---
 
