@@ -282,7 +282,7 @@ Loi 5 : la pierre se souvient. Après une salle, on peut demander à la pierre d
 
 ### 5.4 La carte de la Grainothèque
 
-Une coupe de la bibliothèque, ailes empilées, horizon visible derrière. Chaque salle traversée laisse un pointillé, exactement comme un tracé de racine. À la fin, le trajet complet de la créature forme sa propre promesse, grignotée par ses pas (section 6).
+Une coupe de la bibliothèque, ailes empilées, horizon visible derrière. Chaque salle traversée laisse un pointillé, exactement comme un tracé de racine. À la fin, le trajet complet de la créature est sa propre promesse, grignotée par ses pas (section 6). Il reste un simple pointillé : la carte n'est pas contrainte pour dessiner une forme.
 
 La progression non linéaire d'`IDEAS.md` trouve sa place ici : deux salles d'avance ouvertes à la fois par aile, puisque les ailes sont des espaces côte à côte.
 
@@ -296,9 +296,10 @@ La Grainothèque, alourdie de toutes les promesses tenues, se pose dans une prai
 
 La dernière image peut s'arrêter là. Il n'est pas nécessaire de montrer le réveil complet, ni de dire ce que devient la créature.
 
-Deux points à trancher :
+Décidé : le trajet n'est pas conçu pour dessiner une forme. Il reste un simple pointillé, et la disposition des salles sur la carte est libre.
 
-- **Le dessin du trajet.** Pour qu'il ait du sens, la carte doit être conçue pour que le tracé final ressemble à quelque chose (une quatrième signature, la silhouette d'une Grigne). Ça contraint la disposition des salles sur la carte, pas leur contenu. Si c'est trop rigide, on garde le trajet comme simple pointillé et on renonce au motif.
+Point à trancher :
+
 - **Ton.** La fin choisie est douce, pas triste. Une version plus mélancolique existe : les Grignes se réveillent, ne reconnaissent pas la créature, et partent semer les graines sans elle, qui reste dans la bibliothèque vide. C'est plus fort, mais ça entre en conflit avec la direction « mignon ».
 
 ---
