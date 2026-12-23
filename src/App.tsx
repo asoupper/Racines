@@ -29,25 +29,24 @@ import {
 } from './engine/rules';
 import { isSoftLocked } from './engine/solver';
 import { ActionLogEntry, ControlMode, GameState, Point } from './engine/types';
-
-interface RoomStats {
-  elapsedMs: number;
-  undos: number;
-  resets: number;
-  solved: boolean;
-}
+import { loadProgress, RoomStats, saveProgress } from './progress';
 
 export default function App() {
-  const [levelIdx, setLevelIdx] = React.useState(0);
+  const [savedProgress] = React.useState(() =>
+    loadProgress(LEVELS.map((l) => l.id))
+  );
+  const [levelIdx, setLevelIdx] = React.useState(() =>
+    Math.max(0, LEVELS.findIndex((l) => l.id === savedProgress.levelId))
+  );
   const level = LEVELS[levelIdx];
 
   const [mode, setMode] = React.useState<ControlMode>('halo');
   const [state, setState] = React.useState<GameState>(() =>
-    createInitialState(LEVELS[0])
+    createInitialState(level)
   );
   const [undoStack, setUndoStack] = React.useState<GameState[]>([]);
   const [selectedTargetId, setSelectedTargetId] = React.useState<string | null>(
-    () => pickPreferredTarget(LEVELS[0], createInitialState(LEVELS[0]), 'halo', null)
+    () => pickPreferredTarget(level, createInitialState(level), 'halo', null)
   );
   const [muted, setMuted] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -60,14 +59,12 @@ export default function App() {
 
   const [logs, setLogs] = React.useState<ActionLogEntry[]>([]);
   const [roomStats, setRoomStats] = React.useState<Record<string, RoomStats>>(
-    () =>
-      Object.fromEntries(
-        LEVELS.map((l) => [
-          l.id,
-          { elapsedMs: 0, undos: 0, resets: 0, solved: false },
-        ])
-      )
+    savedProgress.roomStats
   );
+
+  React.useEffect(() => {
+    saveProgress({ levelId: level.id, roomStats });
+  }, [level.id, roomStats]);
 
   // Refs for hold-to-grow / hold-to-retract intervals (0.2s per segment)
   const stateRef = React.useRef(state);
@@ -378,6 +375,11 @@ export default function App() {
         setShowRetractPreview(true);
         return;
       }
+      // Laisser au navigateur ses raccourcis (Cmd/Ctrl+R, Ctrl+W, Alt+←…), sauf l'annulation.
+      const withModifier = e.ctrlKey || e.metaKey || e.altKey;
+      const isUndoShortcut =
+        (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z';
+      if (withModifier && !isUndoShortcut) return;
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         handleMove(-1);
@@ -407,7 +409,7 @@ export default function App() {
         e.key === 'Backspace' ||
         e.key === 'u' ||
         e.key === 'U' ||
-        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')
+        isUndoShortcut
       ) {
         e.preventDefault();
         handleUndo();
