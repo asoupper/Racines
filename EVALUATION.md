@@ -1,6 +1,6 @@
 # Grille d'évaluation des niveaux — Racines
 
-Ce document sert à évaluer objectivement chacune des **29 salles** (Chapitres I à VII) après playtest, afin d'identifier les salles à conserver telles quelles, à ajuster ou à retravailler.
+Ce document sert à évaluer objectivement chacune des **34 salles** (Chapitres I à VIII) après playtest, afin d'identifier les salles à conserver telles quelles, à ajuster ou à retravailler.
 
 ---
 
@@ -65,7 +65,7 @@ Ce document sert à évaluer objectivement chacune des **29 salles** (Chapitres 
 
 ---
 
-## 5. Fiche d'évaluation des 29 salles
+## 5. Fiche d'évaluation des 34 salles
 
 ### Chapitre I · Les Racines *(Racines porteuses et socles maintenus)*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
@@ -123,6 +123,15 @@ Ce document sert à évaluer objectivement chacune des **29 salles** (Chapitres 
 | **27** | La Sève partagée | | | | | | | |
 | **28** | Greffe entre deux veines | | | | | | | |
 | **29** | La Canopée des Reliques | | | | | | | |
+
+### Chapitre VIII · Les Terrasses *(aucun élément nouveau : allers-retours et plantes réemployées)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **30** | Le Gué | | | | | | | |
+| **31** | La Dernière Gorgée | | | | | | | |
+| **32** | La Fille de l'air | | | | | | | |
+| **33** | Aller, retour | | | | | | | |
+| **34** | La Grande Relève | | | | | | | |
 
 ---
 
