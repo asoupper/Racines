@@ -1,6 +1,6 @@
 # Grille d'évaluation des niveaux — Racines
 
-Ce document sert à évaluer objectivement chacune des **34 salles** (Chapitres I à VIII) après playtest, afin d'identifier les salles à conserver telles quelles, à ajuster ou à retravailler.
+Ce document sert à évaluer objectivement chacune des **100 salles** (Chapitres I à XVIII) après playtest, afin d'identifier les salles à conserver telles quelles, à ajuster ou à retravailler.
 
 ---
 
@@ -8,7 +8,7 @@ Ce document sert à évaluer objectivement chacune des **34 salles** (Chapitres 
 
 ### A. Lisibilité immédiate (`/5`)
 *Le joueur comprend-il la géographie et les liens mécaniques dès le premier coup d'œil ?*
-- **5** : Les veines d'eau, les tracés gravés, les liens socle ↔ porte (glyphes), les pierres d'eau, les sceaux de sécheresse et les bourgeons greffés se lisent sans ambiguïté.
+- **5** : Les veines d'eau, les tracés gravés, les liens socle ↔ porte (glyphes), les pierres d'eau, les vannes à flotteur et les bourgeons greffés se lisent sans ambiguïté.
 - **3** : Un élément demande 10–15 s d'observation pour être compris (ex. profondeur d'un puits ou portée d'une graine).
 - **1** : Le joueur ne comprend pas pourquoi une porte reste fermée, pourquoi une racine refuse de pousser ou où va tomber un bloc.
 
@@ -65,7 +65,7 @@ Ce document sert à évaluer objectivement chacune des **34 salles** (Chapitres 
 
 ---
 
-## 5. Fiche d'évaluation des 34 salles
+## 5. Fiche d'évaluation des 100 salles
 
 ### Chapitre I · Les Racines *(Racines porteuses et socles maintenus)*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
@@ -108,13 +108,13 @@ Ce document sert à évaluer objectivement chacune des **34 salles** (Chapitres 
 | **20** | L'Écluse hydratée | | | | | | | |
 | **21** | La Cascade de pierre | | | | | | | |
 
-### Chapitre VI · Contrainte exacte *(Sceaux de sécheresse (bassin à 0 goutte))*
+### Chapitre VI · Les Vannes *(Vannes à flotteur (bassin à 0 goutte))*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **22** | Le Sceau de sécheresse | | | | | | | |
+| **22** | Le Flotteur | | | | | | | |
 | **23** | Le Compte juste | | | | | | | |
 | **24** | Vases et Sécheresse | | | | | | | |
-| **25** | Le Sanctuaire des Sources | | | | | | | |
+| **25** | Les Deux Vannes | | | | | | | |
 
 ### Chapitre VII · Les Greffes *(Bourgeons greffés et flétrissement en cascade)*
 | Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
@@ -132,6 +132,112 @@ Ce document sert à évaluer objectivement chacune des **34 salles** (Chapitres 
 | **32** | La Fille de l'air | | | | | | | |
 | **33** | Aller, retour | | | | | | | |
 | **34** | La Grande Relève | | | | | | | |
+
+### Chapitre IX · Les Pédales *(Socles à poids : Bruine ou une pierre, jamais une plante)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **35** | Le Fontainier absent | | | | | | | |
+| **36** | À deux | | | | | | | |
+| **37** | Le Poids des pierres | | | | | | | |
+| **38** | L'Établi | | | | | | | |
+| **39** | La Porte polie | | | | | | | |
+| **40** | Pied nu | | | | | | | |
+
+### Chapitre X · Les Galeries *(Conduits : une plante répond à sa bouche de pierre, plus à sa graine)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **41** | La Bouche | | | | | | | |
+| **42** | L'Écoute | | | | | | | |
+| **43** | À l'aveugle | | | | | | | |
+| **44** | L'Inscription | | | | | | | |
+| **45** | Les Deux Mains | | | | | | | |
+| **46** | Encore un printemps | | | | | | | |
+
+### Chapitre XI · Les Jumelles *(Plantes jumelles : elles poussent et se referment ensemble, ou pas du tout)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **47** | Le Même Geste | | | | | | | |
+| **48** | Côte à côte | | | | | | | |
+| **49** | Ouvrir, finir | | | | | | | |
+| **50** | Une seule fenêtre | | | | | | | |
+| **51** | Le Couvert propre | | | | | | | |
+| **52** | Le Départ | | | | | | | |
+
+### Chapitre XII · Les Dalles fendues *(Dalles fendues : elles portent Bruine une fois, puis cèdent)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **53** | Une seule fois | | | | | | | |
+| **54** | Une dalle sur deux | | | | | | | |
+| **55** | Sans retour | | | | | | | |
+| **56** | Jusqu'à neuf | | | | | | | |
+| **57** | Les Refermées | | | | | | | |
+| **58** | L'Autre Calebasse | | | | | | | |
+
+### Chapitre XIII · Les Vannes de Rosée *(Vannes de trop-plein : elles s’ouvrent quand le bassin est plein)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **59** | Tout rendre | | | | | | | |
+| **60** | L'Inverse | | | | | | | |
+| **61** | L'Eau d'abord | | | | | | | |
+| **62** | Le Miroir | | | | | | | |
+| **63** | Vingt traits | | | | | | | |
+| **64** | La Vingt et unième fois | | | | | | | |
+
+### Chapitre XIV · L’Eau bleue *(Une troisième eau dans la pierre)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **65** | La Troisième Eau | | | | | | | |
+| **66** | Presque rien | | | | | | | |
+| **67** | Trois Voix | | | | | | | |
+| **68** | Le Nom de pluie | | | | | | | |
+| **69** | D'année en année | | | | | | | |
+| **70** | Celle qui monte | | | | | | | |
+| **71** | La Lueur | | | | | | | |
+
+### Chapitre XV · Les Plantes debout *(Des plantes déjà debout à l’arrivée : leur eau est prise d’avance)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **72** | Les Immobiles | | | | | | | |
+| **73** | Pas une feuille | | | | | | | |
+| **74** | Le Bruit | | | | | | | |
+| **75** | Rien de nouveau | | | | | | | |
+| **76** | La Pierre fendue | | | | | | | |
+| **77** | Une seule goutte | | | | | | | |
+| **78** | La Calebasse peinte | | | | | | | |
+
+### Chapitre XVI · La Ville haute *(Les mécanismes de la ville se répondent deux à deux)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **79** | Les Bassins profonds | | | | | | | |
+| **80** | Au-dessus de l'eau | | | | | | | |
+| **81** | La Peinture inachevée | | | | | | | |
+| **82** | Les Portes muettes | | | | | | | |
+| **83** | La Berceuse | | | | | | | |
+| **84** | Les Scellés | | | | | | | |
+| **85** | La Première Calebasse | | | | | | | |
+
+### Chapitre XVII · L’Ascension *(Plus haut, plus long, plus serré)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **86** | Pierre et vent | | | | | | | |
+| **87** | Tous les gestes | | | | | | | |
+| **88** | L'Eau qui attend | | | | | | | |
+| **89** | Un pas | | | | | | | |
+| **90** | Dans l'empreinte | | | | | | | |
+| **91** | La Lampe | | | | | | | |
+| **92** | Sans se presser | | | | | | | |
+
+### Chapitre XVIII · Le Seuil *(Les dernières portes, puis le jardin)*
+| Salle | Titre | Lisibilité (/5) | Idée « Aha ! » (/5) | Intégrité Halo (/5) | Fluidité (/5) | Total (/20) | Verdict | Notes & drapeaux rouges |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **93** | La Première Porte | | | | | | | |
+| **94** | La Deuxième Porte | | | | | | | |
+| **95** | Elles étaient si belles | | | | | | | |
+| **96** | La Troisième Porte | | | | | | | |
+| **97** | Sous la pierre | | | | | | | |
+| **98** | Je ne sais plus | | | | | | | |
+| **99** | La Dernière Porte | | | | | | | |
+| **100** | Le Jardin d'avant | | | | | | | |
 
 ---
 
