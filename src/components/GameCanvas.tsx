@@ -42,9 +42,13 @@ const PAD_Y = 28;
 
 const SPECIES: PlantSpecies[] = ['ronde', 'lance', 'fougere'];
 
-/** Seule salle qui s'affiche endormie : la veine s'allume au premier geste. */
-const AWAKENING_LEVEL_ID = 'salle-1';
-const AWAKENING_MS_PER_CELL = 90;
+/** À l'entrée d'une salle, Bruine touche la pierre et l'eau se révèle. Plus lent la première fois. */
+const FIRST_LEVEL_ID = 'salle-1';
+const AWAKENING_SLOW = { pauseMs: 1100, msPerCell: 95, dropDelayMs: 650, dropGapMs: 260 };
+const AWAKENING_QUICK = { pauseMs: 420, msPerCell: 45, dropDelayMs: 260, dropGapMs: 90 };
+/** Une attitude dure assez pour être vue ; tout nouveau geste l'interrompt. */
+const REGRET_MS = 2200;
+const JOY_MS = 1000;
 
 interface ClosingSegment {
   key: string;
@@ -53,9 +57,12 @@ interface ClosingSegment {
 }
 
 /** Déduit l'attitude de Bruine et les segments en train de se refermer de deux états successifs. */
-function useSceneMotion(level: LevelDef, state: GameState) {
+function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret) {
   const [pose, setPose] = React.useState<BruinePose>('repos');
   const [fallCells, setFallCells] = React.useState(0);
+  /** Côté vers lequel elle se tourne pendant une attitude ; `null` : sa direction de marche. */
+  const [look, setLook] = React.useState<-1 | 1 | null>(null);
+  const [beneath, setBeneath] = React.useState(false);
   const [closing, setClosing] = React.useState<ClosingSegment[]>([]);
   const prevRef = React.useRef({ levelId: level.id, state });
   const seqRef = React.useRef(0);
@@ -68,6 +75,7 @@ function useSceneMotion(level: LevelDef, state: GameState) {
     if (prev.levelId !== level.id) {
       window.clearTimeout(poseTimer.current);
       setPose('repos');
+      setLook(null);
       setClosing([]);
       return;
     }
@@ -108,7 +116,7 @@ function useSceneMotion(level: LevelDef, state: GameState) {
       duration = 420;
     } else if (closed.length > 0) {
       next = 'referme';
-      duration = 480;
+      duration = REGRET_MS;
     } else if (walked) {
       next = 'marche';
       duration = 210;
@@ -116,9 +124,31 @@ function useSceneMotion(level: LevelDef, state: GameState) {
     if (next) {
       window.clearTimeout(poseTimer.current);
       setPose(next);
-      poseTimer.current = window.setTimeout(() => setPose('repos'), duration);
+      let nextLook: -1 | 1 | null = null;
+      if (next === 'referme') {
+        const last = closed[closed.length - 1];
+        const seg = level.roots.find((root) => root.id === last.rootId)!.path[last.idx];
+        const toPlant = Math.sign(seg.x - state.creaturePos.x) as -1 | 0 | 1;
+        setBeneath(toPlant === 0);
+        if (regret === 'retient') nextLook = toPlant || null;
+        else if (regret === 'detourne') nextLook = toPlant ? (-toPlant as -1 | 1) : null;
+        else nextLook = exitSide(level, state);
+      }
+      setLook(nextLook);
+      const rest = () => {
+        setPose('repos');
+        setLook(null);
+      };
+      poseTimer.current = window.setTimeout(() => {
+        if (next === 'reveil' && regret === 'retient') {
+          setPose('joie');
+          poseTimer.current = window.setTimeout(rest, JOY_MS);
+        } else {
+          rest();
+        }
+      }, duration);
     }
-  }, [level, state]);
+  }, [level, state, regret]);
 
   React.useEffect(
     () => () => {
@@ -128,39 +158,59 @@ function useSceneMotion(level: LevelDef, state: GameState) {
     []
   );
 
-  return { pose, fallCells, closing };
+  return { pose, look, beneath, fallCells, closing };
 }
 
-/** Vrai tant que la salle 1 n'a pas encore été touchée ; `waking` pendant que l'onde se propage. */
+/** Direction de la sortie, vue de Bruine. */
+function exitSide(level: LevelDef, state: GameState): -1 | 1 {
+  const door = level.doors.find((d) => d.isExit);
+  let exitX = door?.pos.x ?? level.width - 1;
+  level.cells.forEach((row) => {
+    const x = row.indexOf('exit');
+    if (x !== -1) exitX = x;
+  });
+  return exitX >= state.creaturePos.x ? 1 : -1;
+}
+
+type AwakeningPhase = 'endormie' | 'onde' | 'eveillee';
+
+/**
+ * La salle s'affiche sèche ; Bruine pose les mains, une onde part d'elle et révèle l'eau.
+ * Purement visuel : jouer tout de suite déclenche l'onde sans attendre.
+ */
 function useAwakening(level: LevelDef, state: GameState) {
-  const untouched =
-    level.id === AWAKENING_LEVEL_ID &&
-    state.creaturePos.x === level.startPos.x &&
-    state.creaturePos.y === level.startPos.y &&
-    Object.values(state.rootLengths).every((len) => len === 0);
-  const [awakeLevelId, setAwakeLevelId] = React.useState<string | null>(null);
-  const [waking, setWaking] = React.useState(false);
-  const asleep = untouched && awakeLevelId !== level.id;
+  const [phase, setPhase] = React.useState<AwakeningPhase>('endormie');
+  const levelIdRef = React.useRef<string | null>(null);
+  const firstStateRef = React.useRef(state);
+  const timing = level.id === FIRST_LEVEL_ID ? AWAKENING_SLOW : AWAKENING_QUICK;
 
   React.useLayoutEffect(() => {
-    if (level.id !== AWAKENING_LEVEL_ID) {
-      setAwakeLevelId(null);
-      setWaking(false);
-      return;
+    if (levelIdRef.current !== level.id) {
+      levelIdRef.current = level.id;
+      firstStateRef.current = state;
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setPhase(still ? 'eveillee' : 'endormie');
+    } else if (state !== firstStateRef.current) {
+      setPhase((p) => (p === 'endormie' ? 'onde' : p));
     }
-    if (untouched || awakeLevelId === level.id) return;
-    setAwakeLevelId(level.id);
-    setWaking(true);
-    soundEngine.playAwakening();
-  }, [level.id, untouched, awakeLevelId]);
+  }, [level.id, state]);
 
   React.useEffect(() => {
-    if (!waking) return;
-    const timer = window.setTimeout(() => setWaking(false), 1900);
-    return () => window.clearTimeout(timer);
-  }, [waking]);
+    if (phase === 'endormie') {
+      const timer = window.setTimeout(() => setPhase('onde'), timing.pauseMs);
+      return () => window.clearTimeout(timer);
+    }
+    if (phase === 'onde') {
+      const drops = Math.max(...level.zones.map((z) => z.maxDrops));
+      soundEngine.playAwakening(drops, timing.dropDelayMs, timing.dropGapMs);
+      const waveMs = Math.hypot(level.width, level.height) * timing.msPerCell + 450;
+      const dropsMs = timing.dropDelayMs + drops * timing.dropGapMs + 350;
+      const timer = window.setTimeout(() => setPhase('eveillee'), Math.max(waveMs, dropsMs));
+      return () => window.clearTimeout(timer);
+    }
+  }, [phase, level, timing]);
 
-  return { asleep, waking };
+  return { phase, timing };
 }
 
 function toPx(x: number, y: number, height: number): { cx: number; cy: number; left: number; top: number } {
@@ -228,8 +278,8 @@ function ZoneDropletCluster({
   anchorX: number;
   anchorY: number;
   illuminated: boolean;
-  /** Les gouttes perlent une à une (éveil de la salle 1). */
-  beading: boolean;
+  /** Les gouttes perlent une à une pendant l'éveil de la salle. */
+  beading: { dropDelayMs: number; dropGapMs: number } | null;
 }) {
   const isEmerald = zone.palette === 'emerald';
   const activeFill = isEmerald ? '#5EEAD4' : '#FCD34D';
@@ -275,7 +325,7 @@ function ZoneDropletCluster({
               strokeWidth={1.2}
               style={{
                 transition: 'fill 180ms ease, stroke 180ms ease',
-                animationDelay: beading ? `${650 + idx * 260}ms` : undefined,
+                animationDelay: beading ? `${beading.dropDelayMs + idx * beading.dropGapMs}ms` : undefined,
               }}
             />
             {isFull && !beading && (
@@ -311,8 +361,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const svgWidth = level.width * CELL + PAD_X * 2;
   const svgHeight = level.height * CELL + PAD_Y * 2;
 
-  const { pose, fallCells, closing } = useSceneMotion(level, state);
-  const { asleep, waking } = useAwakening(level, state);
+  // Chapitres I-II, III-V, puis VI et suivants
+  const regret: BruineRegret =
+    level.index <= 8 ? 'retient' : level.index <= 21 ? 'detourne' : 'presse';
+  const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret);
+  const { phase, timing } = useAwakening(level, state);
+  const asleep = phase === 'endormie';
+  const waking = phase === 'onde';
 
   const waterStatus = getWaterStatus(level, state);
   const targetableIds = getTargetableRootIds(level, state, mode);
@@ -408,12 +463,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   }, [level, zoneDividerX, zoneDividerY, svgWidth, waterStatus]);
 
   const creaturePx = toPx(state.creaturePos.x, state.creaturePos.y, level.height);
+  const startPx = toPx(level.startPos.x, level.startPos.y, level.height);
   const creatureZone = level.zones.find(
     (z) => z.id === getZoneAt(level, state.creaturePos.x, state.creaturePos.y)
   );
-  // Chapitres I-II, III-V, puis VI-VII
-  const regret: BruineRegret =
-    level.index <= 8 ? 'retient' : level.index <= 21 ? 'detourne' : 'presse';
 
   return (
     <div className="relative w-full flex items-center justify-center select-none">
@@ -548,7 +601,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const status = waterStatus[zoneId];
             const isDry = asleep || status.remainingDrops === 0;
             const wakeDelay = waking
-              ? Math.hypot(x - level.startPos.x, y - level.startPos.y + 1) * AWAKENING_MS_PER_CELL
+              ? Math.hypot(x - level.startPos.x, y - level.startPos.y + 1) * timing.msPerCell
               : 0;
             const isIlluminated =
               showRetractPreview && retractionPreview?.zoneId === zoneId;
@@ -590,7 +643,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   />
                 )}
                 {/* Dry stone crack pattern */}
-                {(isDry || level.id === AWAKENING_LEVEL_ID) && (
+                {(isDry || phase !== 'eveillee') && (
                   <rect
                     x={left + 1}
                     y={top + 1}
@@ -1709,14 +1762,35 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           />
         )}
 
+        {/* Onde partie de ses mains, qui révèle l'eau */}
+        {waking && (
+          <circle
+            cx={startPx.cx}
+            cy={startPx.top + CELL}
+            r={Math.hypot(level.width, level.height) * CELL}
+            fill="none"
+            stroke="#FDE68A"
+            strokeWidth={3}
+            vectorEffect="non-scaling-stroke"
+            className="wake-ring"
+            pointerEvents="none"
+            style={{
+              transformOrigin: `${startPx.cx}px ${startPx.top + CELL}px`,
+              animationDuration: `${Math.hypot(level.width, level.height) * timing.msPerCell}ms`,
+            }}
+          />
+        )}
+
         <Bruine
           key={level.id}
           left={creaturePx.left}
           top={creaturePx.top}
           cell={CELL}
           facing={state.facing}
-          pose={pose}
+          pose={(asleep || waking) && pose === 'repos' ? 'sonde' : pose}
           regret={regret}
+          look={look}
+          beneath={beneath}
           sapColor={creatureZone?.palette === 'amber' ? '#FCD34D' : '#5EEAD4'}
           fallCells={fallCells}
           warning={Boolean(showRetractPreview && retractionPreview?.affectedCreature)}
@@ -1743,7 +1817,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               anchorX={anchor.x}
               anchorY={anchor.y}
               illuminated={Boolean(illuminated)}
-              beading={waking}
+              beading={waking ? timing : null}
             />
           );
         })}
