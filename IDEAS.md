@@ -4,6 +4,25 @@ Ce document rassemble des concepts additionnels imaginés pour enrichir **Racine
 
 ---
 
+## 0. Ce qui est fait
+
+| Idée | Où |
+| --- | --- |
+| Pierres d'eau | Chapitre V |
+| Contrainte exacte (vanne à flotteur) | Chapitre VI |
+| Greffes | Chapitre VII |
+| Plaques sélectives (pédales : Bruine ou un bloc, jamais une plante) | Chapitre IX |
+| Commande déportée (conduits) | Chapitre X |
+| Plantes jumelles | Chapitre XI |
+| Dalles fendues, qui ne portent qu'une fois | Chapitre XII |
+| Vanne de trop-plein, ouverte quand le bassin est plein | Chapitre XIII |
+| Troisième veine | Chapitre XIV |
+| Plantes déjà debout à l'entrée | Chapitre XV |
+
+Pas faits : siphons (contredisent la loi 9 de `LORE.md`), balances, anneaux d'ancrage.
+
+---
+
 ## 1. Nouvelles mécaniques de puzzle
 
 ### Pierres d'eau (blocs éponges / bassins mobiles)

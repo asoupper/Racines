@@ -1,6 +1,6 @@
 # Racines
 
-**Racines** is a 2D grid-based puzzle-platformer featuring **34 rooms across 8 chapters** of increasing difficulty. You guide a small creature across suspended ruins by growing and retracting roots—each root draws water from the stone zone it grows through.
+**Racines** is a 2D grid-based puzzle-platformer featuring **100 rooms across 18 chapters** of increasing difficulty. You guide a small creature across suspended ruins by growing and retracting roots—each root draws water from the stone zone it grows through.
 
 ---
 

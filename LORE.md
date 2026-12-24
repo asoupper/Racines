@@ -2,7 +2,9 @@
 
 24 décembre 2026. Remplace la version du 3 décembre (la Grainothèque et les Grignes), conservée dans l'historique git.
 
-Ce document est écrit pour l'équipe, pas pour le joueur. Le jeu reste muet : ce qui suit doit se montrer par le décor, l'animation et le son. Ce qui ne peut que se dire est à couper.
+Ce document est écrit pour l'équipe, pas pour le joueur.
+
+**Changement du 24 décembre 2026.** Alban a demandé que l'histoire soit racontée à travers les tableaux, avant toute passe graphique. Le jeu n'est donc plus tout à fait muet : une phrase s'affiche sous le titre de chaque salle, et un court épilogue suit la dernière (`src/story.ts`). Deux limites : une phrase raconte et n'aide jamais à résoudre, et personne ne parle à Bruine. Quand les décors existeront, beaucoup de ces phrases pourront disparaître : ce qui se voit n'a plus besoin d'être écrit.
 
 Quatre statuts, à ne pas mélanger :
 
@@ -11,7 +13,7 @@ Quatre statuts, à ne pas mélanger :
 - **Lecture** : l'habillage d'une règle existante. Aucun code.
 - **Proposition** : du nouveau, à valider, avec un coût.
 
-Les chiffres sur les salles sont mesurés sur la version de la PR 3.
+Les chiffres sur les salles 1 à 29 sont mesurés sur la version de la PR 3.
 
 ---
 
@@ -47,6 +49,14 @@ Bruine sait dès la salle 2 qu'il **faut** rendre l'eau : le joueur le sait auss
 | La laisser se refermer | C'est la perdre, pour avancer | C'est rendre l'eau à ce qui n'a pas encore poussé |
 | Le jardin d'avant | Il faut le retrouver | Il faut le laisser finir |
 
+### Les deux sœurs
+
+**Proposition**, écrite avec les salles 34 à 99, à valider. « Les anciens ont voulu tout garder » restait abstrait. L'idée devient une dispute entre deux personnes, que Bruine reconstitue sans jamais les voir.
+
+Ondée et Rosée étaient fontainières, sœurs, et tenaient la ville ensemble. Ondée gardait les plantes ouvertes. Rosée voulait les laisser finir. Rosée est partie ; ses empreintes, de la taille de celles de Bruine, descendent vers le désert. Elle est revenue vingt fois demander à sa sœur de rendre l'eau. Ondée est restée seule en haut, a scellé les portes, et a fini par ne plus savoir comment faire autrement. Le peuple du pont descend de Rosée : c'est de la ville haute que vient la première calebasse.
+
+Ce que cela change : Ondée n'est pas une méchante. Elle a gardé ce qu'elle aimait. Le jardin que Bruine referme est le sien.
+
 ### Ce que devient la demande de départ
 
 La végétation revient bien, et le peuple est sauvé. Mais ce n'est pas l'ancienne végétation. C'est le seul point où l'histoire s'écarte de la première idée, et c'est aussi ce qui la rend différente des récits de terre à guérir, où tout redevient comme avant.
@@ -61,7 +71,7 @@ La végétation revient bien, et le peuple est sauvé. Mais ce n'est pas l'ancie
 
 ### Les indices
 
-- **La pousse sans pointillé.** Là où une plante s'est refermée, une minuscule pousse d'une couleur inconnue sort de la pierre quand Bruine a le dos tourné. D'abord une seule, au chapitre I. Puis davantage. C'est l'indice principal : il montre que l'eau rendue sert à autre chose. Il est décoratif et ne doit jamais ressembler à une graine utilisable.
+- **La pousse sans pointillé.** Là où une plante s'est refermée, une minuscule pousse d'une couleur inconnue sort de la pierre quand Bruine a le dos tourné. **Fait** : une pousse violette apparaît là où une plante s'est entièrement refermée, à partir du chapitre II (le premier apprend encore ce qu'est une graine). Aucune au chapitre XV, où rien n'a jamais été refermé. C'est l'indice principal : il montre que l'eau rendue sert à autre chose. Il est décoratif et ne doit jamais ressembler à une graine utilisable.
 - **Les peintures murales.** Au chapitre II, un jardin et des bassins pleins. Au chapitre III, le même jardin, exactement identique, et des bassins à moitié. Au chapitre VI, toujours le même jardin, et des bassins vides. Rien n'a changé dans le jardin : c'est cela qui doit finir par gêner.
 
 ### Son attitude, qui change sans qu'elle comprenne
@@ -70,12 +80,12 @@ Chaque attitude dure environ deux secondes, ou jusqu'au prochain geste du joueur
 
 - **Chapitres I et II** : elle saute de joie quand une plante se relève. Quand la plante se referme, elle se jette vers elle, les deux bras tendus, les oreilles basses.
 - **Chapitres III à V** : la joie a disparu. Quand la plante se referme, elle lui tourne le dos, tête baissée, yeux fermés.
-- **Chapitres VI et VII** : elle ne regarde plus la plante. Elle est déjà tournée vers la sortie, la main en visière, et tape du pied.
+- **Chapitres VI à XVII** : elle ne regarde plus la plante. Elle est déjà tournée vers la sortie, la main en visière, et tape du pied.
 - **Au sommet** : elle reste, et regarde jusqu'au bout.
 
 ### Règles de rendu
 
-- Une plante se **referme** : feuilles qui se plient, tige qui rentre. Jamais de brun ni de chute de feuilles. Si le geste a l'air d'une mort, le joueur se sentira puni pendant 29 salles.
+- Une plante se **referme** : feuilles qui se plient, tige qui rentre. Jamais de brun ni de chute de feuilles. Si le geste a l'air d'une mort, le joueur se sentira puni pendant 99 salles.
 - Les plantes d'avant sont **exactement identiques** à chaque fois qu'on les relève. Pas de variation aléatoire : elles se répètent, c'est leur nature.
 - La pousse nouvelle a une couleur réservée, qui n'apparaît nulle part ailleurs. Un violet conviendrait : le rendu actuel n'en utilise aucun. Elle bouge un peu, toute seule.
 
@@ -141,11 +151,25 @@ Chacune habille une règle existante. Si un nouvel élément contredit une loi, 
 **Fait** : deux palettes, `emerald` et `amber`.
 **Lecture** : l'eau verte a traversé des roches à cuivre, l'eau ambrée des roches à fer. Elles ne se mélangent pas.
 
+### Lois ajoutées avec les chapitres IX à XVIII
+
+Les règles sont **faites** ; les lectures sont des **propositions**.
+
+| Loi | Règle | Lecture |
+| --- | --- | --- |
+| 10. Une pédale veut du poids | Socle actif sous Bruine ou un bloc, jamais sous une plante | La place du fontainier. Il fallait quelqu'un à la porte pendant que l'autre faisait pousser : la ville était faite pour être deux |
+| 11. La pierre porte la voix | Une plante à conduit répond à sa bouche (et à sa pointe), plus à sa graine | Des galeries d'où l'on soignait des plantes sans les voir |
+| 12. Une souche, deux tiges | Deux racines jumelles poussent et se referment ensemble, ou pas du tout | Deux rejets d'une même souche. L'image des deux sœurs |
+| 13. Une dalle fendue porte une fois | Elle cède quand Bruine la quitte | Le passage de Rosée. La pierre se souvient (loi 7), y compris de ce qu'elle ne peut plus porter |
+| 14. L'autre vanne | Active quand la zone a toutes ses gouttes | Le flotteur de Rosée, inverse exact de la loi 8 : la porte s'ouvre quand on a tout rendu |
+| 15. L'eau bleue | Troisième zone | Elle vient droit de la source, sans traverser ni cuivre ni fer |
+| 16. Celles qu'on n'a jamais refermées | Une racine peut commencer la salle déjà poussée | On entre dans la partie de la ville qu'Ondée tenait encore. Ce sont des plantes du jardin d'avant |
+
 ---
 
 ## 5. Le voyage, chapitre par chapitre
 
-L'ordre actuel des chapitres convient tel quel. **Aucune énigme n'a besoin de bouger.**
+L'ordre des sept premiers chapitres n'a pas bougé.
 
 Le dénivelé est l'écart de hauteur entre l'entrée et la sortie, additionné sur les salles du chapitre (mesuré sur la version de la PR 3).
 
@@ -158,6 +182,22 @@ Le dénivelé est l'écart de hauteur entre l'entrée et la sortie, additionné 
 | V. Les Pierres d'eau (18–21) | **La falaise** : rampes et monte-charges des porteurs d'eau | On montait l'eau à dos de lutin quand elle a cessé de descendre | +15 |
 | VI. Contrainte exacte (22–25) | **Les barrages** : vannes à flotteur, bassins vidés terrasse après terrasse | Toute l'eau allait aux plantes, et rien ne revenait | +1 |
 | VII. Les Greffes (26–29) | **Les jardins de la source** : terrasses tombées, bourgeons suspendus en l'air | Le jardin est tout proche ; Bruine croit toucher au but | +7 |
+
+Suite du voyage, **proposition** (dénivelé non mesuré, aucun décor dessiné) :
+
+| Chapitre | Lieu | Ce que le lieu montre |
+| --- | --- | --- |
+| VIII. Les Terrasses (30–34) | **Les terrasses** au-dessus des jardins tombés | Le jardin n'est pas là où elle le croyait. Une empreinte de pied nu |
+| IX. Les Pédales (35–40) | **La rue des fontainiers** : établis, portes à deux | La ville était faite pour être deux ; elle est seule |
+| X. Les Galeries (41–46) | **Les galeries** : bouches de pierre, inscriptions | Deux écritures se disputent |
+| XI. Les Jumelles (47–52) | **La maison des deux sœurs** | Qui étaient Ondée et Rosée |
+| XII. Les Dalles fendues (53–58) | **Le passage qui cède** | Rosée est partie par là |
+| XIII. Les Vannes de Rosée (59–64) | **Ses bassins** | Elle a construit l'inverse de sa sœur, et elle est revenue |
+| XIV. L'Eau bleue (65–71) | **La veine de la source** | Il n'en descend presque plus rien |
+| XV. Les Plantes debout (72–78) | **Le quartier gardé** | Tout est ouvert, rien de nouveau ne pousse |
+| XVI. La Ville haute (79–85) | **Les plus belles maisons** | C'est d'ici que vient le peuple du pont |
+| XVII. L'Ascension (86–92) | **La montagne nue** | Bruine commence à s'arrêter |
+| XVIII. Le Seuil (93–100) | **Les portes d'Ondée, puis le jardin d'avant** | Ce qu'elle a scellé, et pourquoi |
 
 La falaise tombe sur le chapitre qui monte le plus : c'est un hasard heureux, à exploiter. En revanche, huit salles descendent (3, 6, 8, 11, 12, 15, 23, 24). La montée doit donc se lire dans l'arrière-plan, pas être promise salle par salle.
 
@@ -178,26 +218,20 @@ Tout le reste peut attendre. Sans ces trois-là, l'histoire n'existe que dans ce
 ### L'ouverture (avant la salle 1 et salle 1)
 Le village sous le pont, les calebasses posées dehors, l'aube. Bruine passe, en ramasse une, la met sur son dos, continue vers les ruines. La salle 1 apparaît **entièrement sèche et grise**. Elle s'accroupit et pose les mains sur la pierre : une onde part d'elle, la veine s'allume et les trois gouttes apparaissent. C'est la découverte du pouvoir. Le même geste, plus rapide, ouvre ensuite chaque salle : montré une seule fois, il ne se comprenait pas (retour d'Alban, 24 décembre).
 
-### Le jardin d'avant (après la salle 29)
-Principe validé, forme proposée : une salle finale ajoutée après la 29, qui ne change pas.
+### Le jardin d'avant (salle 100)
+**Fait**, sans la mise en scène : six plantes debout, trois veines, six dalles. Le solveur trouve la sortie en 19 gestes et doit refermer les six plantes ; aucune impasse sur 8 019 états. La goutte qui coule au sol, le silence et les dalles fendillées restent à faire.
 
 Bruine entre dans un jardin entièrement debout. Le silence est total, rien ne bouge. **Pour la première fois, l'eau suffit pour tout garder** : les deux veines contiennent exactement ce que boivent les plantes. Tout le vert est dans les tiges, et la pierre est fendillée partout : c'est déjà ainsi que le jeu dessine une zone vide. Chacune tient une dalle au-dessus d'une tranchée. Quand une plante se referme, sa dalle descend et se pose. Une fois toutes les plantes refermées, les dalles forment le chemin.
 
 Ce n'est pas une énigme, et cela ne doit pas en être une. Le joueur connaît déjà le geste ; il lui reste à le vouloir. Rien ne presse, aucun indice ne clignote.
 
-**Ce qui distingue ce geste des précédents, c'est la goutte.** Dans les 29 salles, elle revient à la jauge et resservira. Ici, elle tombe au sol et coule vers la sortie. Sans cela, le joueur refermera les plantes comme d'habitude, pour passer, et la découverte n'aura pas lieu.
-
-**Faisabilité, testée hors du dépôt avec le moteur actuel.** Un prototype à quatre plantes de deux segments, deux veines de quatre gouttes et quatre dalles :
-- se termine en 14 coups au minimum, dans les deux modes ;
-- oblige à refermer entièrement chacune des quatre plantes : si l'on interdit d'en refermer une seule, la sortie devient inatteignable ;
-- ne contient aucune impasse, sur les 675 états atteignables ;
-- ne demande **aucune règle nouvelle**.
-
-**Ce qu'il faut ajouter au code** : une longueur de départ facultative par racine (`createInitialState` les met toutes à 0 aujourd'hui). `GameState`, le solveur et les 29 salles ne changent pas.
+**Ce qui distingue ce geste des précédents, c'est la goutte.** Dans toutes les autres salles, elle revient à la jauge et resservira. Ici, elle tombe au sol et coule vers la sortie. Sans cela, le joueur refermera les plantes comme d'habitude, pour passer, et la découverte n'aura pas lieu.
 
 **Limite** : le joueur peut relever une plante derrière lui avant de sortir. Rien ne l'en empêche avec les règles actuelles. Le plus simple est que l'eau partie au sol ne revienne plus dans cette seule salle, mais ce serait une exception à « l'eau n'est jamais perdue ». À trancher en voyant la scène.
 
 ### La fin
+**Fait, en version minimale** : un épilogue de quatre phrases sur la carte de fin. Rien n'est dessiné.
+
 L'eau descend à travers les sept lieux, dans l'ordre inverse du voyage. Les plantes d'avant ne se relèvent pas. Ce sont les petites pousses aperçues en route qui grandissent, sans pointillés, chacune différente. En bas, l'eau passe sous le pont. Au village, quelqu'un peint sur une calebasse une feuille nouvelle.
 
 La dernière image doit être plus verte et plus vivante que tout ce que le jeu a montré. C'est ce qui empêche la fin d'être seulement un deuil.
@@ -208,24 +242,23 @@ La dernière image doit être plus verte et plus vivante que tout ce que le jeu 
 
 ## 7. Ce que cela change dans le jeu
 
-La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil des salles dans `GameCanvas.tsx`) ; le reste ne l'est pas. Les règles et les 29 énigmes ne sont pas touchées ; la salle finale s'ajoute après elles.
+La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil des salles dans `GameCanvas.tsx`) ; le reste ne l'est pas. Les énigmes 1 à 34 ne sont pas touchées ; les salles 35 à 100 s'ajoutent après elles.
 
 | Élément | Aujourd'hui | À faire | Priorité |
 | --- | --- | --- | --- |
 | Personnage | Bruine : calebasse, tresse, pieds nus, accroupissement ; son attitude change selon le chapitre | — | Fait |
 | Racines | Plantes à quatre sortes de feuilles, qui s'ouvrent à la pousse et se ferment au repli | — | Fait |
 | Entrée des salles | Pierre sèche ; Bruine la touche et une onde révèle l'eau | L'ouverture au village (section 6) | 2 |
-| Pousses sans pointillé | N'existent pas | Une petite pousse là où une plante s'est refermée | 2 |
-| Jardin d'avant | N'existe pas | Salle finale (section 6) et longueur de départ par racine | 2 |
-| Fin | Message « Salle franchie » | Descente de l'eau, pont, plante nouvelle | 2 |
-| Arrière-plan | Fond sombre uni | Sept lieux, pont au loin | 2 |
-| « Sceau de sécheresse » | Textes et infobulles | « Vanne à flotteur » | 2 |
+| Pousses sans pointillé | Une pousse violette là où une plante s'est refermée | Les faire grandir et varier au fil des chapitres | 3 |
+| Jardin d'avant | Salle 100, jouable | La mise en scène (section 6) | 2 |
+| Fin | Épilogue écrit, quatre phrases | Descente de l'eau, pont, plante nouvelle | 2 |
+| Arrière-plan | Fond sombre uni | Un lieu par chapitre (18), pont au loin. À regrouper, sinon le coût explose | 2 |
 | Page | « ruines suspendues » | Ville abandonnée, montée vers la source | 3 |
 | Son de zone vide | Craquement sec partout | Sur une vanne : flotteur qui descend, puis eau qui file | 3 |
 
-**Titres.** Quatre gênent l'histoire : le chapitre « Contrainte exacte » (terme de concepteur ; proposition : *Les Vannes*), les salles 22 « Le Sceau de sécheresse » (*Le Flotteur*), 25 « Le Sanctuaire des Sources » (annonce la source trop tôt ; *Les Deux Vannes*) et 29 « La Canopée des Reliques » (*La Dernière Terrasse*, puisque le jardin vient après). Les autres peuvent rester.
+**Titres.** Le chapitre VI s'appelle *Les Vannes*, la salle 22 *Le Flotteur* et la 25 *Les Deux Vannes*, comme proposé. Reste la 29, « La Canopée des Reliques », dont le titre annonce un jardin que Bruine n'atteint pas.
 
-**Sous-titres.** Plusieurs donnent la solution (« Retirer le pont sous le bloc pour le faire chuter »). Mieux vaut les supprimer que les réécrire dans le nouveau monde.
+**Sous-titres.** Supprimés : plusieurs donnaient la solution. La phrase d'histoire a pris leur place.
 
 **Code.** `creature`, `plate`, `dry` et les autres identifiants restent : ce sont des noms de moteur, pas du lore.
 
@@ -233,16 +266,11 @@ La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil des salles da
 
 ## 8. Mécaniques futures
 
-Elles ne sont pas demandées. Ce tableau reprend les propositions de la version précédente et dit ce qu'elles deviennent dans ce monde. Toutes devraient passer le solveur sur les 29 salles, dans les deux modes.
+Faites depuis la première version de ce tableau : graine déportée (conduits), plantes jumelles, vanne de trop-plein, témoin (pédales), troisième veine (palette bleue).
 
 | Idée | Règle | Dans ce monde | Avis |
 | --- | --- | --- | --- |
-| Graine déportée | Une graine se commande depuis une autre case que la sienne | Un conduit d'eau affleure ailleurs dans la dalle | À essayer : renforce l'importance de la position, sans toucher à `GameState` |
-| Plantes jumelles | Deux racines poussent et se replient ensemble | Deux rejets d'une même souche | Compatible |
-| Vanne de trop-plein | Active si la zone a toutes ses gouttes | Le flotteur inverse : ouvre quand le bassin est plein | À garder en réserve pour la salle finale : une porte qui s'ouvre quand toute l'eau est rendue, l'inverse exact des vannes des anciens. Le prototype montre qu'on peut s'en passer |
-| Témoin | Socle actif seulement si Bruine se tient à un endroit précis | Porte à deux pédales, une pour la plante, une pour le fontainier | Compatible |
-| Bloc à sa place | Un bloc posé sur sa case agit comme un verrou | Une clé de voûte retrouve son arche | Compatible |
-| Troisième veine | Troisième zone dans une salle | Une troisième roche | Bloqué : il n'existe que deux palettes pour trois zones autorisées. À trancher avant toute salle à trois zones |
+| Bloc à sa place | Un bloc posé sur sa case agit comme un verrou | Une clé de voûte retrouve son arche | Presque couvert par les pédales, qu'un bloc peut tenir |
 | Porter une goutte | Bruine ramasse une pierre d'eau | La calebasse retournée | Déconseillé : vide le chapitre V de son intérêt et change le verbe du jeu |
 | Courant d'air | Chute déviée latéralement | L'air chaud des puits | Déconseillé : rouvre les contournements évités en supprimant le saut |
 | Siphon | Transfert d'eau entre veines | Contredit la loi 9 | Écarté |
@@ -256,16 +284,19 @@ Aides et confort, si on les fait un jour : la parcimonie (`minSteps`) se marque 
 - **Le canevas est très courant.** Une jeune héroïne au pouvoir caché qui quitte son peuple pour guérir une terre mourante : beaucoup d'œuvres reposent là-dessus (*Vaiana* en est l'exemple le plus connu), et le trio désert, ruines, sommet appartient à *Journey*. Ce qui distingue Racines est la fin : le jardin perdu est retrouvé, et il faut le laisser finir. Si on doit couper, ne pas couper cela.
 - **Le désert et la lecture des salles se gênent.** Une zone vidée devient brun-gris et fendillée : c'est exactement l'aspect d'une pierre de désert. Et la veine ambrée est orangée, comme le sable. L'ocre doit rester dans l'arrière-plan, loin et clair ; la pierre jouable garde ses teintes actuelles.
 - **Une plante pleine n'est pas une plante réussie.** La bonne longueur est souvent partielle. Pas de fleur ni d'effet joyeux en bout de tracé pendant une salle : le joueur croirait devoir tout faire pousser.
-- **La révélation peut ne pas avoir lieu.** Le joueur referme des plantes depuis 29 salles. S'il traite le jardin comme une salle de plus, il finira le jeu sans rien ressentir. C'est le risque principal. À vérifier en test : « pourquoi a-t-elle refermé le jardin ? » Si la réponse est « pour passer », la scène a échoué.
+- **La révélation peut ne pas avoir lieu.** Le joueur referme des plantes depuis 99 salles. S'il traite le jardin comme une salle de plus, il finira le jeu sans rien ressentir. C'est le risque principal. À vérifier en test : « pourquoi a-t-elle refermé le jardin ? » Si la réponse est « pour passer », la scène a échoué.
 - **La fin peut décevoir.** Le joueur a cherché ce jardin, et on le lui retire. Si la plante nouvelle n'est pas nettement plus belle et plus vivante que les anciennes, il retiendra la perte.
 - **La scène finale est imposée.** Le joueur ne choisit pas : refermer est la seule issue. Une fin alternative où il garderait le jardin serait plus forte sur le papier, mais elle demanderait une seconde fin et inviterait à « gagner » la mauvaise. Non retenu.
 - **Une lutine attire un public plus jeune que les énigmes.** Hypothèse, sans donnée. Les salles les plus longues demandent 27 à 29 coups au minimum ; l'apparence ne doit pas promettre un jeu pour petits.
-- **Tout cela est du dessin.** Aucun élément de la section 7 n'est gratuit. Montrer la priorité 1 à quelqu'un avant de lancer les sept décors.
+- **Le jeu peut être trop long pour son histoire.** Cent salles, dont une bonne moitié difficiles : beaucoup de joueurs ne verront jamais le jardin, et c'est lui qui donne son sens au reste. Hypothèse sans donnée, à surveiller dès les premiers tests : à quelle salle arrête-t-on ? Un accès à la fin pour ceux qui calent serait une réponse.
+- **Tout cela est du dessin.** Aucun élément de la section 7 n'est gratuit. Montrer la priorité 1 à quelqu'un avant de lancer les décors.
 
 ## 10. Encore ouvert
 
 Rien de bloquant : sans avis contraire d'Alban, on garde la proposition.
 
 1. **Le pouvoir** : oublié de tous (proposé), ou propre à elle seule ?
-2. **Le nom** : Bruine est provisoire. Il n'apparaît pas dans le jeu.
+2. **Le nom** : Bruine est provisoire. Il apparaît maintenant dans les phrases des salles.
 3. **Après le jardin** : peut-on relever une plante derrière soi avant de sortir (section 6, « Limite ») ? À décider en voyant la scène.
+4. **Ondée et Rosée** (section 1) : garde-t-on la dispute des deux sœurs ?
+5. **Les phrases à l'écran** : provisoires en attendant les décors, ou définitives ?

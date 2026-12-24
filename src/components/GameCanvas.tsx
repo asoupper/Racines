@@ -502,6 +502,43 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             : PAD_Y + (level.height - 1) * CELL + CELL - 16;
         }
       }
+      // Une graine, une bouche ou une autre veine sous la jauge ? On la décale vers la pierre libre la plus proche
+      const shelf = (waterStatus[z.id]?.maxDrops ?? z.maxDrops) * 16 + 14;
+      const span = Math.ceil((shelf + 12) / CELL);
+      const isFree = (x: number, y: number) => {
+        for (let i = 0; i < span; i++) {
+          const cx = x + i;
+          if (cx >= level.width || level.cells[y][cx] !== 'stone') return false;
+          if (level.zones.length > 1 && getZoneAt(level, cx, y) !== z.id) return false;
+          const taken = (p?: { x: number; y: number }) => p !== undefined && p.x === cx && p.y === y;
+          if (level.roots.some((r) => taken(r.seedPos) || taken(r.conduitPos))) return false;
+        }
+        return true;
+      };
+      const homeX = Math.floor((bestX - PAD_X) / CELL);
+      const homeY = level.height - 1 - Math.floor((bestY - PAD_Y) / CELL);
+      const lastX = Math.floor((bestX + shelf - PAD_X) / CELL);
+      const spills = level.zones.length > 1 && getZoneAt(level, lastX, homeY) !== z.id;
+      const covered =
+        spills ||
+        level.roots.some((r) =>
+          [r.seedPos, r.conduitPos].some(
+            (p) => p && p.y === homeY && p.x >= homeX && p.x <= lastX
+          )
+        );
+      if (covered) {
+        let nearest = Infinity;
+        for (let y = 0; y < level.height; y++) {
+          for (let x = 0; x < level.width; x++) {
+            const distance = Math.abs(x - homeX) + 2 * Math.abs(y - homeY);
+            if (distance < nearest && isFree(x, y)) {
+              nearest = distance;
+              bestX = PAD_X + x * CELL + 12;
+              bestY = PAD_Y + (level.height - 1 - y) * CELL + 14;
+            }
+          }
+        }
+      }
       anchors[z.id] = { x: bestX, y: bestY };
     }
     return anchors;
@@ -848,8 +885,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 d={`M ${a.cx} ${a.cy} Q ${(a.cx + b.cx) / 2} ${(a.cy + b.cy) / 2 + 26} ${b.cx} ${b.cy}`}
                 fill="none"
                 stroke="#E9A8F0"
-                strokeOpacity={lit ? 0.8 : 0.32}
-                strokeWidth={lit ? 2.4 : 1.6}
+                strokeOpacity={lit ? 0.9 : 0.55}
+                strokeWidth={lit ? 2.8 : 2.2}
                 strokeDasharray="1 6"
                 strokeLinecap="round"
               />
