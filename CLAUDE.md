@@ -10,7 +10,7 @@ Documents de conception (en français) :
 - `racines-proposition-initiale-de-conception.md` : source des règles fondamentales, des décisions tranchées et des risques à tester (section 8). À lire avant de toucher aux règles.
 - `IDEAS.md` : mécaniques hors cœur. Plusieurs y sont déjà implémentées (pierres d'eau, sceaux de sécheresse, greffes = chapitres V à VII).
 - `EVALUATION.md` : grille de playtest des 29 salles (titres et chapitres de référence).
-- `LORE.md` : bible du monde (la Grainothèque, les Grignes, la créature-graine). Chaque règle y a un habillage diégétique (« lois ») et les nouvelles mécaniques y sont classées selon les invariants. Le jeu reste muet : le lore passe par le décor et le son, jamais par du texte à l'écran. Toute nouvelle mécanique doit être cohérente avec ses lois, ou les modifier explicitement.
+- `LORE.md` : bible du monde (la lutine Bruine, le village du Pont, le jardin d'avant qui retient toute l'eau). La « créature » du code et des autres documents, c'est elle. Chaque règle y a un habillage diégétique (« lois ») et les nouvelles mécaniques y sont classées selon les invariants. Le jeu reste muet : le lore passe par le décor et le son, jamais par du texte à l'écran. Toute nouvelle mécanique doit être cohérente avec ses lois, ou les modifier explicitement.
 
 Le code a dépassé le périmètre du prototype décrit dans la proposition (7 salles) : 29 salles en 7 chapitres (aucune n'utilise plus de 2 zones), dont des mécaniques que la proposition excluait explicitement du prototype (contrainte « zone exacte »). En cas d'écart entre doc et code, le signaler plutôt que d'aligner silencieusement l'un sur l'autre.
 
@@ -48,7 +48,7 @@ Toute modification de règle ou de salle doit être revalidée ainsi sur les 29 
 - **`levels.ts`** : `buildLevel` parse une carte ASCII (lignes écrites de haut en bas, inversées en y). Légende : `#` pierre, `~` vide mortel, `>` sortie, `@` départ ; les caractères de graines (sauf greffes) deviennent de la pierre ; socles, portes et blocs sont repérés par le caractère déclaré dans leur config. Les tracés des racines sont des listes explicites de coordonnées, pas déduits de la carte ; une zone est un prédicat `contains(x, y)`. `CHAPTERS` regroupe les salles.
 - **`audio.ts`** : synthèse Web Audio (`soundEngine` singleton), aucun fichier son.
 - **`App.tsx`** : détient l'état de jeu, la pile d'annulation (snapshots de `GameState`), le clavier, la répétition au maintien (200 ms par segment), le mode `halo`/`global`, les statistiques et le journal d'actions par salle.
-- **`components/GameCanvas.tsx`** : rendu SVG de la grille et clics sur les racines. **`components/PlaytestDrawer.tsx`** : panneau « Test & Solveur » qui lance le solveur depuis l'état initial ou courant.
+- **`components/GameCanvas.tsx`** : rendu SVG de la grille et clics sur les racines ; il déduit de deux états successifs les attitudes de Bruine et les segments qui se referment (purement visuel). **`Bruine.tsx`** et **`PlantSegment.tsx`** : dessin de la lutine et des plantes. **`components/PlaytestDrawer.tsx`** : panneau « Test & Solveur » qui lance le solveur depuis l'état initial ou courant.
 
 ## Invariants de conception à préserver
 
@@ -56,7 +56,7 @@ Issus de la proposition ; les changer est une décision de design, pas un détai
 - Pas de saut ni de marche d'une case ; on monte uniquement porté par une racine. Chute sans dommage ; le vide ramène au dernier appui.
 - Halo de commande = 2 cases en distance de Chebyshev ; le mode `global` n'existe que comme outil de test (risque 1 : vérifier que la position compte vraiment).
 - Un segment boit dans la zone de **sa case**, pas de sa graine. L'eau n'est jamais perdue (toujours récupérable par rétraction) ; la permanence vit dans le monde (blocs, verrous).
-- Tracés fixes sans embranchement. Au plus 5 gouttes par zone, 3 zones par salle ; seules deux palettes existent (`emerald`, `amber`). Ces deux limites se contredisent pour une salle à 3 zones (voir `LORE.md`, 4.6) : décision à prendre avant d'en créer une.
+- Tracés fixes sans embranchement. Au plus 5 gouttes par zone, 3 zones par salle ; seules deux palettes existent (`emerald`, `amber`). Ces deux limites se contredisent pour une salle à 3 zones (voir `LORE.md`, section 8) : décision à prendre avant d'en créer une.
 - Aucun chiffre à l'écran côté joueur : l'eau se lit par la couleur et les gouttes.
 
 ## Branches
