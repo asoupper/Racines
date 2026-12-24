@@ -519,8 +519,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const homeY = level.height - 1 - Math.floor((bestY - PAD_Y) / CELL);
       const lastX = Math.floor((bestX + shelf - PAD_X) / CELL);
       const spills = level.zones.length > 1 && getZoneAt(level, lastX, homeY) !== z.id;
+      const onStone = Array.from({ length: lastX - homeX + 1 }).every(
+        (_, i) => level.cells[homeY]?.[homeX + i] === 'stone'
+      );
       const covered =
         spills ||
+        !onStone ||
         level.roots.some((r) =>
           [r.seedPos, r.conduitPos].some(
             (p) => p && p.y === homeY && p.x >= homeX && p.x <= lastX

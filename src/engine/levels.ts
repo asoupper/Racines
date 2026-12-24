@@ -1568,10 +1568,10 @@ export const LEVELS: LevelDef[] = [
   }),
 
   // ===========================================================================
-  // CHAPITRE VI · CONTRAINTE EXACTE (Sceaux de sécheresse à 0 goutte)
+  // CHAPITRE VI · LES VANNES (vannes à flotteur, ouvertes à 0 goutte)
   // ===========================================================================
 
-  // Salle 22 : Le Sceau de sécheresse (Boire la dernière goutte derrière soi)
+  // Salle 22 : Le Flotteur (Boire la dernière goutte derrière soi)
   buildLevel({
     id: 'salle-22',
     index: 22,
@@ -2698,7 +2698,7 @@ export const CHAPTERS: ChapterDef[] = [
     index: 8,
     roman: 'VIII',
     title: 'Les Terrasses',
-    newElement: 'Aucun. Tout sert, et souvent deux fois',
+    newElement: 'Rien de nouveau : tout sert, et souvent deux fois',
     description:
       'Revenir sur ses pas, réemployer ses plantes et prévoir ce qui restera debout derrière soi.',
     levelIds: ['salle-30', 'salle-31', 'salle-32', 'salle-33', 'salle-34'],
@@ -2829,7 +2829,7 @@ export const CHAPTERS: ChapterDef[] = [
     index: 16,
     roman: 'XVI',
     title: 'La Ville haute',
-    newElement: 'Aucun. Les mécanismes de la ville se répondent deux à deux',
+    newElement: 'Les mécanismes de la ville se répondent deux à deux',
     description:
       'Combiner ce que chaque quartier enseignait seul.',
     levelIds: [
@@ -2847,7 +2847,7 @@ export const CHAPTERS: ChapterDef[] = [
     index: 17,
     roman: 'XVII',
     title: 'L’Ascension',
-    newElement: 'Aucun. Plus haut, plus long, plus serré',
+    newElement: 'Plus haut, plus long, plus serré',
     description:
       'Tenir un plan de bout en bout.',
     levelIds: [
@@ -2865,7 +2865,7 @@ export const CHAPTERS: ChapterDef[] = [
     index: 18,
     roman: 'XVIII',
     title: 'Le Seuil',
-    newElement: 'Aucun. Les dernières portes, puis le jardin',
+    newElement: 'Les dernières portes, puis le jardin',
     description:
       'Tout ce que Bruine a appris, puis ce qu’il lui reste à comprendre.',
     levelIds: [
