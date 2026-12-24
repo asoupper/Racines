@@ -1,4 +1,5 @@
 import React from 'react';
+import { Landscape } from '../scene/Landscape';
 import {
   getActiveSegmentsMap,
   getBlockAt,
@@ -27,6 +28,7 @@ import { PlantSegment, PlantSpecies } from './PlantSegment';
 import { soundEngine } from '../engine/audio';
 
 interface GameCanvasProps {
+  season: number;
   level: LevelDef;
   state: GameState;
   mode: ControlMode;
@@ -382,6 +384,7 @@ function ZoneDropletCluster({
 }
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
+  season,
   level,
   state,
   mode,
@@ -558,16 +561,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     <div className="relative w-full flex items-center justify-center select-none">
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className="w-full max-w-[780px] max-h-[68vh] h-auto rounded-xl bg-[#161B1E] border border-white/8 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+        className="overflow-hidden w-full max-w-[780px] max-h-[68vh] h-auto rounded-xl bg-[#161B1E] border border-white/8 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
         role="img"
         aria-label={`Salle ${level.index} : ${level.title}`}
         data-target={selectedTargetId ?? undefined}
       >
         <defs>
-          <radialGradient id="ruinAmbient" cx="50%" cy="42%" r="65%">
-            <stop offset="0%" stopColor="#22292E" />
-            <stop offset="100%" stopColor="#121619" />
-          </radialGradient>
+          <linearGradient id="valleyShadow" x2="0" y2="1">
+            <stop stopColor="#1f1a35" stopOpacity=".03" />
+            <stop offset=".6" stopColor="#211c35" stopOpacity=".25" />
+            <stop offset="1" stopColor="#121829" stopOpacity=".48" />
+          </linearGradient>
           <linearGradient id="exitMist" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#EDE7DC" stopOpacity="0.1" />
             <stop offset="100%" stopColor="#FDE68A" stopOpacity="0.48" />
@@ -587,7 +591,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         </defs>
 
         {/* Backdrop */}
-        <rect x={0} y={0} width={svgWidth} height={svgHeight} fill="url(#ruinAmbient)" rx={12} />
+        <Landscape width={svgWidth} height={svgHeight} progress={season} room={level.index} />
+        <rect width={svgWidth} height={svgHeight} fill="url(#valleyShadow)" pointerEvents="none" />
 
         {/* Subtle interior ruin grid */}
         {Array.from({ length: level.height }).map((_, y) =>
@@ -706,6 +711,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   strokeWidth={isIlluminated ? 1.4 : 1}
                   style={{ transition: `fill ${waking ? 420 : 240}ms ease ${wakeDelay}ms, stroke 180ms ease ${wakeDelay}ms` }}
                 />
+                <g transform={`translate(${left} ${top})`} pointerEvents="none">
+                  <path d="M1 55L10 46H46L55 55Z" fill="#111633" opacity=".19" />
+                  <path d="M46 10L55 1V55L46 46Z" fill="#13142b" opacity=".24" />
+                  <path d="M1 1H55L46 10H10Z" fill="#ffebc5" opacity=".13" />
+                  <path d="M1 1L10 10V46L1 55Z" fill="#fff1d2" opacity=".06" />
+                  {y + 1 < level.height && level.cells[y+1][x] !== 'stone' && (
+                    <path d="M1 1H55L46 10H10Z" fill="#ffedbc" opacity=".32" />
+                  )}
+                  {!isDry && (x * 17 + y * 7 + level.index) % 5 === 0 && (
+                    <path d="M15 18V15H41V18M28 18L34 28L28 38L22 28Z M15 38V41H41V38"
+                      fill="none" stroke={water.bright} strokeWidth="1" opacity=".21" />
+                  )}
+                  {!isDry && season > .28 && y > 0 && level.cells[y-1][x] !== 'stone' && (
+                    <g transform="translate(8 53)" opacity={season}>
+                      <path className="valley-vine" d="M0 0Q2 9 0 17Q-7 12 0 8Q7 6 0 0M6 0Q17 2 11 10Z" fill="#86d4a6"/>
+                    </g>
+                  )}
+                </g>
                 {/* Bevel highlight on top edge of exposed stone */}
                 {y + 1 < level.height && level.cells[y + 1][x] !== 'stone' && (
                   <rect
@@ -817,6 +840,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const archPath = `M ${left + 5} ${top + CELL - 3} L ${left + 5} ${top + 22} A 23 19 0 0 1 ${left + CELL - 5} ${top + 22} L ${left + CELL - 5} ${top + CELL - 3} Z`;
             return (
               <g key={`exit-${x}-${y}`}>
+                <path d={archPath} fill="#513657" opacity=".78" />
                 <title>Sortie ouverte — amener la lutine ici</title>
                 <path
                   d={archPath}
@@ -847,15 +871,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const polyPoints = pts.map((p) => `${p.cx},${p.cy}`).join(' ');
           return (
             <g key={`track-${root.id}`}>
+              <polyline points={polyPoints} stroke="#25203d" strokeOpacity=".72" fill="none"
+                strokeWidth={5} strokeLinecap="round" strokeDasharray="2 8" pointerEvents="none" />
               <polyline
                 points={polyPoints}
                 fill="none"
                 stroke="#EDE7DC"
-                strokeOpacity={0.22}
-                strokeWidth={5}
+                strokeOpacity={0.85}
+                strokeWidth={2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeDasharray="3 7"
+                strokeDasharray="2 8"
               />
               {root.path.map((p, idx) => {
                 const { cx, cy } = toPx(p.x, p.y, level.height);

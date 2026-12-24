@@ -1,6 +1,21 @@
-// Procedural Web Audio API sound engine for Racines
+import { Soundscape } from '../scene/Soundscape';
 
 class SoundEngine {
+  private scene = new Soundscape();
+
+  public unlock() {
+    const ctx = this.ensureContext();
+    if (ctx) this.scene.start(ctx);
+  }
+
+  public setProgress(progress: number) {
+    this.scene.setProgress(progress);
+  }
+
+  public stopScene() {
+    this.scene.dispose();
+  }
+
   private ctx: AudioContext | null = null;
   private muted = false;
   private humOsc: OscillatorNode | null = null;
@@ -15,16 +30,18 @@ class SoundEngine {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
+      try { this.ctx = new AudioCtx(); } catch { return null; }
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
+    this.scene.setMuted(muted);
+    if (!muted) this.unlock();
     if (muted) {
       this.setHeldPlateActive(false);
     }
@@ -35,6 +52,7 @@ class SoundEngine {
   }
 
   public playGrow(segmentIndex: number): void {
+    void this.scene.play('sprout');
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -57,6 +75,7 @@ class SoundEngine {
   }
 
   public playRetract(segmentIndex: number): void {
+    void this.scene.play('retract');
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -249,43 +268,11 @@ class SoundEngine {
   }
 
   public playBlockThud(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(115, now);
-    osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
-
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
+    void this.scene.play('stone');
   }
 
   public playStep(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(190, now);
-    osc.frequency.exponentialRampToValueAtTime(110, now + 0.035);
-
-    gain.gain.setValueAtTime(0.035, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.045);
+    void this.scene.play('step');
   }
 
   public playWin(): void {

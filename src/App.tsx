@@ -40,6 +40,21 @@ export default function App() {
     Math.max(0, LEVELS.findIndex((l) => l.id === savedProgress.levelId))
   );
   const level = LEVELS[levelIdx];
+  const season = levelIdx / Math.max(1, LEVELS.length - 1);
+  React.useEffect(() => {
+    soundEngine.setProgress(season);
+  }, [season]);
+
+  React.useEffect(() => {
+    const start = () => soundEngine.unlock();
+    window.addEventListener('pointerdown', start, true);
+    window.addEventListener('keydown', start, true);
+    return () => {
+      window.removeEventListener('pointerdown', start, true);
+      window.removeEventListener('keydown', start, true);
+      soundEngine.stopScene();
+    };
+  }, []);
 
   const [mode, setMode] = React.useState<ControlMode>('halo');
   const [state, setState] = React.useState<GameState>(() =>
@@ -124,7 +139,7 @@ export default function App() {
       (p) => p.type === 'held' && isPlateActive(level, state, p.id)
     );
     soundEngine.setHeldPlateActive(anyHeldActive);
-  }, [level, state, won]);
+  }, [level, state, won, muted]);
 
   // Victory detection & timing
   React.useEffect(() => {
@@ -509,7 +524,8 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#111518] text-[#EDE7DC]">
+    <div className="min-h-screen flex flex-col bg-[#111518] text-[#EDE7DC]"
+      style={{ backgroundImage: `radial-gradient(ellipse at 50% 38%, hsl(${12 + 162 * season} 29% 23%), transparent 72%)` }}>
       {/* Top Bar (3-zone contract) */}
       <header className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/8">
         <a
@@ -647,6 +663,7 @@ export default function App() {
         {/* Game Board */}
         <div className="relative w-full max-w-[780px]">
           <GameCanvas
+            season={season}
             level={level}
             state={state}
             mode={mode}
