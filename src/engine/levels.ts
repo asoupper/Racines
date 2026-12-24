@@ -2188,6 +2188,472 @@ export const LEVELS: LevelDef[] = [
       { id: 'w1', char: 'W', kind: 'water' },
     ],
   }),
+
+  // ===========================================================================
+  // CHAPITRE VIII · LES TERRASSES (aucune règle nouvelle : allers-retours et plantes réemployées)
+  // ===========================================================================
+
+  // Salle 30 : Le Gué (pont et retour par le fond du fossé)
+  buildLevel({
+    id: 'salle-30',
+    index: 30,
+    title: "Le Gué",
+    subtitle: "Traverser, puis revenir",
+    map: [
+      '##################',
+      '>.1..........m...K',
+      '####.............#',
+      '#................#',
+      '#...........######',
+      '#...........######',
+      '#.@.........######',
+      '####A#H...#B######',
+      '#######...########',
+      '#########C########',
+    ],
+    zones: [
+      {
+        id: 'z1',
+        name: 'Veine émeraude',
+        maxDrops: 5,
+        palette: 'emerald',
+        contains: () => true,
+      },
+    ],
+    roots: [
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 4, y: 3 },
+          { x: 4, y: 4 },
+          { x: 4, y: 5 },
+          { x: 4, y: 6 },
+          { x: 4, y: 7 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [
+          { x: 7, y: 2 },
+          { x: 8, y: 2 },
+          { x: 9, y: 2 },
+        ],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 11, y: 3 },
+          { x: 11, y: 4 },
+          { x: 11, y: 5 },
+        ],
+      },
+      {
+        id: 'C',
+        label: 'C',
+        seedChar: 'C',
+        path: [
+          { x: 9, y: 1 },
+          { x: 9, y: 2 },
+        ],
+      },
+      {
+        id: 'K',
+        label: 'K',
+        seedChar: 'K',
+        path: [
+          { x: 16, y: 8 },
+          { x: 15, y: 8 },
+          { x: 14, y: 8 },
+          { x: 13, y: 8 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'latch', glyph: 'diamond' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'diamond', isExit: false },
+    ],
+  }),
+
+  // Salle 31 : La Dernière Gorgée (boire exactement la dernière goutte depuis l'autre rive)
+  buildLevel({
+    id: 'salle-31',
+    index: 31,
+    title: "La Dernière Gorgée",
+    subtitle: "Une dalle de sol, une porte, un seul bassin",
+    map: [
+      '##################',
+      '#................#',
+      '#..m.....S.......2',
+      '#.............####',
+      '#.....k.......####',
+      '##.##Q##1####X####',
+      '#.........########',
+      '#.@.......########',
+      '##L###############',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 3,
+        palette: 'emerald',
+        contains: (x) => x < 7,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 3,
+        palette: 'amber',
+        contains: (x) => x >= 7,
+      },
+    ],
+    roots: [
+      {
+        id: 'L',
+        label: 'L',
+        seedChar: 'L',
+        path: [
+          { x: 2, y: 1 },
+          { x: 2, y: 2 },
+          { x: 2, y: 3 },
+        ],
+      },
+      {
+        id: 'Q',
+        label: 'Q',
+        seedChar: 'Q',
+        path: [
+          { x: 5, y: 4 },
+          { x: 6, y: 4 },
+        ],
+      },
+      {
+        id: 'S',
+        label: 'S',
+        seedChar: 'S',
+        path: [
+          { x: 8, y: 6 },
+          { x: 7, y: 6 },
+          { x: 6, y: 6 },
+          { x: 5, y: 6 },
+        ],
+      },
+      {
+        id: 'X',
+        label: 'X',
+        seedChar: 'X',
+        path: [
+          { x: 13, y: 4 },
+          { x: 13, y: 5 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'dry', glyph: 'diamond', zoneId: 'ouest' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'diamond', isExit: false },
+      { id: 'd2', char: '2', linkedPlateId: 'p1', glyph: 'diamond', isExit: true },
+    ],
+    blocks: [{ id: 'k1', char: 'k', kind: 'water' }],
+  }),
+
+  // Salle 32 : La Fille de l'air (greffe, socle maintenu et pierre d'eau, deux passages)
+  buildLevel({
+    id: 'salle-32',
+    index: 32,
+    title: "La Fille de l'air",
+    subtitle: "Le bourgeon, le socle et la pierre",
+    map: [
+      '#################',
+      '2.........K######',
+      '#....m#1.n....###',
+      '#...G...#####.###',
+      '#.............###',
+      '#.##.......C..k##',
+      '#R##...@...######',
+      '####A############',
+    ],
+    zones: [
+      {
+        id: 'basse',
+        name: 'Veine basse',
+        maxDrops: 4,
+        palette: 'emerald',
+        contains: (x, y) => x < 3 || y < 4,
+      },
+      {
+        id: 'haute',
+        name: 'Veine haute',
+        maxDrops: 4,
+        palette: 'amber',
+        contains: (x, y) => x >= 3 && y >= 4,
+      },
+    ],
+    roots: [
+      {
+        id: 'R',
+        label: 'R',
+        seedChar: 'R',
+        path: [
+          { x: 1, y: 2 },
+          { x: 1, y: 3 },
+          { x: 1, y: 4 },
+          { x: 1, y: 5 },
+        ],
+      },
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 4, y: 1 },
+          { x: 4, y: 2 },
+          { x: 4, y: 3 },
+          { x: 4, y: 4 },
+        ],
+      },
+      {
+        id: 'G',
+        label: 'G',
+        seedChar: 'G',
+        isGraft: true,
+        path: [
+          { x: 4, y: 5 },
+          { x: 5, y: 5 },
+        ],
+      },
+      {
+        id: 'K',
+        label: 'K',
+        seedChar: 'K',
+        path: [
+          { x: 10, y: 5 },
+          { x: 9, y: 5 },
+        ],
+      },
+      {
+        id: 'C',
+        label: 'C',
+        seedChar: 'C',
+        path: [
+          { x: 12, y: 2 },
+          { x: 13, y: 2 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'held', glyph: 'crescent' },
+      { id: 'p2', char: 'n', type: 'latch', glyph: 'diamond' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'crescent', isExit: false },
+      { id: 'd2', char: '2', linkedPlateId: 'p2', glyph: 'diamond', isExit: true },
+    ],
+    blocks: [{ id: 'k1', char: 'k', kind: 'water' }],
+  }),
+
+  // Salle 33 : Aller, retour (la pierre d'eau sert à l'est, puis doit revenir à l'ouest)
+  buildLevel({
+    id: 'salle-33',
+    index: 33,
+    title: "Aller, retour",
+    subtitle: "Une seule pierre d'eau pour deux rives",
+    map: [
+      '####################',
+      '####.....>...#######',
+      '####.####....#######',
+      '####............m###',
+      '##..1Q..k.S.....K###',
+      '##......##.........#',
+      '##@................#',
+      '####A..............#',
+      '######J###########B#',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 4,
+        palette: 'emerald',
+        contains: (x) => x < 9,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 1,
+        palette: 'amber',
+        contains: (x) => x >= 9,
+      },
+    ],
+    roots: [
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 4, y: 2 },
+          { x: 4, y: 3 },
+          { x: 4, y: 4 },
+          { x: 4, y: 5 },
+          { x: 4, y: 6 },
+        ],
+      },
+      {
+        id: 'Q',
+        label: 'Q',
+        seedChar: 'Q',
+        path: [
+          { x: 6, y: 4 },
+          { x: 7, y: 4 },
+          { x: 8, y: 4 },
+        ],
+      },
+      {
+        id: 'S',
+        label: 'S',
+        seedChar: 'S',
+        path: [
+          { x: 9, y: 4 },
+        ],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 18, y: 1 },
+        ],
+      },
+      {
+        id: 'K',
+        label: 'K',
+        seedChar: 'K',
+        path: [
+          { x: 16, y: 5 },
+        ],
+      },
+      {
+        id: 'J',
+        label: 'J',
+        seedChar: 'J',
+        path: [
+          { x: 6, y: 1 },
+          { x: 5, y: 1 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'latch', glyph: 'diamond' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'diamond', isExit: false },
+    ],
+    blocks: [{ id: 'k1', char: 'k', kind: 'water' }],
+  }),
+
+  // Salle 34 : La Grande Relève (finale : la pierre bouche le puits, deux montées et deux traversées)
+  buildLevel({
+    id: 'salle-34',
+    index: 34,
+    title: "La Grande Relève",
+    subtitle: "Tout ce qui monte devra redescendre",
+    map: [
+      '#######H############',
+      '#####..1...........#',
+      '##....n............2',
+      '##.......k.......m##',
+      '##.....Q##.######X##',
+      '##.........#########',
+      '##.........#########',
+      '##@.....##...#######',
+      '######L###U#########',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 5,
+        palette: 'emerald',
+        contains: (x) => x < 7,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 4,
+        palette: 'amber',
+        contains: (x) => x >= 7,
+      },
+    ],
+    roots: [
+      {
+        id: 'L',
+        label: 'L',
+        seedChar: 'L',
+        path: [
+          { x: 6, y: 1 },
+          { x: 6, y: 2 },
+          { x: 6, y: 3 },
+          { x: 6, y: 4 },
+        ],
+      },
+      {
+        id: 'Q',
+        label: 'Q',
+        seedChar: 'Q',
+        path: [
+          { x: 7, y: 5 },
+          { x: 8, y: 5 },
+          { x: 9, y: 5 },
+        ],
+      },
+      {
+        id: 'U',
+        label: 'U',
+        seedChar: 'U',
+        path: [
+          { x: 10, y: 1 },
+          { x: 10, y: 2 },
+          { x: 10, y: 3 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [
+          { x: 7, y: 7 },
+          { x: 6, y: 7 },
+          { x: 6, y: 6 },
+        ],
+      },
+      {
+        id: 'X',
+        label: 'X',
+        seedChar: 'X',
+        path: [
+          { x: 17, y: 5 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'latch', glyph: 'crescent' },
+      { id: 'p2', char: 'n', type: 'held', glyph: 'diamond' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'crescent', isExit: false },
+      { id: 'd2', char: '2', linkedPlateId: 'p2', glyph: 'diamond', isExit: true },
+    ],
+    blocks: [{ id: 'k1', char: 'k' }],
+  }),
 ];
 
 export const CHAPTERS: ChapterDef[] = [
@@ -2260,6 +2726,16 @@ export const CHAPTERS: ChapterDef[] = [
     description:
       'Éveiller un bourgeon dormant par une racine active et orchestrer tous les savoirs des ruines.',
     levelIds: ['salle-26', 'salle-27', 'salle-28', 'salle-29'],
+  },
+  {
+    id: 'chapitre-8',
+    index: 8,
+    roman: 'VIII',
+    title: 'Les Terrasses',
+    newElement: 'Aucun. Tout sert, et souvent deux fois',
+    description:
+      'Revenir sur ses pas, réemployer ses plantes et prévoir ce qui restera debout derrière soi.',
+    levelIds: ['salle-30', 'salle-31', 'salle-32', 'salle-33', 'salle-34'],
   },
 ];
 

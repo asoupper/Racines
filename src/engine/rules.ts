@@ -288,6 +288,8 @@ export function moveCreature(
 
   const prevSafe = { ...next.lastSafePos };
   next.creaturePos = { x: targetX, y: targetY };
+  // Un bloc arrêté par la tête de la créature reprend sa chute dès qu'elle s'écarte.
+  applyBlockGravity(level, next);
   applyCreatureGravity(level, next);
 
   const fellToVoid =

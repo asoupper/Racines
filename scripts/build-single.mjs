@@ -7,7 +7,7 @@ const read = (href) => readFileSync(new URL(`.${href}`, dist), 'utf8');
 
 // Description lue par la recherche d'artefacts de claude.ai.
 const searchMeta =
-  `<meta name="claude:search" content="Racines, jeu de puzzle-plateforme 2D sur grille. On guide Bruine, une petite lutine sans saut, dans des ruines asséchées, en relevant et en refermant des plantes qui boivent l'eau des pierres. 29 salles en 7 chapitres, jouables au clavier ou à la souris, avec un panneau de test et un solveur. Fond sombre, pierres vertes et ambrées." />`;
+  `<meta name="claude:search" content="Racines, jeu de puzzle-plateforme 2D sur grille. On guide Bruine, une petite lutine sans saut, dans des ruines asséchées, en relevant et en refermant des plantes qui boivent l'eau des pierres. 34 salles en 8 chapitres, jouables au clavier ou à la souris, avec un panneau de test et un solveur. Fond sombre, pierres vertes et ambrées." />`;
 
 const html = readFileSync(new URL('index.html', dist), 'utf8')
   .replace(

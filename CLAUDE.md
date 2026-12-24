@@ -9,10 +9,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Documents de conception (en français) :
 - `racines-proposition-initiale-de-conception.md` : source des règles fondamentales, des décisions tranchées et des risques à tester (section 8). À lire avant de toucher aux règles.
 - `IDEAS.md` : mécaniques hors cœur. Plusieurs y sont déjà implémentées (pierres d'eau, sceaux de sécheresse, greffes = chapitres V à VII).
-- `EVALUATION.md` : grille de playtest des 29 salles (titres et chapitres de référence).
+- `EVALUATION.md` : grille de playtest des 34 salles (titres et chapitres de référence).
 - `LORE.md` : bible du monde (la lutine Bruine, le village du Pont, le jardin d'avant qui retient toute l'eau). La « créature » du code et des autres documents, c'est elle. Chaque règle y a un habillage diégétique (« lois ») et les nouvelles mécaniques y sont classées selon les invariants. Le jeu reste muet : le lore passe par le décor et le son, jamais par du texte à l'écran. Toute nouvelle mécanique doit être cohérente avec ses lois, ou les modifier explicitement.
 
-Le code a dépassé le périmètre du prototype décrit dans la proposition (7 salles) : 29 salles en 7 chapitres (aucune n'utilise plus de 2 zones), dont des mécaniques que la proposition excluait explicitement du prototype (contrainte « zone exacte »). En cas d'écart entre doc et code, le signaler plutôt que d'aligner silencieusement l'un sur l'autre.
+Le code a dépassé le périmètre du prototype décrit dans la proposition (7 salles) : 34 salles en 8 chapitres (aucune n'utilise plus de 2 zones), dont des mécaniques que la proposition excluait explicitement du prototype (contrainte « zone exacte »). En cas d'écart entre doc et code, le signaler plutôt que d'aligner silencieusement l'un sur l'autre.
 
 ## Commandes
 
@@ -36,7 +36,7 @@ for (const l of LEVELS) for (const mode of ['halo', 'global'] as const) {
 }
 ```
 
-Toute modification de règle ou de salle doit être revalidée ainsi sur les 29 salles, dans les deux modes (≈ 1,5 s au total).
+Toute modification de règle ou de salle doit être revalidée ainsi sur les 34 salles, dans les deux modes (quelques secondes au total). Pour une grande salle, vérifier aussi que `isSoftLocked` (plafond 4 500 états) reconnaît encore les impasses.
 
 ## Architecture
 
