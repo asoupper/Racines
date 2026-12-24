@@ -6,52 +6,82 @@ Ce document est écrit pour l'équipe, pas pour le joueur. Le jeu reste muet : c
 
 Quatre statuts, à ne pas mélanger :
 
-- **Demande** : ce qu'Alban a fixé. Ne change pas sans lui.
+- **Demande** : ce qu'Alban a fixé ou validé. Ne change pas sans lui.
 - **Fait** : ce que le code fait aujourd'hui.
 - **Lecture** : l'habillage d'une règle existante. Aucun code.
 - **Proposition** : du nouveau, à valider, avec un coût.
+
+Les chiffres sur les salles sont mesurés sur la version de la PR 3.
 
 ---
 
 ## 1. L'histoire
 
-**Demande.** Une petite lutine vit avec son peuple dans un pays desséché. Elle découvre qu'elle peut faire revivre des plantes disparues grâce à des gouttes d'eau cachées. Elle part du désert, traverse les ruines de villes abandonnées, passe des épreuves et monte jusqu'à la grande source. Elle la réveille, l'eau redescend et la végétation revient.
+**Demande.** Une petite lutine vit avec son peuple dans un pays desséché. Elle découvre qu'elle peut faire revivre des plantes disparues grâce à des gouttes d'eau cachées. Elle part du désert, traverse les ruines de villes abandonnées, passe des épreuves et monte jusqu'à la grande source, qui rend l'eau et la végétation à son peuple.
 
-**Proposition de récit complet.**
+**Demande, sur son évolution.** Au début, elle croit que faire pousser les plantes est le bien qu'elle apporte. En route, elle doit rendre l'eau et laisser les plantes se refermer derrière elle ; elle pense que c'est seulement le prix à payer pour avancer. À la fin, elle découvre que c'était cela, le but.
+
+**Validé par Alban** : le joueur voit des indices en route, mais elle ne comprend qu'à la fin ; le pays est sec parce que les anciens ont voulu tout garder ; à la fin, l'eau suffit pour tout garder debout, et c'est en laissant tout se refermer que la source repart ; d'autres plantes poussent à la place des anciennes.
+
+**Récit complet.** Les détails (village, calebasses, noms) sont des propositions.
 
 Le village du Pont porte bien son nom : ses maisons sont bâties contre les piles d'un grand pont de pierre. Dessous, il n'y a que du sable. Personne de vivant n'a vu ce que le pont enjambait.
 
-On y vit de rosée. Le soir, on pose dehors des demi-calebasses ; à l'aube, on lèche ce qui s'est déposé au fond. Les vieux gardent des mots pour des pluies qu'ils n'ont jamais reçues, et ils les donnent aux enfants. Il y a au village un Crachin et une Giboulée. La lutine s'appelle **Bruine**, la plus petite pluie qui ait un nom.
+On y vit de rosée. Le soir, on pose dehors des demi-calebasses ; à l'aube, on lèche ce qui s'est déposé au fond. Sur ces calebasses, on peint des feuilles que personne n'a jamais vues, toujours les mêmes, copiées de mère en fille : celles du jardin d'avant. Les enfants reçoivent des noms de pluies. Il y a au village un Crachin et une Giboulée. La lutine s'appelle **Bruine**, la plus petite pluie qui ait un nom.
 
-Bruine ramasse les calebasses avant le jour, pieds nus sur la pierre froide. Un matin, au bord des ruines, elle sent de l'eau sous ses pieds, *dans* la pierre : trois gouttes. À côté, une trace en pointillés que tout le village prend pour un décor. C'est l'empreinte d'une plante morte. Elle s'accroupit, la plante se relève et la soulève.
+Un matin, pieds nus au bord des ruines, elle sent de l'eau dans la pierre : trois gouttes. À côté, une trace en pointillés. Elle s'accroupit, et une plante se relève. Ses feuilles sont celles de la calebasse. Le jardin d'avant peut donc revenir, et elle part le chercher là d'où vient l'eau.
 
-Les trois gouttes viennent de plus haut. Elle remonte leur piste, à travers la ville basse, les citernes, les quartiers effondrés, puis la falaise et ses barrages. Tout là-haut, elle comprend pourquoi le pays est sec : **la source ne s'est jamais tarie, elle est fermée.** Les années de sécheresse, chaque terrasse de la ville a gardé son eau par peur de manquer, et a fermé la vanne de celle d'en dessous. La plus haute a fermé la source. Puis les plantes sont mortes, et avec elles le seul moyen d'actionner les portes.
+Elle monte. Chaque fois, elle relève une plante, puis doit la laisser se refermer pour continuer. Elle le fait à regret.
 
-Elle rouvre. L'eau redescend par où elle est montée.
+Au sommet, elle trouve ce qu'elle cherchait. **Le jardin d'avant est là, debout, intact, et immobile.** Les anciens n'ont jamais voulu le laisser finir. Année après année, ils ont relevé les mêmes plantes et ne les ont plus laissées se refermer, jusqu'à ce que toute l'eau de la source soit prise dedans. Le pays est mort de soif au pied d'un jardin parfait.
 
-### Pourquoi cette cause-là
+Elle pourrait le garder. Elle le laisse se refermer, plante après plante. L'eau repart. Et dans la terre mouillée, quelque chose pousse qu'elle n'a pas appelé : une plante sans pointillé, qui n'est peinte sur aucune calebasse.
 
-La demande parle de « l'origine du problème » sans la nommer. Il en fallait une, et les règles du jeu la contiennent déjà : dans Racines, on avance en **rendant** l'eau, et certaines portes ne s'ouvrent que lorsqu'un bassin est vide. Un monde mort d'avoir gardé son eau, sauvé par quelqu'un qui passe son temps à la rendre : l'histoire et la main du joueur disent la même chose. Il n'y a pas de méchant, seulement des gens qui ont eu peur.
+### Ce qu'elle découvre exactement
+
+Bruine sait dès la salle 2 qu'il **faut** rendre l'eau : le joueur le sait aussi, il vient de le faire. Une fin qui révélerait « il fallait rendre l'eau » n'apprendrait rien à personne. Ce qu'elle ignore, c'est **pourquoi**. Elle croit que refermer une plante est ce que coûte le voyage. Elle découvre que c'est ce que le voyage devait accomplir.
+
+| | Ce qu'elle croit | Ce qui est vrai |
+| --- | --- | --- |
+| Relever une plante | C'est ramener la vie | C'est ramener un souvenir de la vie |
+| La laisser se refermer | C'est la perdre, pour avancer | C'est rendre l'eau à ce qui n'a pas encore poussé |
+| Le jardin d'avant | Il faut le retrouver | Il faut le laisser finir |
+
+### Ce que devient la demande de départ
+
+La végétation revient bien, et le peuple est sauvé. Mais ce n'est pas l'ancienne végétation. C'est le seul point où l'histoire s'écarte de la première idée, et c'est aussi ce qui la rend différente des récits de terre à guérir, où tout redevient comme avant.
 
 ---
 
-## 2. Le nœud : faire revivre, puis défaire
+## 2. Comment cela se voit sans un mot
 
-C'est le problème le plus sérieux de la nouvelle direction, et il vient du jeu, pas du récit.
+**Fait.** Dans 25 salles sur 29, la solution la plus courte passe par au moins une rétraction. Dans 24, il y a plus de segments que de gouttes : toutes les plantes ne peuvent pas y tenir debout en même temps. Le jeu fait donc déjà faire au joueur le geste de l'histoire, sans le lui expliquer.
 
-**Fait.** Dans 25 salles sur 29 (version de la PR 3), la solution la plus courte passe par au moins une rétraction. Dans 24, il y a plus de segments que de gouttes : toutes les plantes ne peuvent pas y tenir debout en même temps. Le joueur passe donc son temps à défaire la végétation qu'il ranime. Raconté naïvement (« elle rend la vie aux plantes »), le jeu contredit l'histoire à chaque salle.
+**Le joueur doit avoir un peu d'avance sur elle.** Une fin que rien n'annonce paraîtrait arbitraire. Des indices sont visibles en route, et Bruine ne les remarque pas. Elle ne comprend qu'au sommet.
 
-**Lecture.** Avec quelques gouttes, on réveille une plante, on ne la garde pas. Rétractée, elle ne meurt pas : elle se rendort dans sa graine et rend l'eau. Tout ce que Bruine ranime est provisoire tant que la source est fermée. **C'est la raison de la quête** : au village, trois gouttes suffisent pour un miracle, pas pour un jardin.
+### Les indices
 
-**Conséquence obligatoire pour la fin.** Quand l'eau redescend, toutes les plantes que le joueur a dû rendormir se relèvent, entières, et restent. C'est la dette que le jeu contracte pendant 29 salles ; une fin qui montrerait seulement une rivière ne la paierait pas.
+- **La pousse sans pointillé.** Là où une plante s'est refermée, une minuscule pousse d'une couleur inconnue sort de la pierre quand Bruine a le dos tourné. D'abord une seule, au chapitre I. Puis davantage. C'est l'indice principal : il montre que l'eau rendue sert à autre chose. Il est décoratif et ne doit jamais ressembler à une graine utilisable.
+- **Les peintures murales.** Au chapitre II, un jardin et des bassins pleins. Au chapitre III, le même jardin, exactement identique, et des bassins à moitié. Au chapitre VI, toujours le même jardin, et des bassins vides. Rien n'a changé dans le jardin : c'est cela qui doit finir par gêner.
 
-**À respecter dans le rendu.** Une rétraction doit ressembler à un repli (feuilles qui se ferment, tige qui rentre), jamais à une mort : pas de brun, pas de chute de feuilles. La greffe privée de racine mère (« flétrissement » dans le code) se replie aussi.
+### Son attitude, qui change sans qu'elle comprenne
+
+- **Chapitres I et II** : quand une plante se referme, elle tend la main pour la retenir.
+- **Chapitres III à V** : elle baisse les yeux et se détourne vite. C'est devenu une habitude triste.
+- **Chapitres VI et VII** : elle ne regarde plus. Elle est pressée d'arriver.
+- **Au sommet** : elle reste, et regarde jusqu'au bout.
+
+### Règles de rendu
+
+- Une plante se **referme** : feuilles qui se plient, tige qui rentre. Jamais de brun ni de chute de feuilles. Si le geste a l'air d'une mort, le joueur se sentira puni pendant 29 salles.
+- Les plantes d'avant sont **exactement identiques** à chaque fois qu'on les relève. Pas de variation aléatoire : elles se répètent, c'est leur nature.
+- La pousse nouvelle a une couleur réservée, qui n'apparaît nulle part ailleurs. Un violet conviendrait : le rendu actuel n'en utilise aucun. Elle bouge un peu, toute seule.
 
 ---
 
 ## 3. Bruine
 
-- **Silhouette** : petite, ronde, pieds nus et larges, une longue tresse. Sur le dos, une demi-calebasse à rosée presque aussi grande qu'elle, portée bombée vers l'extérieur, comme une carapace.
+- **Silhouette** : petite, ronde, pieds nus et larges, une longue tresse. Sur le dos, une demi-calebasse à rosée presque aussi grande qu'elle, portée bombée vers l'extérieur, comme une carapace, et peinte des feuilles du jardin d'avant.
 - **Pourquoi la calebasse** : un seul objet explique trois règles. Elle est encombrante, donc Bruine ne saute pas et ne se hisse pas d'une case. Elle est creuse et légère, donc elle freine ses chutes. L'air chaud qui monte des puits s'y engouffre et la ramène au bord (section 4, loi 5).
 - **Pourquoi pas un réservoir** : la calebasse est portée à l'envers et ne peut visiblement rien contenir. Si elle ressemblait à une gourde, le joueur chercherait à transporter de l'eau avec, ce que le jeu ne permet pas.
 - **Lisible comme lutine sans cliché** : ni bonnet pointu, ni rose, ni baguette. La tresse, les oreilles et les proportions suffisent.
@@ -60,9 +90,9 @@ C'est le problème le plus sérieux de la nouvelle direction, et il vient du jeu
 
 **À éviter absolument : la cape à capuche.** Le personnage actuel (`GameCanvas.tsx`) est une silhouette claire encapuchonnée aux yeux lumineux. Dans un désert, avec des ruines, sans texte et en marche vers un sommet, il évoquerait immédiatement *Journey*. La calebasse et les pieds nus servent aussi à s'en éloigner.
 
-**Le pouvoir est-il unique ?** Proposition : non. Les anciens l'avaient tous, et leur ville fonctionnait grâce à lui (loi 3). Il s'est perdu faute d'eau à sentir. Bruine n'est donc pas une élue ; elle est celle qui marchait pieds nus au bon endroit, avant l'aube. À la fin, un autre enfant s'accroupit à son tour.
+**Le pouvoir est-il unique ?** Proposition : non. Les anciens l'avaient tous, et leur ville fonctionnait grâce à lui (loi 3). Il s'est perdu faute d'eau à sentir. Bruine n'est donc pas une élue ; elle est celle qui marchait pieds nus au bon endroit, avant l'aube. À la fin, le don n'a plus d'importance : la plante nouvelle pousse sans elle.
 
-**Limite à connaître.** Le pouvoir est complet dès la salle 1. Les chapitres ajoutent des éléments du monde, pas des capacités. La « découverte du pouvoir » tient donc dans la première salle ; ensuite Bruine découvre la ville. Lui faire gagner des pouvoirs demanderait de nouvelles règles.
+**Limite à connaître.** Le pouvoir est complet dès la salle 1. Les chapitres ajoutent des éléments du monde, pas des capacités. La « découverte du pouvoir » tient donc dans la première salle. Ce qui évolue ensuite, c'est ce qu'elle pense de ce pouvoir (section 2).
 
 ---
 
@@ -72,7 +102,7 @@ Chacune habille une règle existante. Si un nouvel élément contredit une loi, 
 
 ### Loi 1 — On ne réveille que ce qui a vécu
 **Fait** : tracés fixes, sans embranchement.
-**Lecture** : le pointillé est l'empreinte d'une plante disparue, comme un fossile. Bruine n'invente rien : la plante repasse exactement par où elle avait poussé. Le tracé imposé cesse d'être une convention.
+**Lecture** : le pointillé est l'empreinte d'une plante disparue. Relevée, elle refait exactement le chemin d'autrefois et ne peut rien faire d'autre. Elle porte et elle pousse les pierres, donc elle est bien réelle, mais elle ne grandira jamais plus loin que son souvenir. **C'est la loi que la fin rompt** : la plante nouvelle n'a pas de pointillé, et elle se ramifie.
 
 ### Loi 2 — La plante boit où elle passe
 **Fait** : un segment boit dans la zone de sa case, pas dans celle de sa graine. Règle la plus contre-intuitive du jeu.
@@ -86,7 +116,7 @@ Chacune habille une règle existante. Si un nouvel élément contredit une loi, 
 
 ### Loi 4 — L'eau se prête
 **Fait** : l'eau est immobilisée dans les segments, jamais dépensée.
-**Lecture** : une plante qui se rendort rend tout ce qu'elle a bu (section 2).
+**Lecture** : une plante qui se referme rend tout ce qu'elle a bu. Les anciens ont cessé de rendre ; toute l'histoire vient de là.
 
 ### Loi 5 — L'air chaud remonte
 **Fait** : chutes sans dommage ; le vide ramène au dernier appui. Dix salles sur 29 ont du vide.
@@ -102,8 +132,8 @@ Chacune habille une règle existante. Si un nouvel élément contredit une loi, 
 
 ### Loi 8 — Une vanne s'ouvre quand le bassin est vide
 **Fait** : « sceau de sécheresse », actif quand la zone est à 0 goutte. Il se referme si l'eau revient.
-**Lecture** : un flotteur. Tant qu'il reste de l'eau dans le bassin, le flotteur est haut et tient la vanne fermée. Quand la dernière goutte est passée dans une plante, il descend et la vanne s'ouvre. C'est toute la morale du monde en un mécanisme : l'eau gardée ferme, l'eau donnée ouvre.
-**Vocabulaire** : *vanne à flotteur* plutôt que *sceau de sécheresse*. Dans un pays qui meurt de soif, une mécanique qui récompense « la sécheresse » dirait le contraire de l'histoire.
+**Lecture** : un flotteur. Tant qu'il reste de l'eau dans le bassin, il est haut et tient la vanne fermée. Quand la dernière goutte est passée dans une plante, il descend et la vanne s'ouvre. Les anciens ont construit des portes qui ne cèdent que lorsque toute l'eau est dans les plantes : c'est leur obsession devenue mécanisme, et l'exact contraire de ce que demandera le jardin.
+**Vocabulaire** : *vanne à flotteur* plutôt que *sceau de sécheresse*. Le mot « sécheresse » ferait croire à une malédiction, alors que c'est une machine.
 
 ### Loi 9 — Deux eaux
 **Fait** : deux palettes, `emerald` et `amber`.
@@ -117,15 +147,15 @@ L'ordre actuel des chapitres convient tel quel. **Aucune énigme n'a besoin de b
 
 Le dénivelé est l'écart de hauteur entre l'entrée et la sortie, additionné sur les salles du chapitre (mesuré sur la version de la PR 3).
 
-| Chapitre actuel | Lieu | Ce que Bruine y comprend | Dénivelé |
+| Chapitre actuel | Lieu | Ce que le lieu montre | Dénivelé |
 | --- | --- | --- | --- |
-| I. Les Racines (1–4) | **Le bord du sable** : dernières maisons, premières dalles ensablées | Elle peut réveiller une plante, et doit la rendormir | +5 |
+| I. Les Racines (1–4) | **Le bord du sable** : dernières maisons, premières dalles ensablées | Le jardin d'avant peut revenir ; chaque plante doit pourtant se refermer | +5 |
 | II. Les Verrous (5–8) | **La ville basse** : portes de rue, seuils, cours fermées | La ville obéit aux plantes | −1 |
 | III. Les Bassins (9–12) | **Les citernes** : grands bassins vides, marques d'anciens niveaux sur les murs | Il y a deux eaux ; on les a séparées exprès | +3 |
 | IV. Les Monolithes (13–17) | **Le quartier effondré** : façades couchées, pierres de taille tombées | Même les débris servent d'appui | +10 |
 | V. Les Pierres d'eau (18–21) | **La falaise** : rampes et monte-charges des porteurs d'eau | On montait l'eau à dos de lutin quand elle a cessé de descendre | +15 |
-| VI. Contrainte exacte (22–25) | **Les barrages** : vannes à flotteur, bassins retenus terrasse après terrasse | L'eau a été gardée, pas perdue | +1 |
-| VII. Les Greffes (26–29) | **Les jardins de la source** : terrasses tombées, bourgeons suspendus en l'air | Il faut lâcher la dernière réserve | +7 |
+| VI. Contrainte exacte (22–25) | **Les barrages** : vannes à flotteur, bassins vidés terrasse après terrasse | Toute l'eau allait aux plantes, et rien ne revenait | +1 |
+| VII. Les Greffes (26–29) | **Les jardins de la source** : terrasses tombées, bourgeons suspendus en l'air | Le jardin est tout proche ; Bruine croit toucher au but | +7 |
 
 La falaise tombe sur le chapitre qui monte le plus : c'est un hasard heureux, à exploiter. En revanche, huit salles descendent (3, 6, 8, 11, 12, 15, 23, 24). La montée doit donc se lire dans l'arrière-plan, pas être promise salle par salle.
 
@@ -146,34 +176,52 @@ Tout le reste peut attendre. Sans ces trois-là, l'histoire n'existe que dans ce
 ### L'ouverture (avant la salle 1 et salle 1)
 Le village sous le pont, les calebasses posées dehors, l'aube. Bruine passe, en ramasse une, la met sur son dos, continue vers les ruines. La salle 1 apparaît **entièrement sèche et grise**. À son premier pas, la veine s'allume sous ses pieds et les trois gouttes apparaissent. C'est la découverte du pouvoir, et cela règle un défaut : aujourd'hui, la première salle s'affiche déjà bleu-vert, donc humide, à l'opposé du désert annoncé.
 
-### La bascule (entrée du chapitre VI)
-Premier barrage. Derrière la pierre, un bassin où l'eau a été retenue pendant que tout mourait en dessous. Une image fixe suffit. C'est là que le joueur doit comprendre que le pays n'a pas manqué d'eau.
+### Le jardin d'avant (après la salle 29)
+Principe validé, forme proposée : une salle finale ajoutée après la 29, qui ne change pas.
 
-### La fin (après la salle 29)
-La dernière porte est tenue par une plante restée debout (**fait** : c'est un socle maintenu). Bruine passe et la source s'ouvre. L'eau redescend à travers les sept lieux dans l'ordre inverse. Dans chaque salle traversée, les plantes que le joueur avait rendormies se relèvent et restent. En bas, l'eau arrive au village et passe sous le pont. Fin.
+Bruine entre dans un jardin entièrement debout. Le silence est total, rien ne bouge. **Pour la première fois, l'eau suffit pour tout garder** : les deux veines contiennent exactement ce que boivent les plantes. Tout le vert est dans les tiges, et la pierre est fendillée partout : c'est déjà ainsi que le jeu dessine une zone vide. Chacune tient une dalle au-dessus d'une tranchée. Quand une plante se referme, sa dalle descend et se pose. Une fois toutes les plantes refermées, les dalles forment le chemin.
 
-Ne pas montrer le désert changé en jungle : une eau verte sous un pont qui n'en avait jamais vu suffit.
+Ce n'est pas une énigme, et cela ne doit pas en être une. Le joueur connaît déjà le geste ; il lui reste à le vouloir. Rien ne presse, aucun indice ne clignote.
 
-**Coût** : le tracé complet de chaque plante est déjà dans `levels.ts`, donc la séquence peut se dessiner sans rien inventer. Elle est purement décorative et ne passe pas par les règles d'eau. Deux salles (7 et 8) ont une case partagée par deux tracés : l'une des deux plantes doit s'y arrêter avant.
+**Ce qui distingue ce geste des précédents, c'est la goutte.** Dans les 29 salles, elle revient à la jauge et resservira. Ici, elle tombe au sol et coule vers la sortie. Sans cela, le joueur refermera les plantes comme d'habitude, pour passer, et la découverte n'aura pas lieu.
+
+**Faisabilité, testée hors du dépôt avec le moteur actuel.** Un prototype à quatre plantes de deux segments, deux veines de quatre gouttes et quatre dalles :
+- se termine en 14 coups au minimum, dans les deux modes ;
+- oblige à refermer entièrement chacune des quatre plantes : si l'on interdit d'en refermer une seule, la sortie devient inatteignable ;
+- ne contient aucune impasse, sur les 675 états atteignables ;
+- ne demande **aucune règle nouvelle**.
+
+**Ce qu'il faut ajouter au code** : une longueur de départ facultative par racine (`createInitialState` les met toutes à 0 aujourd'hui). `GameState`, le solveur et les 29 salles ne changent pas.
+
+**Limite** : le joueur peut relever une plante derrière lui avant de sortir. Rien ne l'en empêche avec les règles actuelles. Le plus simple est que l'eau partie au sol ne revienne plus dans cette seule salle, mais ce serait une exception à « l'eau n'est jamais perdue ». À trancher en voyant la scène.
+
+### La fin
+L'eau descend à travers les sept lieux, dans l'ordre inverse du voyage. Les plantes d'avant ne se relèvent pas. Ce sont les petites pousses aperçues en route qui grandissent, sans pointillés, chacune différente. En bas, l'eau passe sous le pont. Au village, quelqu'un peint sur une calebasse une feuille nouvelle.
+
+La dernière image doit être plus verte et plus vivante que tout ce que le jeu a montré. C'est ce qui empêche la fin d'être seulement un deuil.
+
+**Coût** : c'est l'élément le plus cher du projet, puisque les pousses nouvelles n'existent pas encore. Version minimale : l'eau, le pont, une seule plante nouvelle.
 
 ---
 
 ## 7. Ce que cela change dans le jeu
 
-Rien de ce tableau n'est encore fait. Règles, énigmes et solveur ne sont pas touchés.
+Rien de ce tableau n'est encore fait. Les règles et les 29 énigmes ne sont pas touchées ; la salle finale s'ajoute après elles.
 
 | Élément | Aujourd'hui | À faire | Priorité |
 | --- | --- | --- | --- |
 | Personnage | Silhouette blanche à capuche | Bruine : calebasse, tresse, pieds nus, accroupissement | 1 |
 | Racines | Tiges avec graine | Plantes : feuilles qui s'ouvrent à la pousse, se ferment au repli | 1 |
 | Salle 1 | Pierre humide d'emblée | Veine qui s'allume au premier pas | 1 |
-| Fin | Message « Salle franchie » | Descente de l'eau, plantes relevées, pont | 2 |
+| Pousses sans pointillé | N'existent pas | Une petite pousse là où une plante s'est refermée | 2 |
+| Jardin d'avant | N'existe pas | Salle finale (section 6) et longueur de départ par racine | 2 |
+| Fin | Message « Salle franchie » | Descente de l'eau, pont, plante nouvelle | 2 |
 | Arrière-plan | Fond sombre uni | Sept lieux, pont au loin | 2 |
 | « Sceau de sécheresse » | Textes et infobulles | « Vanne à flotteur » | 2 |
 | Page | « ruines suspendues » | Ville abandonnée, montée vers la source | 3 |
 | Son de zone vide | Craquement sec partout | Sur une vanne : flotteur qui descend, puis eau qui file | 3 |
 
-**Titres.** Quatre gênent l'histoire : le chapitre « Contrainte exacte » (terme de concepteur ; proposition : *Les Vannes*), les salles 22 « Le Sceau de sécheresse » (*Le Flotteur*), 25 « Le Sanctuaire des Sources » (annonce la source trop tôt ; *Les Deux Vannes*) et 29 « La Canopée des Reliques » (*La Source*). Les autres peuvent rester.
+**Titres.** Quatre gênent l'histoire : le chapitre « Contrainte exacte » (terme de concepteur ; proposition : *Les Vannes*), les salles 22 « Le Sceau de sécheresse » (*Le Flotteur*), 25 « Le Sanctuaire des Sources » (annonce la source trop tôt ; *Les Deux Vannes*) et 29 « La Canopée des Reliques » (*La Dernière Terrasse*, puisque le jardin vient après). Les autres peuvent rester.
 
 **Sous-titres.** Plusieurs donnent la solution (« Retirer le pont sous le bloc pour le faire chuter »). Mieux vaut les supprimer que les réécrire dans le nouveau monde.
 
@@ -189,7 +237,7 @@ Elles ne sont pas demandées. Ce tableau reprend les propositions de la version 
 | --- | --- | --- | --- |
 | Graine déportée | Une graine se commande depuis une autre case que la sienne | Un conduit d'eau affleure ailleurs dans la dalle | À essayer : renforce l'importance de la position, sans toucher à `GameState` |
 | Plantes jumelles | Deux racines poussent et se replient ensemble | Deux rejets d'une même souche | Compatible |
-| Vanne de trop-plein | Active si la zone a toutes ses gouttes | Le flotteur inverse : ouvre quand le bassin est plein | Prudence : récompense l'eau gardée, donc contredit la loi 8. Défendable comme mécanisme des anciens, avant l'erreur |
+| Vanne de trop-plein | Active si la zone a toutes ses gouttes | Le flotteur inverse : ouvre quand le bassin est plein | À garder en réserve pour la salle finale : une porte qui s'ouvre quand toute l'eau est rendue, l'inverse exact des vannes des anciens. Le prototype montre qu'on peut s'en passer |
 | Témoin | Socle actif seulement si Bruine se tient à un endroit précis | Porte à deux pédales, une pour la plante, une pour le fontainier | Compatible |
 | Bloc à sa place | Un bloc posé sur sa case agit comme un verrou | Une clé de voûte retrouve son arche | Compatible |
 | Troisième veine | Troisième zone dans une salle | Une troisième roche | Bloqué : il n'existe que deux palettes pour trois zones autorisées. À trancher avant toute salle à trois zones |
@@ -203,15 +251,19 @@ Aides et confort, si on les fait un jour : la parcimonie (`minSteps`) se marque 
 
 ## 9. Points faibles et risques
 
-- **Le canevas est très courant.** Une jeune héroïne au pouvoir caché qui quitte son peuple pour guérir une terre mourante : beaucoup d'œuvres reposent là-dessus (*Vaiana* en est l'exemple le plus connu), et le trio désert, ruines, sommet appartient à *Journey*. Ce qui peut distinguer Racines est ce qu'aucune des deux n'a : réveiller puis rendormir, et un monde mort d'avoir gardé son eau. Si on doit couper, ne pas couper cela.
+- **Le canevas est très courant.** Une jeune héroïne au pouvoir caché qui quitte son peuple pour guérir une terre mourante : beaucoup d'œuvres reposent là-dessus (*Vaiana* en est l'exemple le plus connu), et le trio désert, ruines, sommet appartient à *Journey*. Ce qui distingue Racines est la fin : le jardin perdu est retrouvé, et il faut le laisser finir. Si on doit couper, ne pas couper cela.
 - **Le désert et la lecture des salles se gênent.** Une zone vidée devient brun-gris et fendillée : c'est exactement l'aspect d'une pierre de désert. Et la veine ambrée est orangée, comme le sable. L'ocre doit rester dans l'arrière-plan, loin et clair ; la pierre jouable garde ses teintes actuelles.
 - **Une plante pleine n'est pas une plante réussie.** La bonne longueur est souvent partielle. Pas de fleur ni d'effet joyeux en bout de tracé pendant une salle : le joueur croirait devoir tout faire pousser.
-- **La cause peut passer inaperçue.** Sans texte, « la source a été fermée par peur » est difficile à montrer. Si des joueurs finissent le jeu en pensant qu'elle était tarie, l'histoire tient encore, mais perd ce qu'elle a de propre. À vérifier en test : « pourquoi le pays était-il sec ? »
+- **La révélation peut ne pas avoir lieu.** Le joueur referme des plantes depuis 29 salles. S'il traite le jardin comme une salle de plus, il finira le jeu sans rien ressentir. C'est le risque principal. À vérifier en test : « pourquoi a-t-elle refermé le jardin ? » Si la réponse est « pour passer », la scène a échoué.
+- **La fin peut décevoir.** Le joueur a cherché ce jardin, et on le lui retire. Si la plante nouvelle n'est pas nettement plus belle et plus vivante que les anciennes, il retiendra la perte.
+- **La scène finale est imposée.** Le joueur ne choisit pas : refermer est la seule issue. Une fin alternative où il garderait le jardin serait plus forte sur le papier, mais elle demanderait une seconde fin et inviterait à « gagner » la mauvaise. Non retenu.
 - **Une lutine attire un public plus jeune que les énigmes.** Hypothèse, sans donnée. Les salles les plus longues demandent 27 à 29 coups au minimum ; l'apparence ne doit pas promettre un jeu pour petits.
 - **Tout cela est du dessin.** Aucun élément de la section 7 n'est gratuit. Commencer par la priorité 1 et la montrer à quelqu'un avant de lancer les sept décors.
 
-## 10. À trancher par Alban
+## 10. Encore ouvert
 
-1. **La cause** : source fermée par peur (proposé), ou autre chose ?
-2. **Le pouvoir** : oublié de tous (proposé), ou propre à elle seule ?
-3. **Le nom** : Bruine est provisoire. Il n'apparaît pas dans le jeu.
+Rien de bloquant : sans avis contraire d'Alban, on garde la proposition.
+
+1. **Le pouvoir** : oublié de tous (proposé), ou propre à elle seule ?
+2. **Le nom** : Bruine est provisoire. Il n'apparaît pas dans le jeu.
+3. **Après le jardin** : peut-on relever une plante derrière soi avant de sortir (section 6, « Limite ») ? À décider en voyant la scène.
