@@ -4,7 +4,7 @@
 
 Ce document est écrit pour l'équipe, pas pour le joueur.
 
-**Changement du 24 décembre 2026.** Alban a demandé que l'histoire soit racontée à travers les tableaux, avant toute passe graphique. Le jeu n'est donc plus tout à fait muet : une phrase s'affiche sous le titre de chaque salle, et un court épilogue suit la dernière (`src/story.ts`). Deux limites : une phrase raconte et n'aide jamais à résoudre, et personne ne parle à Bruine. Quand les décors existeront, beaucoup de ces phrases pourront disparaître : ce qui se voit n'a plus besoin d'être écrit.
+**Changement du 24 décembre 2026.** Alban a demandé que l'histoire soit racontée à travers les tableaux, avant toute passe graphique. Le jeu n'est donc plus tout à fait muet : une phrase s'affiche sous le titre de chaque salle, et un court épilogue suit la dernière (`src/story.ts`). Deux limites : une phrase raconte et n'aide jamais à résoudre (la première d'un chapitre peut nommer sa règle, que l'écran énonce déjà juste au-dessus), et personne ne parle à Bruine. Quand les décors existeront, beaucoup de ces phrases pourront disparaître : ce qui se voit n'a plus besoin d'être écrit.
 
 Quatre statuts, à ne pas mélanger :
 
@@ -63,15 +63,15 @@ La végétation revient bien, et le peuple est sauvé. Mais ce n'est pas l'ancie
 
 ---
 
-## 2. Comment cela se voit sans un mot
+## 2. Comment cela se voit dans le jeu
 
-**Fait.** Dans 25 salles sur 29, la solution la plus courte passe par au moins une rétraction. Dans 24, il y a plus de segments que de gouttes : toutes les plantes ne peuvent pas y tenir debout en même temps. Le jeu fait donc déjà faire au joueur le geste de l'histoire, sans le lui expliquer.
+**Fait** (salles 1 à 29, mesure de la PR 3). Dans 25 salles sur 29, la solution la plus courte passe par au moins une rétraction. Dans 24, il y a plus de segments que de gouttes : toutes les plantes ne peuvent pas y tenir debout en même temps. Le jeu fait donc déjà faire au joueur le geste de l'histoire, sans le lui expliquer.
 
 **Le joueur doit avoir un peu d'avance sur elle.** Une fin que rien n'annonce paraîtrait arbitraire. Des indices sont visibles en route, et Bruine ne les remarque pas. Elle ne comprend qu'au sommet.
 
 ### Les indices
 
-- **La pousse sans pointillé.** Là où une plante s'est refermée, une minuscule pousse d'une couleur inconnue sort de la pierre quand Bruine a le dos tourné. **Fait** : une pousse violette apparaît là où une plante s'est entièrement refermée, à partir du chapitre II (le premier apprend encore ce qu'est une graine). Aucune au chapitre XV, où rien n'a jamais été refermé. C'est l'indice principal : il montre que l'eau rendue sert à autre chose. Il est décoratif et ne doit jamais ressembler à une graine utilisable.
+- **La pousse sans pointillé.** Là où une plante s'est refermée, une minuscule pousse d'une couleur inconnue sort de la pierre. Bruine n'en tire jamais de conclusion, même quand une phrase de salle la montre. **Fait** : une pousse violette apparaît, dès le repli complet, là où une plante s'est entièrement refermée, à partir du chapitre II (le premier apprend encore ce qu'est une graine). Aucune au chapitre XV, où rien n'a jamais été refermé. C'est l'indice principal : il montre que l'eau rendue sert à autre chose. Il est décoratif et ne doit jamais ressembler à une graine utilisable.
 - **Les peintures murales.** Au chapitre II, un jardin et des bassins pleins. Au chapitre III, le même jardin, exactement identique, et des bassins à moitié. Au chapitre VI, toujours le même jardin, et des bassins vides. Rien n'a changé dans le jardin : c'est cela qui doit finir par gêner.
 
 ### Son attitude, qui change sans qu'elle comprenne
@@ -81,7 +81,7 @@ Chaque attitude dure environ deux secondes, ou jusqu'au prochain geste du joueur
 - **Chapitres I et II** : elle saute de joie quand une plante se relève. Quand la plante se referme, elle se jette vers elle, les deux bras tendus, les oreilles basses.
 - **Chapitres III à V** : la joie a disparu. Quand la plante se referme, elle lui tourne le dos, tête baissée, yeux fermés.
 - **Chapitres VI à XVII** : elle ne regarde plus la plante. Elle est déjà tournée vers la sortie, la main en visière, et tape du pied.
-- **Au sommet** : elle reste, et regarde jusqu'au bout.
+- **Chapitre XVIII, jusqu'au jardin** : elle se tourne vers la plante, reste, et regarde jusqu'au bout. Elle ne sait pas encore pourquoi.
 
 ### Règles de rendu
 
@@ -100,7 +100,7 @@ Chaque attitude dure environ deux secondes, ou jusqu'au prochain geste du joueur
 - **Le pouvoir** : elle sent l'eau par les pieds. Quand elle réveille une plante, elle s'accroupit et pose la main sur la pierre ; le bout de sa tresse verdit tant que la plante pousse.
 - **Ce qu'elle ne fait jamais** : parler, viser, lancer. Aucun geste de magicienne.
 
-**À éviter absolument : la cape à capuche.** Le personnage d'origine était une silhouette claire encapuchonnée aux yeux lumineux. Dans un désert, avec des ruines, sans texte et en marche vers un sommet, elle évoquerait immédiatement *Journey*. La calebasse et les pieds nus servent aussi à s'en éloigner.
+**À éviter absolument : la cape à capuche.** Le personnage d'origine était une silhouette claire encapuchonnée aux yeux lumineux. Dans un désert, avec des ruines, presque sans texte et en marche vers un sommet, elle évoquerait immédiatement *Journey*. La calebasse et les pieds nus servent aussi à s'en éloigner.
 
 **Le pouvoir est-il unique ?** Proposition : non. Les anciens l'avaient tous, et leur ville fonctionnait grâce à lui (loi 3). Il s'est perdu faute d'eau à sentir. Bruine n'est donc pas une élue ; elle est celle qui marchait pieds nus au bon endroit, avant l'aube. À la fin, le don n'a plus d'importance : la plante nouvelle pousse sans elle.
 
@@ -123,7 +123,7 @@ Chacune habille une règle existante. Si un nouvel élément contredit une loi, 
 
 ### Loi 3 — La ville marchait aux plantes
 **Fait** : socles, verrous et portes sont actionnés par les racines.
-**Lecture** : les anciens faisaient pousser leurs échelles, leurs ponts et leurs clés. Un socle est une pédale prévue pour une tige. Les portes marquées du même signe (losange, croissant, triangle) appartenaient au même fontainier.
+**Lecture** : les anciens faisaient pousser leurs échelles, leurs ponts et leurs clés. Un socle est une pédale prévue pour une tige. Les portes marquées du même signe (losange, croissant, triangle, carré) appartenaient au même fontainier.
 **Pour les « épreuves »** : personne ne les a préparées pour Bruine. Ce sont des gestes quotidiens (ouvrir, monter, traverser) devenus difficiles parce qu'il ne reste que quelques gouttes. C'est plus crédible qu'un temple qui teste ses visiteurs, et cela explique pourquoi un village au pied de la ville n'y entre plus.
 
 ### Loi 4 — L'eau se prête
@@ -131,7 +131,7 @@ Chacune habille une règle existante. Si un nouvel élément contredit une loi, 
 **Lecture** : une plante qui se referme rend tout ce qu'elle a bu. Les anciens ont cessé de rendre ; toute l'histoire vient de là.
 
 ### Loi 5 — L'air chaud remonte
-**Fait** : chutes sans dommage ; le vide ramène au dernier appui. Dix salles sur 29 ont du vide.
+**Fait** : chutes sans dommage ; le vide ramène au dernier appui. Dix des salles 1 à 29 ont du vide ; les salles 35 à 100 n'en ont pas.
 **Lecture** : le vide, ce sont les puits des aqueducs. L'air brûlant du désert y monte, gonfle la calebasse et repose Bruine là où elle se tenait.
 
 ### Loi 6 — Elle sent à deux pas
@@ -148,7 +148,7 @@ Chacune habille une règle existante. Si un nouvel élément contredit une loi, 
 **Vocabulaire** : *vanne à flotteur* plutôt que *sceau de sécheresse*. Le mot « sécheresse » ferait croire à une malédiction, alors que c'est une machine.
 
 ### Loi 9 — Deux eaux
-**Fait** : deux palettes, `emerald` et `amber`.
+**Fait** : deux palettes, `emerald` et `amber`. La troisième, `azure`, arrive avec la loi 15.
 **Lecture** : l'eau verte a traversé des roches à cuivre, l'eau ambrée des roches à fer. Elles ne se mélangent pas.
 
 ### Lois ajoutées avec les chapitres IX à XVIII
@@ -180,7 +180,7 @@ Le dénivelé est l'écart de hauteur entre l'entrée et la sortie, additionné 
 | III. Les Bassins (9–12) | **Les citernes** : grands bassins vides, marques d'anciens niveaux sur les murs | Il y a deux eaux ; on les a séparées exprès | +3 |
 | IV. Les Monolithes (13–17) | **Le quartier effondré** : façades couchées, pierres de taille tombées | Même les débris servent d'appui | +10 |
 | V. Les Pierres d'eau (18–21) | **La falaise** : rampes et monte-charges des porteurs d'eau | On montait l'eau à dos de lutin quand elle a cessé de descendre | +15 |
-| VI. Contrainte exacte (22–25) | **Les barrages** : vannes à flotteur, bassins vidés terrasse après terrasse | Toute l'eau allait aux plantes, et rien ne revenait | +1 |
+| VI. Les Vannes (22–25) | **Les barrages** : vannes à flotteur, bassins vidés terrasse après terrasse | Toute l'eau allait aux plantes, et rien ne revenait | +1 |
 | VII. Les Greffes (26–29) | **Les jardins de la source** : terrasses tombées, bourgeons suspendus en l'air | Le jardin est tout proche ; Bruine croit toucher au but | +7 |
 
 Suite du voyage, **proposition** (dénivelé non mesuré, aucun décor dessiné) :
@@ -221,7 +221,7 @@ Le village sous le pont, les calebasses posées dehors, l'aube. Bruine passe, en
 ### Le jardin d'avant (salle 100)
 **Fait**, sans la mise en scène : six plantes debout, trois veines, six dalles. Le solveur trouve la sortie en 19 gestes et doit refermer les six plantes ; aucune impasse sur 8 019 états. La goutte qui coule au sol, le silence et les dalles fendillées restent à faire.
 
-Bruine entre dans un jardin entièrement debout. Le silence est total, rien ne bouge. **Pour la première fois, l'eau suffit pour tout garder** : les deux veines contiennent exactement ce que boivent les plantes. Tout le vert est dans les tiges, et la pierre est fendillée partout : c'est déjà ainsi que le jeu dessine une zone vide. Chacune tient une dalle au-dessus d'une tranchée. Quand une plante se referme, sa dalle descend et se pose. Une fois toutes les plantes refermées, les dalles forment le chemin.
+Bruine entre dans un jardin entièrement debout. Le silence est total, rien ne bouge. **Pour la première fois, l'eau suffit pour tout garder** : les trois veines contiennent exactement ce que boivent les plantes. Tout le vert est dans les tiges, et la pierre est fendillée partout : c'est déjà ainsi que le jeu dessine une zone vide. Chacune tient une dalle au-dessus d'une tranchée. Quand une plante se referme, sa dalle descend et se pose. Une fois toutes les plantes refermées, les dalles forment le chemin.
 
 Ce n'est pas une énigme, et cela ne doit pas en être une. Le joueur connaît déjà le geste ; il lui reste à le vouloir. Rien ne presse, aucun indice ne clignote.
 
@@ -232,7 +232,7 @@ Ce n'est pas une énigme, et cela ne doit pas en être une. Le joueur connaît d
 ### La fin
 **Fait, en version minimale** : un épilogue de quatre phrases sur la carte de fin. Rien n'est dessiné.
 
-L'eau descend à travers les sept lieux, dans l'ordre inverse du voyage. Les plantes d'avant ne se relèvent pas. Ce sont les petites pousses aperçues en route qui grandissent, sans pointillés, chacune différente. En bas, l'eau passe sous le pont. Au village, quelqu'un peint sur une calebasse une feuille nouvelle.
+L'eau descend à travers tous les lieux, dans l'ordre inverse du voyage. Les plantes d'avant ne se relèvent pas. Ce sont les petites pousses aperçues en route qui grandissent, sans pointillés, chacune différente. En bas, l'eau passe sous le pont. Au village, quelqu'un peint sur une calebasse une feuille nouvelle.
 
 La dernière image doit être plus verte et plus vivante que tout ce que le jeu a montré. C'est ce qui empêche la fin d'être seulement un deuil.
 
@@ -242,7 +242,7 @@ La dernière image doit être plus verte et plus vivante que tout ce que le jeu 
 
 ## 7. Ce que cela change dans le jeu
 
-La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil des salles dans `GameCanvas.tsx`) ; le reste ne l'est pas. Les énigmes 1 à 34 ne sont pas touchées ; les salles 35 à 100 s'ajoutent après elles.
+La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil des salles dans `GameCanvas.tsx`) ; pour le reste, voir le tableau. Les énigmes 1 à 34 ne sont pas touchées ; les salles 35 à 100 s'ajoutent après elles.
 
 | Élément | Aujourd'hui | À faire | Priorité |
 | --- | --- | --- | --- |
@@ -287,7 +287,7 @@ Aides et confort, si on les fait un jour : la parcimonie (`minSteps`) se marque 
 - **La révélation peut ne pas avoir lieu.** Le joueur referme des plantes depuis 99 salles. S'il traite le jardin comme une salle de plus, il finira le jeu sans rien ressentir. C'est le risque principal. À vérifier en test : « pourquoi a-t-elle refermé le jardin ? » Si la réponse est « pour passer », la scène a échoué.
 - **La fin peut décevoir.** Le joueur a cherché ce jardin, et on le lui retire. Si la plante nouvelle n'est pas nettement plus belle et plus vivante que les anciennes, il retiendra la perte.
 - **La scène finale est imposée.** Le joueur ne choisit pas : refermer est la seule issue. Une fin alternative où il garderait le jardin serait plus forte sur le papier, mais elle demanderait une seconde fin et inviterait à « gagner » la mauvaise. Non retenu.
-- **Une lutine attire un public plus jeune que les énigmes.** Hypothèse, sans donnée. Les salles les plus longues demandent 27 à 29 coups au minimum ; l'apparence ne doit pas promettre un jeu pour petits.
+- **Une lutine attire un public plus jeune que les énigmes.** Hypothèse, sans donnée. Les salles les plus longues dépassent 100 gestes au minimum ; l'apparence ne doit pas promettre un jeu pour petits.
 - **Le jeu peut être trop long pour son histoire.** Cent salles, dont une bonne moitié difficiles : beaucoup de joueurs ne verront jamais le jardin, et c'est lui qui donne son sens au reste. Hypothèse sans donnée, à surveiller dès les premiers tests : à quelle salle arrête-t-on ? Un accès à la fin pour ceux qui calent serait une réponse.
 - **Tout cela est du dessin.** Aucun élément de la section 7 n'est gratuit. Montrer la priorité 1 à quelqu'un avant de lancer les décors.
 

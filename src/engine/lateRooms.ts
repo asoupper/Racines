@@ -390,7 +390,7 @@ export const LATE_ROOMS: LevelDef[] = [
     water: 'y 2 4 5',
     roots: { A: 'RUUU', B: 'URUUR', C: 'RDDR', D: 'UUUR' },
   }),
-  room(57, "Les Refermées", {
+  room(57, "La Dalle suivante", {
     map: [
       '#################',
       '>........########',
