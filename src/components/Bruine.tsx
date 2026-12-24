@@ -3,7 +3,7 @@ import React from 'react';
 export type BruinePose = 'repos' | 'marche' | 'reveil' | 'joie' | 'referme' | 'chute' | 'sonde';
 
 /** Ce qu'elle fait quand une plante se referme (LORE.md, section 2). */
-export type BruineRegret = 'retient' | 'detourne' | 'presse';
+export type BruineRegret = 'retient' | 'detourne' | 'presse' | 'regarde';
 
 interface BruineProps {
   /** Coin haut gauche de sa case, en unités du SVG. */

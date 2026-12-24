@@ -137,7 +137,7 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret)
         const seg = level.roots.find((root) => root.id === last.rootId)!.path[last.idx];
         const toPlant = Math.sign(seg.x - state.creaturePos.x) as -1 | 0 | 1;
         setBeneath(toPlant === 0);
-        if (regret === 'retient') nextLook = toPlant || null;
+        if (regret === 'retient' || regret === 'regarde') nextLook = toPlant || null;
         else if (regret === 'detourne') nextLook = toPlant ? (-toPlant as -1 | 1) : null;
         else nextLook = exitSide(level, state);
       }
@@ -404,10 +404,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const svgWidth = level.width * CELL + PAD_X * 2;
   const svgHeight = level.height * CELL + PAD_Y * 2;
 
-  // Chapitres I-II, III-V, puis VI et suivants
+  // Chapitres I-II, III-V, VI-XVII, puis le Seuil et le jardin : elle reste et regarde
   const chapter = getChapterForLevel(level.id).index;
   const regret: BruineRegret =
-    chapter <= 2 ? 'retient' : chapter <= 5 ? 'detourne' : 'presse';
+    chapter <= 2 ? 'retient' : chapter <= 5 ? 'detourne' : chapter <= 17 ? 'presse' : 'regarde';
   const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret);
   const { phase, timing } = useAwakening(level, state);
   const sprouts = useSprouts(level, state);
@@ -888,14 +888,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               <path
                 d={`M ${a.cx} ${a.cy} Q ${(a.cx + b.cx) / 2} ${(a.cy + b.cy) / 2 + 26} ${b.cx} ${b.cy}`}
                 fill="none"
-                stroke="#E9A8F0"
+                stroke="#FB9FB1"
                 strokeOpacity={lit ? 0.9 : 0.55}
                 strokeWidth={lit ? 2.8 : 2.2}
                 strokeDasharray="1 6"
                 strokeLinecap="round"
               />
               {[a, b].map((p, k) => (
-                <circle key={k} cx={p.cx} cy={p.cy} r={16} fill="none" stroke="#E9A8F0" strokeOpacity={lit ? 0.95 : 0.6} strokeWidth={1.8} />
+                <circle key={k} cx={p.cx} cy={p.cy} r={16} fill="none" stroke="#FB9FB1" strokeOpacity={lit ? 0.95 : 0.6} strokeWidth={1.8} />
               ))}
             </g>
           );
