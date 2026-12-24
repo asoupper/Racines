@@ -662,7 +662,11 @@ export default function App() {
 
           {/* Room Cleared Overlay Card */}
           {won && (
-            <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-[#111518]/78 backdrop-blur-[3px] p-4">
+            <div
+              className={`${
+                nextLevel ? 'absolute rounded-xl' : 'fixed z-50'
+              } inset-0 flex items-center justify-center bg-[#111518]/78 backdrop-blur-[3px] p-4`}
+            >
               <div className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-[#171C20] border border-white/12 p-6 text-center shadow-2xl flex flex-col gap-4">
                 <div>
                   <p className="text-xs text-[#5EEAD4]">
@@ -679,13 +683,15 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                <div className="flex items-center justify-center gap-4 text-xs text-[#9CA3AF] tabular-nums">
-                  <span>
-                    {((roomStats[level.id]?.elapsedMs ?? 0) / 1000).toFixed(1)} s
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{roomStats[level.id]?.undos ?? 0} retours</span>
-                </div>
+                {nextLevel && (
+                  <div className="flex items-center justify-center gap-4 text-xs text-[#9CA3AF] tabular-nums">
+                    <span>
+                      {((roomStats[level.id]?.elapsedMs ?? 0) / 1000).toFixed(1)} s
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{roomStats[level.id]?.undos ?? 0} retours</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-center gap-3 pt-1">
                   <button
                     type="button"
