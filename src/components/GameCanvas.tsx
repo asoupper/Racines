@@ -1,3 +1,4 @@
+import { Materials, Fracture, Kernel, MovableStone } from './RuinArt';
 import React from 'react';
 import { Cliff, Geology } from './Cliff';
 import { Landscape } from '../scene/Landscape';
@@ -325,7 +326,8 @@ function switchMount(level: LevelDef, plate: PlateDef) {
   return { angle: 180, length: (level.height - y - .5) * CELL };
 }
 
-function Gateway({ left, top, exit, open, warning, hovered, glyph }: {
+function Gateway({ season, left, top, exit, open, warning, hovered, glyph }: {
+  season: number;
   left: number;
   top: number;
   exit: boolean;
@@ -334,29 +336,32 @@ function Gateway({ left, top, exit, open, warning, hovered, glyph }: {
   hovered?: boolean;
   glyph?: PlateDef['glyph'];
 }) {
-  const trim = warning ? '#ff786e' : hovered ? '#fff9cf' : exit ? '#ffe4a2' : '#a5eddc';
-  const arch = 'M4 55V26Q4 12 28 1Q52 12 52 26V55';
+  const trim = warning ? '#ff785a' : hovered ? '#fffde2' : '#ffcf63';
+  const arch = 'M4 55V27A24 24 0 0 1 52 27V55';
+  const raised = open && !warning;
   return (
     <g transform={`translate(${left} ${top})`}>
-      <path d={arch} stroke={hovered ? trim : '#463451'} strokeWidth={hovered ? 7 : 5}
-        fill={open ? (exit ? 'url(#exitMist)' : 'transparent') : '#303049'} />
-      <path d={arch} stroke={exit ? '#ce8974' : '#66878a'} strokeWidth="4" fill="none"/>
-      <path d="M7 55V27Q7 15 28 5Q49 15 49 27V55" fill="none" stroke={trim} strokeWidth="1.6"/>
-      <path d="M2 51H10L12 55H0Z M46 51H54L56 55H44Z M0 23H11L9 27H2Z M45 23H56L54 27H47Z" fill={trim}/>
+      <path d={arch} stroke={hovered ? trim : '#502d23'} strokeWidth={7}
+        fill={open ? (exit ? 'url(#exitMist)' : 'transparent') : '#122e31'} />
+      <path d={arch} stroke="url(#sandstone)" strokeWidth="6" fill="none"/>
+      <path d={arch} stroke="#476265" strokeWidth="6" opacity={season} fill="none"/>
+      <path d="M8 55V28A20 20 0 0 1 48 28V55" fill="none" stroke={trim} strokeWidth="1.5"/>
       {!open && exit && <>
-        <path d="M10 52V27Q10 17 26 10V52Z" fill="#965564"/>
-        <path d="M46 52V27Q46 17 30 10V52Z" fill="#693f59"/>
-        <path d="M28 18V54M12 26L28 46L44 26M12 37L28 53L44 37" stroke={trim} fill="none" opacity=".65"/>
+        <path d="M10 54V28Q10 12 26 10V54Z" fill="#24444a"/>
+        <path d="M28 9V54M9 32H47" stroke="#c17739" strokeWidth="2"/>
       </>}
-      {!exit && [15, 24, 32, 41].map(x =>
-        <path key={x} d={`M${x} ${x===15 || x===41 ? 17 : 11}V${open && !warning ? 21 : 54}`}
-          fill="none" stroke={trim} strokeWidth={open ? 2 : 3} strokeDasharray={warning ? '4 3' : undefined}/>
+      {!exit && [15, 28, 41].map(x =>
+        <g key={x} transform={`translate(${x} 0)`}>
+          <path d={`M-3 ${x===28 ? 7 : 14}V${raised ? 16 : 46}H3V${x===28 ? 7 : 14}Z`} fill="#a86027" stroke={trim}
+            strokeDasharray={warning ? '4 3' : undefined}/>
+          <path transform={`translate(0 ${raised ? 16 : 46})`} d="M-5 0H5L0 9Z" fill="url(#brass)"/>
+        </g>
       )}
-      {exit && <path transform={`translate(28 ${open ? 33 : 12}) scale(${open ? 1 : .62})`}
-        d="M-5 -7L5 0L-5 7" stroke={trim} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>}
+      {exit && open && <path transform="translate(28 35)" d="M-5 -7L5 0L-5 7"
+        stroke="#fff6be" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>}
       {glyph && <g transform={`translate(28 ${open ? 12 : 32})`}>
-        <path d={open ? 'M0 -11L11 0L0 11L-11 0Z' : 'M0 -16L19 0L0 16L-19 0Z'} fill="#26243f" stroke={trim} strokeWidth="1.6"/>
-        <GlyphShape glyph={glyph} cx={0} cy={0} size={open ? 4.5 : 7} stroke={trim}/>
+        <circle r={open ? 9 : 12} fill="#62331e" stroke={trim} strokeWidth="2"/>
+        <GlyphShape glyph={glyph} cx={0} cy={0} size={open ? 4.5 : 7} stroke={trim} fill={trim}/>
       </g>}
     </g>
   );
@@ -403,8 +408,8 @@ function ZoneDropletCluster({
             <path
               className={beading && isFull ? 'drop-bead' : undefined}
               d="M0 -9C1 -5 6 -2 6 2A6 6 0 1 1 -6 2C-6 -2 -1 -5 0 -9Z"
-              fill={isFull ? activeFill : isRecoveringSlot ? `${activeFill}66` : 'rgba(17,21,24,0.55)'}
-              stroke={isFull ? activeStroke : isRecoveringSlot ? activeFill : 'rgba(255,255,255,0.16)'}
+              fill={isFull ? (water === WATER.emerald ? "url(#dew)" : activeFill) : isRecoveringSlot ? `${activeFill}66` : 'rgba(17,21,24,0.55)'}
+              stroke={isFull ? activeStroke : isRecoveringSlot ? activeFill : '#6fa5a4'}
               strokeWidth={1.2}
               style={{
                 transition: 'fill 180ms ease, stroke 180ms ease',
@@ -413,7 +418,7 @@ function ZoneDropletCluster({
             />
             {isFull && !beading && (
               <>
-                <path d="M0 -7L4 2L0 7Z" fill={water.deep} opacity=".45"/>
+                <path d="M-4 4Q0 7 4 3Q1 10 -4 4" fill={water.deep} opacity=".45"/>
                 <path d="M-4 2Q-4 0 -2 -2" stroke="#fffbea" strokeWidth="1.7" fill="none" strokeLinecap="round"/>
               </>
             )}
@@ -620,6 +625,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           </linearGradient>
         </defs>
 
+        <Materials />
         <Geology />
         {/* Subtle interior ruin grid */}
         {Array.from({ length: level.height }).map((_, y) =>
@@ -645,8 +651,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                         <path d="M-8 26L1 22V50H-8Z" fill="#be6041"/>
                         <path d={`M-9 26L${i % 2 ? 3 : -3} ${tip}L9 26L0 31Z`} fill="#ff9166"/>
                         <path d={`M-9 26L${i % 2 ? 3 : -3} ${tip}L0 31Z`} fill="#fff1bb"/>
-                        <path d="M-11 41H11V50H-11Z" fill="#332d40" stroke="#ac7261"/>
-                        <circle cy="45" r="2" fill="#e7aa70"/>
+                        <path d="M-9 39L-13 32L-5 37L8 35L12 30L9 43L-9 46Z" fill="#753520" stroke="#52251b"/>
+                        <path d="M-3 32L-5 50L-1 40Z" fill="#f2ad58"/>
                       </g>
                     );
                   })}
@@ -762,17 +768,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               >
                 <title>Dalle fendue : elle tombe dès qu’on la quitte</title>
                 <g transform={`translate(${left} ${top})`}>
-                  <path d="M1 2H55V43L42 55L24 51L9 55L1 40Z" fill="#b48680" stroke="#f2c495" strokeWidth="1.5"/>
-                  <path d="M1 2H55L40 12L16 9Z" fill="#ffdda6"/>
-                  <path d="M1 40L21 29L55 43L42 55L24 51L9 55Z" fill="#7b5466"/>
+                  <Fracture/>
                 </g>
-                <path
-                  d={`M ${left + 9} ${top + 1} L ${left + 21} ${top + 19} L ${left + 15} ${top + 33} L ${left + 27} ${top + CELL - 1} M ${left + 21} ${top + 19} L ${left + 39} ${top + 25} L ${left + CELL - 1} ${top + 17} M ${left + 39} ${top + 25} L ${left + 43} ${top + CELL - 1}`}
-                  fill="none"
-                  stroke="#2A251F"
-                  strokeWidth={2.4}
-                  strokeLinejoin="round"
-                />
               </g>
             </g>
           );
@@ -830,7 +827,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             return (
               <g key={`exit-${x}-${y}`}>
                 <title>Sortie ouverte — amener la lutine ici</title>
-                <Gateway left={left} top={top} exit open />
+                <Gateway season={season} left={left} top={top} exit open />
               </g>
             );
           })
@@ -841,21 +838,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const pts = [root.seedPos, ...root.path].map((p) =>
             toPx(p.x, p.y, level.height)
           );
-          const polyPoints = pts.map((p) => `${p.cx},${p.cy}`).join(' ');
+          // Courber les angles du sillon sans déplacer le centre des cases.
+          const track = pts.reduce((d, p, i) => {
+            if (!i) return `M${p.cx} ${p.cy}`;
+            const prev = pts[i-1];
+            const before = pts[i-2] ?? prev;
+            const next = pts[i+1] ?? p;
+            const x1 = prev.cx + (p.cx - before.cx) / 6;
+            const y1 = prev.cy + (p.cy - before.cy) / 6;
+            const x2 = p.cx - (next.cx - prev.cx) / 6;
+            const y2 = p.cy - (next.cy - prev.cy) / 6;
+            return d + `C${x1} ${y1} ${x2} ${y2} ${p.cx} ${p.cy}`;
+          }, '');
           return (
-            <g key={`track-${root.id}`}>
-              <polyline points={polyPoints} stroke="#25203d" strokeOpacity=".72" fill="none"
-                strokeWidth={5} strokeLinecap="round" strokeDasharray="2 8" pointerEvents="none" />
-              <polyline
-                points={polyPoints}
-                fill="none"
-                stroke="#EDE7DC"
-                strokeOpacity={0.85}
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeDasharray="2 8"
-              />
+            <g key={`track-${root.id}`} pointerEvents="none">
+              <path d={track} stroke="#fff1bc" opacity=".57" fill="none" strokeWidth="6" strokeLinecap="round"/>
+              <path d={track} stroke="#673326" opacity=".73" fill="none" strokeWidth="3.5" strokeLinecap="round"/>
               {root.path.map((p, idx) => {
                 const { cx, cy } = toPx(p.x, p.y, level.height);
                 return (
@@ -881,20 +879,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           if (j <= i) return null;
           const a = toPx(root.seedPos.x, root.seedPos.y, level.height);
           const b = toPx(level.roots[j].seedPos.x, level.roots[j].seedPos.y, level.height);
-          const lit = selectedTargetId === root.id;
+          const lit = selectedTargetId === root.id || selectedTargetId === root.twinId;
           return (
             <g key={`twin-${root.id}`} pointerEvents="none">
               <path
                 d={`M ${a.cx} ${a.cy} Q ${(a.cx + b.cx) / 2} ${(a.cy + b.cy) / 2 + 26} ${b.cx} ${b.cy}`}
                 fill="none"
-                stroke="#FB9FB1"
-                strokeOpacity={lit ? 0.9 : 0.55}
+                stroke="#ffca5a"
+                strokeOpacity={lit ? 1 : .88}
                 strokeWidth={lit ? 2.8 : 2.2}
-                strokeDasharray="1 6"
                 strokeLinecap="round"
               />
               {[a, b].map((p, k) => (
-                <circle key={k} cx={p.cx} cy={p.cy} r={16} fill="none" stroke="#FB9FB1" strokeOpacity={lit ? 0.95 : 0.6} strokeWidth={1.8} />
+                <circle key={k} cx={p.cx} cy={p.cy} r={16} fill="none" stroke="#ffca5a" strokeOpacity={lit ? 0.95 : 0.6} strokeWidth={1.8} />
               ))}
             </g>
           );
@@ -914,18 +911,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               className={reachable ? 'cursor-pointer' : undefined}
             >
               <title>Bouche de conduit : commande la graine à l’autre bout</title>
-              <path
-                d={`M ${a.cx} ${a.cy} L ${a.cx} ${b.cy} L ${b.cx} ${b.cy}`}
-                fill="none"
-                stroke="#A5B4FC"
-                strokeOpacity={lit ? 0.85 : 0.34}
-                strokeWidth={lit ? 4 : 3}
-                strokeLinejoin="round"
-                pointerEvents="none"
-              />
-              <path transform={`translate(${a.cx} ${a.cy})`} d="M0 -16Q19 -9 14 5L0 16L-14 5Q-19 -9 0 -16Z" fill="#31335a" stroke={lit ? '#FDE68A' : '#A5B4FC'} strokeWidth={lit ? 2.4 : 1.8} />
-              <path d={`M ${a.cx - 6} ${a.cy - 3} Q ${a.cx - 3} ${a.cy - 7} ${a.cx} ${a.cy - 3} T ${a.cx + 6} ${a.cy - 3} M ${a.cx - 6} ${a.cy + 4} Q ${a.cx - 3} ${a.cy} ${a.cx} ${a.cy + 4} T ${a.cx + 6} ${a.cy + 4}`} fill="none" stroke="#C7D2FE" strokeWidth={1.8} strokeLinecap="round" />
-              <circle cx={b.cx} cy={b.cy} r={16} fill="none" stroke="#A5B4FC" strokeOpacity={0.7} strokeWidth={1.8} strokeDasharray="4 3" pointerEvents="none" />
+              <path d={`M${a.cx} ${a.cy}C${a.cx} ${b.cy} ${b.cx} ${a.cy} ${b.cx} ${b.cy}`}
+                stroke="#6d331e" fill="none" pointerEvents="none" strokeWidth="6"/>
+              <path d={`M${a.cx} ${a.cy}C${a.cx} ${b.cy} ${b.cx} ${a.cy} ${b.cx} ${b.cy}`}
+                stroke={lit ? '#fff6b5' : '#ec954e'} fill="none" pointerEvents="none" strokeWidth="3"/>
+              <g transform={`translate(${a.cx} ${a.cy}) scale(${b.cx >= a.cx ? 1 : -1} 1)`}>
+                <path d="M-6 -16Q2 -5 14 -5V5Q2 5 -6 16Z" fill="url(#brass)" stroke="#773e23"/>
+                <ellipse cx="-6" rx="9" ry="16" fill="#542816" stroke={lit ? '#fff6b5' : '#ffb959'} strokeWidth="3"/>
+                <path d="M-8 -12Q-17 0 -7 12Q-12 0 -8 -12" fill="#d98135"/>
+              </g>
             </g>
           );
         })}
@@ -995,12 +989,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 <title>{inspectText}</title>
                 {/* Support fixé au rocher le plus proche, derrière le bouton. */}
                 <g transform={`rotate(${mount.angle})`}>
-                  <path d={`M-5 0V${mount.length}H5V0`} fill="#544154" stroke="#282437" strokeWidth="2"/>
+                  <path d={`M-5 0V${mount.length}H5V0`} fill="#73472b" stroke="#282437" strokeWidth="2"/>
                   <path d={`M0 0V${mount.length}`} stroke={ink} strokeWidth="2" opacity={active ? 1 : .55}/>
-                  <path transform={`translate(0 ${mount.length})`} d="M-14 3L-10 -5H10L14 3Z" fill="#504051" stroke={ink} strokeWidth="1.6"/>
+                  <path transform={`translate(0 ${mount.length})`} d="M-14 3L-10 -5H10L14 3Z" fill="url(#brass)" stroke={ink} strokeWidth="1.6"/>
                 </g>
-                <circle r="18" fill="#242338" stroke={isHovered ? '#fff' : ink} strokeWidth="2"/>
-                <circle r="14" cy={active ? 0 : -3} fill={active ? ink : latch ? '#905536' : '#186465'} stroke={ink} strokeWidth="1.6"/>
+                <circle r="18" fill="url(#brass)" stroke={isHovered ? '#fff' : ink} strokeWidth="2"/>
+                <circle r="14" cy={active ? 0 : -3} fill={active ? ink : latch ? '#6f371d' : '#185051'} stroke={ink} strokeWidth="1.6"/>
                 <GlyphShape glyph={plate.glyph} cx={0} cy={active ? 0 : -3} size={8}
                   stroke={active ? '#242338' : '#fffadd'} fill={latch ? (active ? '#242338' : ink) : 'none'}/>
                 <path d="M-6 13H6" stroke={active ? '#fff' : '#141828'} strokeWidth="3" strokeLinecap="round"/>
@@ -1019,13 +1013,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 {isHovered && (
                   <rect x={left + 2} y={top + 2} width={CELL - 4} height={CELL - 4} rx={8} fill="none" stroke="#FCA5A5" strokeWidth={1.6} strokeOpacity={0.85} />
                 )}
-                <path transform={`translate(${left} ${top})`} d="M5 56L11 50H45L51 56Z" fill="#422c49"/>
+                <path transform={`translate(${left} ${top})`} d="M2 56Q5 44 28 44T54 56Z" fill="#613520"/>
                 <g style={{ transform: `translate(${left}px, ${padTop}px)`, transition: 'transform 120ms ease' }}>
-                  <path d="M3 4L10 0H46L53 4L44 8H12Z" fill={active ? '#ff917d' : '#aa5565'} stroke="#ffe2b9" strokeWidth="1.5"/>
-                  <path d="M17 1L28 6L39 1" fill="#ffe2b9"/>
+                  <path d="M3 9Q6 -6 28 -6T53 9Z" fill="url(#brass)" stroke="#69321c" strokeWidth="2"/>
+                  <GlyphShape glyph={plate.glyph} cx={28} cy={2} size={5} stroke={active ? '#fff7bf' : '#592917'} fill={active ? '#fff49c' : '#673418'}/>
                 </g>
-                <path transform={`translate(${cx} ${top+20})`} d="M0 -13L14 0L0 13L-14 0Z" fill="#452a48" stroke={active ? '#ffe9be' : '#ffac99'} strokeWidth="1.6"/>
-                <GlyphShape glyph={plate.glyph} cx={cx} cy={top + 20} size={5.6} stroke={active ? '#fff7bf' : '#ffccbc'} fill={active ? 'rgba(254,202,202,0.34)' : 'none'} />
               </g>
             );
           }
@@ -1079,11 +1071,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                       />
                     );
                   })}
-                <path transform={`translate(${cx} ${cy})`}
-                  d="M0 -26Q7 -18 18 -18Q19 -5 24 0Q19 6 18 18Q7 18 0 26Q-8 18 -18 18Q-18 6 -24 0Q-18 -5 -18 -18Q-7 -18 0 -26Z"
-                  fill={active ? '#6d4a50' : '#233948'} stroke={strokeCol} strokeWidth={active ? 2 : 1.5}/>
+                <circle cx={cx} cy={cy} r="19" fill={active ? '#915325' : '#273937'} stroke={strokeCol} strokeWidth="3"/>
+                <circle cx={cx} cy={cy} r="16.5" fill="none" stroke="url(#brass)" strokeWidth="2"/>
                 {/* Top Droplet Gauge: filled in zone color while basin > 0; hollow & crossed when 0 */}
-                <g transform={`translate(${cx}, ${top + 17})`}>
+                <g transform={`translate(${cx}, ${top + 19}) scale(1.15)`}>
                   <path
                     d="M 0 -5.5 C 2.6 -2, 3.9 0.5, 3.9 2.4 A 3.9 3.9 0 1 1 -3.9 2.4 C -3.9 0.5, -2.6 -2, 0 -5.5 Z"
                     fill={active !== isFull ? 'rgba(17,21,24,0.65)' : zoneFill}
@@ -1169,7 +1160,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           return (
             <g key={door.id} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
               <title>{doorTitle}</title>
-              <Gateway left={left} top={top} exit={isFinalExit} open={open} glyph={door.glyph}
+              <Gateway season={season} left={left} top={top} exit={isFinalExit} open={open} glyph={door.glyph}
                 hovered={isHovered} warning={blinkingClose} />
             </g>
           );
@@ -1220,62 +1211,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   ? 'Petite pousse après rétraction complète · Décor sans effet sur le jeu'
                   : root.twinId ? 'Graines jumelles · Elles poussent et se rétractent ensemble'
                   : 'Graine · Une goutte par case de pousse'}</title>
-                {root.isGraft ? (
-                  <>
-                    {/* Graft socket ring (dashed when dormant, living glow when fed) */}
-                    <circle
-                      cx={seedPx.cx}
-                      cy={seedPx.cy}
-                      r={13}
-                      fill={
-                        graftFed
-                          ? seedWater.halo
-                          : 'rgba(17, 21, 24, 0.45)'
-                      }
-                      stroke={
-                        isSelected && len === 0
-                          ? '#FDE68A'
-                          : graftFed
-                          ? seedWater.bright
-                          : '#85968E'
-                      }
-                      strokeWidth={isSelected && len === 0 ? 2.2 : graftFed ? 1.8 : 1.3}
-                      strokeDasharray={graftFed ? undefined : '3 3'}
-                    />
-                    <circle
-                      cx={seedPx.cx}
-                      cy={seedPx.cy}
-                      r={8.5}
-                      fill={graftFed ? '#1C2624' : '#181D1F'}
-                      stroke={graftFed ? seedWater.mid : '#5E6B66'}
-                      strokeWidth={1.1}
-                    />
-                    <path
-                      d={`M ${seedPx.cx} ${seedPx.cy - 5.5} C ${seedPx.cx + 4.5} ${seedPx.cy - 1}, ${seedPx.cx + 3.5} ${seedPx.cy + 4.5}, ${seedPx.cx} ${seedPx.cy + 5.5} C ${seedPx.cx - 3.5} ${seedPx.cy + 4.5}, ${seedPx.cx - 4.5} ${seedPx.cy - 1}, ${seedPx.cx} ${seedPx.cy - 5.5} Z`}
-                      fill={
-                        graftFed
-                          ? seedWater.bright
-                          : '#74857E'
-                      }
-                      opacity={graftFed ? 1 : 0.65}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <circle
-                      cx={seedPx.cx}
-                      cy={seedPx.cy}
-                      r={12}
-                      fill="#192c40"
-                      stroke={isSelected && len === 0 ? '#FDE68A' : '#85968E'}
-                      strokeWidth={isSelected && len === 0 ? 2.2 : 1.4}
-                    />
-                    <g transform={`translate(${seedPx.cx} ${seedPx.cy})`}>
-                      <path d="M0 6Q-1 -5 -8 -5Q-8 3 0 6Q0 -6 8 -7Q9 2 0 6Z" fill={seedWater.bright}/>
-                      <path d="M0 8V3L5 -3" fill="none" stroke="#fff5c9" strokeWidth="1.4"/>
-                    </g>
-                  </>
-                )}
+                <g transform={`translate(${seedPx.cx} ${seedPx.cy})`}>
+                  <Kernel graft={root.isGraft} fed={graftFed} twin={Boolean(root.twinId)}
+                    selected={isSelected && len === 0} accent={seedWater.bright}/>
+                </g>
                 {showSeedLabels && (
                   <g pointerEvents="none">
                     <rect
@@ -1420,25 +1359,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 transition: 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
               }}
             >
-              <path d="M12 3H44L53 13V42L43 53H13L3 43V15Z"
-                fill={isWater ? '#24717b' : '#ad735a'}
-                stroke={willFall ? '#ff766a' : isWater ? '#a6ffef' : '#ffe0ad'} strokeWidth={willFall ? 3 : 1.8} />
-              <path d="M4 15L12 4H44L52 13L28 21Z" fill={isWater ? '#84d7cd' : '#edbd83'} />
-              <path d="M28 21L52 13V42L43 52H13L28 37Z" fill="#251d3a" opacity=".38" />
-              <path d="M5 41L28 21L14 51Z" fill="#ffeabb" opacity=".25"/>
-              {isWater ? (
-                <g transform={`translate(${CELL / 2}, ${CELL / 2})`}>
-                  <path
-                    d="M 0 -8.5 C 4 -3.2, 6.2 0.8, 6.2 3.8 A 6.2 6.2 0 1 1 -6.2 3.8 C -6.2 0.8, -4 -3.2, 0 -8.5 Z"
-                    fill="#5EEAD4"
-                    stroke="#0F766E"
-                    strokeWidth={1.2}
-                  />
-                  <circle cx={-1.8} cy={2.6} r={1.4} fill="#FFFFFF" opacity={0.7} />
-                </g>
-              ) : (
-                <path d="M18 24L12 30L18 36M38 24L44 30L38 36" fill="none" stroke="#ffe9bf" strokeWidth="2"/>
-              )}
+              <MovableStone water={isWater} warning={Boolean(willFall)}/>
               {willFall && (
                 <path
                   d={`M ${CELL / 2} ${CELL - 15} L ${CELL / 2} ${CELL - 5} M ${CELL / 2 - 4} ${CELL - 9} L ${CELL / 2} ${CELL - 5} L ${CELL / 2 + 4} ${CELL - 9}`}

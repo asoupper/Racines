@@ -17,10 +17,10 @@ function mix(a: string, b: string, ratio: number) {
 export const Landscape = React.memo(function Landscape({width, height, progress, room}: SceneProps) {
   const p = Math.min(1, Math.max(0, progress));
   const id = React.useId().replace(/[^a-z0-9]/gi,'');
-  const sky = mix('879da5','387d88',p);
-  const horizon = mix('ffe3ae','e3f3bc',p);
-  const far = mix('d99766','78ad84',p);
-  const near = mix('ab583b','32776a',p);
+  const sky = mix('ffac81','286866',p);
+  const horizon = mix('ffdfac','e3f3bc',p);
+  const far = mix('ec9968','78ae87',p);
+  const near = mix('ce6c47','32776a',p);
   const shade = mix('58303a','103943',p);
   const rand = (i:number) => (1 + Math.sin(i * 145.73 + room * 37.41)) / 2;
   const light = 120 + rand(9)*560;
