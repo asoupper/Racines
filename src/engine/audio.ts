@@ -95,24 +95,26 @@ class SoundEngine {
     dropOsc.stop(now + 0.13);
   }
 
-  /** Salle 1 : trois gouttes perlent dans la pierre, au rythme de la jauge. */
-  public playAwakening(): void {
+  /** À l'entrée d'une salle, une note par goutte révélée, au rythme de la jauge. */
+  public playAwakening(drops: number, delayMs: number, gapMs: number): void {
+    // Avant le premier geste, le navigateur retient le son et le jouerait en retard.
+    if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive === false) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
-    [523.25, 659.25, 783.99].forEach((freq, i) => {
-      const at = ctx.currentTime + 0.65 + i * 0.26;
+    this.scale.slice(3, 3 + drops).forEach((freq, i) => {
+      const at = ctx.currentTime + (delayMs + i * gapMs) / 1000;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq * 0.8, at);
-      osc.frequency.exponentialRampToValueAtTime(freq, at + 0.06);
+      osc.frequency.exponentialRampToValueAtTime(freq, at + 0.05);
       gain.gain.setValueAtTime(0.001, at);
-      gain.gain.linearRampToValueAtTime(0.1, at + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, at + 0.5);
+      gain.gain.linearRampToValueAtTime(0.06, at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + 0.35);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(at);
-      osc.stop(at + 0.52);
+      osc.stop(at + 0.37);
     });
   }
 

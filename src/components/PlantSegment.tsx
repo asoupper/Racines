@@ -26,6 +26,7 @@ interface PlantSegmentProps {
 
 const COLORS: Record<ZonePalette, { stem: string; core: string; bark: string; leaf: string; leafDark: string }> = {
   emerald: { stem: '#2DD4BF', core: '#CCFBF1', bark: '#134E4A', leaf: '#23A896', leafDark: '#187567' },
+  azure: { stem: '#60A5FA', core: '#DBEAFE', bark: '#1E3A6E', leaf: '#4B86DB', leafDark: '#315FA8' },
   amber: { stem: '#F59E0B', core: '#FEF3C7', bark: '#78350F', leaf: '#DB8F1C', leafDark: '#A3620F' },
 };
 

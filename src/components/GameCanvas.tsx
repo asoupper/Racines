@@ -8,16 +8,20 @@ import {
   getZoneAt,
   isDoorOpen,
   isGraftFed,
+  isIntactSlab,
   isPlateActive,
 } from '../engine/rules';
 import {
   ControlMode,
   GameState,
   LevelDef,
+  PlateDef,
   Point,
   RetractionPreview,
   ZoneDef,
+  ZonePalette,
 } from '../engine/types';
+import { getChapterForLevel } from '../engine/levels';
 import { Bruine, BruinePose, BruineRegret } from './Bruine';
 import { PlantSegment, PlantSpecies } from './PlantSegment';
 import { soundEngine } from '../engine/audio';
@@ -36,15 +40,22 @@ interface GameCanvasProps {
   onInspectMechanism?: (label: string | null) => void;
 }
 
+/** Le chapitre des plantes déjà debout, où rien de nouveau ne pousse. */
+const STANDING_CHAPTER_ID = 'chapitre-15';
+
 const CELL = 56;
 const PAD_X = 28;
 const PAD_Y = 28;
 
 const SPECIES: PlantSpecies[] = ['ronde', 'lance', 'fougere'];
 
-/** Seule salle qui s'affiche endormie : la veine s'allume au premier geste. */
-const AWAKENING_LEVEL_ID = 'salle-1';
-const AWAKENING_MS_PER_CELL = 90;
+/** À l'entrée d'une salle, Bruine touche la pierre et l'eau se révèle. Plus lent la première fois. */
+const FIRST_LEVEL_ID = 'salle-1';
+const AWAKENING_SLOW = { pauseMs: 1100, msPerCell: 95, dropDelayMs: 650, dropGapMs: 260 };
+const AWAKENING_QUICK = { pauseMs: 420, msPerCell: 45, dropDelayMs: 260, dropGapMs: 90 };
+/** Une attitude dure assez pour être vue ; tout nouveau geste l'interrompt. */
+const REGRET_MS = 2200;
+const JOY_MS = 1000;
 
 interface ClosingSegment {
   key: string;
@@ -53,9 +64,12 @@ interface ClosingSegment {
 }
 
 /** Déduit l'attitude de Bruine et les segments en train de se refermer de deux états successifs. */
-function useSceneMotion(level: LevelDef, state: GameState) {
+function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret) {
   const [pose, setPose] = React.useState<BruinePose>('repos');
   const [fallCells, setFallCells] = React.useState(0);
+  /** Côté vers lequel elle se tourne pendant une attitude ; `null` : sa direction de marche. */
+  const [look, setLook] = React.useState<-1 | 1 | null>(null);
+  const [beneath, setBeneath] = React.useState(false);
   const [closing, setClosing] = React.useState<ClosingSegment[]>([]);
   const prevRef = React.useRef({ levelId: level.id, state });
   const seqRef = React.useRef(0);
@@ -68,6 +82,7 @@ function useSceneMotion(level: LevelDef, state: GameState) {
     if (prev.levelId !== level.id) {
       window.clearTimeout(poseTimer.current);
       setPose('repos');
+      setLook(null);
       setClosing([]);
       return;
     }
@@ -108,7 +123,7 @@ function useSceneMotion(level: LevelDef, state: GameState) {
       duration = 420;
     } else if (closed.length > 0) {
       next = 'referme';
-      duration = 480;
+      duration = REGRET_MS;
     } else if (walked) {
       next = 'marche';
       duration = 210;
@@ -116,9 +131,31 @@ function useSceneMotion(level: LevelDef, state: GameState) {
     if (next) {
       window.clearTimeout(poseTimer.current);
       setPose(next);
-      poseTimer.current = window.setTimeout(() => setPose('repos'), duration);
+      let nextLook: -1 | 1 | null = null;
+      if (next === 'referme') {
+        const last = closed[closed.length - 1];
+        const seg = level.roots.find((root) => root.id === last.rootId)!.path[last.idx];
+        const toPlant = Math.sign(seg.x - state.creaturePos.x) as -1 | 0 | 1;
+        setBeneath(toPlant === 0);
+        if (regret === 'retient') nextLook = toPlant || null;
+        else if (regret === 'detourne') nextLook = toPlant ? (-toPlant as -1 | 1) : null;
+        else nextLook = exitSide(level, state);
+      }
+      setLook(nextLook);
+      const rest = () => {
+        setPose('repos');
+        setLook(null);
+      };
+      poseTimer.current = window.setTimeout(() => {
+        if (next === 'reveil' && regret === 'retient') {
+          setPose('joie');
+          poseTimer.current = window.setTimeout(rest, JOY_MS);
+        } else {
+          rest();
+        }
+      }, duration);
     }
-  }, [level, state]);
+  }, [level, state, regret]);
 
   React.useEffect(
     () => () => {
@@ -128,39 +165,92 @@ function useSceneMotion(level: LevelDef, state: GameState) {
     []
   );
 
-  return { pose, fallCells, closing };
+  return { pose, look, beneath, fallCells, closing };
 }
 
-/** Vrai tant que la salle 1 n'a pas encore été touchée ; `waking` pendant que l'onde se propage. */
+/** Direction de la sortie, vue de Bruine. */
+function exitSide(level: LevelDef, state: GameState): -1 | 1 {
+  const door = level.doors.find((d) => d.isExit);
+  let exitX = door?.pos.x ?? level.width - 1;
+  level.cells.forEach((row) => {
+    const x = row.indexOf('exit');
+    if (x !== -1) exitX = x;
+  });
+  return exitX >= state.creaturePos.x ? 1 : -1;
+}
+
+type AwakeningPhase = 'endormie' | 'onde' | 'eveillee';
+
+/**
+ * La salle s'affiche sèche ; Bruine pose les mains, une onde part d'elle et révèle l'eau.
+ * Purement visuel : jouer tout de suite déclenche l'onde sans attendre.
+ */
 function useAwakening(level: LevelDef, state: GameState) {
-  const untouched =
-    level.id === AWAKENING_LEVEL_ID &&
-    state.creaturePos.x === level.startPos.x &&
-    state.creaturePos.y === level.startPos.y &&
-    Object.values(state.rootLengths).every((len) => len === 0);
-  const [awakeLevelId, setAwakeLevelId] = React.useState<string | null>(null);
-  const [waking, setWaking] = React.useState(false);
-  const asleep = untouched && awakeLevelId !== level.id;
+  const [phase, setPhase] = React.useState<AwakeningPhase>('endormie');
+  const levelIdRef = React.useRef<string | null>(null);
+  const firstStateRef = React.useRef(state);
+  const timing = level.id === FIRST_LEVEL_ID ? AWAKENING_SLOW : AWAKENING_QUICK;
 
   React.useLayoutEffect(() => {
-    if (level.id !== AWAKENING_LEVEL_ID) {
-      setAwakeLevelId(null);
-      setWaking(false);
-      return;
+    if (levelIdRef.current !== level.id) {
+      levelIdRef.current = level.id;
+      firstStateRef.current = state;
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setPhase(still ? 'eveillee' : 'endormie');
+    } else if (state !== firstStateRef.current) {
+      setPhase((p) => (p === 'endormie' ? 'onde' : p));
     }
-    if (untouched || awakeLevelId === level.id) return;
-    setAwakeLevelId(level.id);
-    setWaking(true);
-    soundEngine.playAwakening();
-  }, [level.id, untouched, awakeLevelId]);
+  }, [level.id, state]);
 
   React.useEffect(() => {
-    if (!waking) return;
-    const timer = window.setTimeout(() => setWaking(false), 1900);
-    return () => window.clearTimeout(timer);
-  }, [waking]);
+    if (phase === 'endormie') {
+      const timer = window.setTimeout(() => setPhase('onde'), timing.pauseMs);
+      return () => window.clearTimeout(timer);
+    }
+    if (phase === 'onde') {
+      const drops = Math.max(...level.zones.map((z) => z.maxDrops));
+      soundEngine.playAwakening(drops, timing.dropDelayMs, timing.dropGapMs);
+      const waveMs = Math.hypot(level.width, level.height) * timing.msPerCell + 450;
+      const dropsMs = timing.dropDelayMs + drops * timing.dropGapMs + 350;
+      const timer = window.setTimeout(() => setPhase('eveillee'), Math.max(waveMs, dropsMs));
+      return () => window.clearTimeout(timer);
+    }
+  }, [phase, level, timing]);
 
-  return { asleep, waking };
+  return { phase, timing };
+}
+
+/** Teintes de chaque eau : pierre mouillée, gouttes, reflets. */
+const WATER: Record<
+  ZonePalette,
+  { stone: string; stoneEdge: string; bevel: string; bright: string; mid: string; deep: string; moss: string; mossDry: string; air: string; halo: string }
+> = {
+  emerald: { stone: '#264645', stoneEdge: '#35605E', bevel: '#3B746E', bright: '#5EEAD4', mid: '#2DD4BF', deep: '#0F766E', moss: '#2D6A5E', mossDry: '#4E4B42', air: 'rgba(45, 94, 94, 0.06)', halo: 'rgba(45, 212, 191, 0.14)' },
+  amber: { stone: '#6C4725', stoneEdge: '#8A5B30', bevel: '#A9733C', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', moss: '#7D5C2B', mossDry: '#564E43', air: 'rgba(142, 91, 43, 0.06)', halo: 'rgba(245, 158, 11, 0.14)' },
+  azure: { stone: '#2B3F6B', stoneEdge: '#3D5690', bevel: '#5273BD', bright: '#93C5FD', mid: '#60A5FA', deep: '#1D4ED8', moss: '#334E85', mossDry: '#4A4C52', air: 'rgba(59, 91, 160, 0.08)', halo: 'rgba(96, 165, 250, 0.16)' },
+};
+
+/**
+ * Pousses nouvelles : là où une plante s'est entièrement refermée, quelque chose que
+ * personne n'a appelé sort de la pierre. Indice de l'histoire, sans effet sur le jeu.
+ */
+function useSprouts(level: LevelDef, state: GameState): Set<string> {
+  const levelIdRef = React.useRef(level.id);
+  const grownRef = React.useRef(new Set<string>());
+  if (levelIdRef.current !== level.id) {
+    levelIdRef.current = level.id;
+    grownRef.current = new Set();
+  }
+  const sprouts = new Set<string>();
+  // Aucune dans le premier chapitre ; aucune non plus chez les plantes jamais refermées
+  const chapter = getChapterForLevel(level.id);
+  const barren = chapter.index < 2 || chapter.id === STANDING_CHAPTER_ID;
+  for (const root of level.roots) {
+    const len = state.rootLengths[root.id] ?? 0;
+    if (len > 0) grownRef.current.add(root.id);
+    else if (!barren && !root.isGraft && grownRef.current.has(root.id)) sprouts.add(root.id);
+  }
+  return sprouts;
 }
 
 function toPx(x: number, y: number, height: number): { cx: number; cy: number; left: number; top: number } {
@@ -183,7 +273,7 @@ function GlyphShape({
   stroke = 'currentColor',
   fill = 'none',
 }: {
-  glyph: 'diamond' | 'crescent' | 'triangle';
+  glyph: PlateDef['glyph'];
   cx: number;
   cy: number;
   size?: number;
@@ -200,6 +290,10 @@ function GlyphShape({
     const d = `M ${cx} ${cy - h} L ${cx + size} ${cy + h * 0.8} L ${cx - size} ${cy + h * 0.8} Z`;
     return <path d={d} stroke={stroke} fill={fill} strokeWidth={1.75} strokeLinejoin="round" className={className} />;
   }
+  if (glyph === 'square') {
+    const h = size * 0.78;
+    return <rect x={cx - h} y={cy - h} width={h * 2} height={h * 2} rx={1} stroke={stroke} fill={fill} strokeWidth={1.75} className={className} />;
+  }
   // crescent (visually centered inside circular medallions)
   const r = size * 0.92;
   const xTip = cx + r * 0.42;
@@ -207,10 +301,11 @@ function GlyphShape({
   return <path d={d} stroke={stroke} fill={fill} strokeWidth={1.55} strokeLinejoin="round" className={className} />;
 }
 
-const GLYPH_NAMES: Record<'diamond' | 'crescent' | 'triangle', string> = {
+const GLYPH_NAMES: Record<PlateDef['glyph'], string> = {
   diamond: 'Losange',
   crescent: 'Croissant',
   triangle: 'Triangle',
+  square: 'Carré',
 };
 
 function ZoneDropletCluster({
@@ -228,15 +323,13 @@ function ZoneDropletCluster({
   anchorX: number;
   anchorY: number;
   illuminated: boolean;
-  /** Les gouttes perlent une à une (éveil de la salle 1). */
-  beading: boolean;
+  /** Les gouttes perlent une à une pendant l'éveil de la salle. */
+  beading: { dropDelayMs: number; dropGapMs: number } | null;
 }) {
-  const isEmerald = zone.palette === 'emerald';
-  const activeFill = isEmerald ? '#5EEAD4' : '#FCD34D';
-  const activeStroke = isEmerald ? '#0F766E' : '#B45309';
-  const mossFill = isEmerald
-    ? remaining > 0 ? '#2D6A5E' : '#4E4B42'
-    : remaining > 0 ? '#7D5C2B' : '#564E43';
+  const water = WATER[zone.palette];
+  const activeFill = water.bright;
+  const activeStroke = water.deep;
+  const mossFill = remaining > 0 ? water.moss : water.mossDry;
   const totalWidth = Math.max(1, maxDrops) * 16 + 14;
 
   return (
@@ -275,7 +368,7 @@ function ZoneDropletCluster({
               strokeWidth={1.2}
               style={{
                 transition: 'fill 180ms ease, stroke 180ms ease',
-                animationDelay: beading ? `${650 + idx * 260}ms` : undefined,
+                animationDelay: beading ? `${beading.dropDelayMs + idx * beading.dropGapMs}ms` : undefined,
               }}
             />
             {isFull && !beading && (
@@ -311,8 +404,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const svgWidth = level.width * CELL + PAD_X * 2;
   const svgHeight = level.height * CELL + PAD_Y * 2;
 
-  const { pose, fallCells, closing } = useSceneMotion(level, state);
-  const { asleep, waking } = useAwakening(level, state);
+  // Chapitres I-II, III-V, puis VI et suivants
+  const chapter = getChapterForLevel(level.id).index;
+  const regret: BruineRegret =
+    chapter <= 2 ? 'retient' : chapter <= 5 ? 'detourne' : 'presse';
+  const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret);
+  const { phase, timing } = useAwakening(level, state);
+  const sprouts = useSprouts(level, state);
+  const asleep = phase === 'endormie';
+  const waking = phase === 'onde';
 
   const waterStatus = getWaterStatus(level, state);
   const targetableIds = getTargetableRootIds(level, state, mode);
@@ -320,7 +420,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   // Identify boundary y-level or x-level between 2 zones if applicable
   const zoneDividerY = React.useMemo(() => {
-    if (level.zones.length < 2) return null;
+    if (level.zones.length !== 2) return null;
     for (let y = 1; y < level.height; y++) {
       const prevZ = getZoneAt(level, 0, y - 1);
       const currZ = getZoneAt(level, 0, y);
@@ -332,7 +432,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   }, [level]);
 
   const zoneDividerX = React.useMemo(() => {
-    if (level.zones.length < 2 || zoneDividerY !== null) return null;
+    if (level.zones.length !== 2 || zoneDividerY !== null) return null;
     for (let x = 1; x < level.width; x++) {
       const prevZ = getZoneAt(level, x - 1, 0);
       const currZ = getZoneAt(level, x, 0);
@@ -402,18 +502,57 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             : PAD_Y + (level.height - 1) * CELL + CELL - 16;
         }
       }
+      // Une graine, une bouche ou une autre veine sous la jauge ? On la décale vers la pierre libre la plus proche
+      const shelf = (waterStatus[z.id]?.maxDrops ?? z.maxDrops) * 16 + 14;
+      const span = Math.ceil((shelf + 12) / CELL);
+      const isFree = (x: number, y: number) => {
+        for (let i = 0; i < span; i++) {
+          const cx = x + i;
+          if (cx >= level.width || level.cells[y][cx] !== 'stone') return false;
+          if (level.zones.length > 1 && getZoneAt(level, cx, y) !== z.id) return false;
+          const taken = (p?: { x: number; y: number }) => p !== undefined && p.x === cx && p.y === y;
+          if (level.roots.some((r) => taken(r.seedPos) || taken(r.conduitPos))) return false;
+        }
+        return true;
+      };
+      const homeX = Math.floor((bestX - PAD_X) / CELL);
+      const homeY = level.height - 1 - Math.floor((bestY - PAD_Y) / CELL);
+      const lastX = Math.floor((bestX + shelf - PAD_X) / CELL);
+      const spills = level.zones.length > 1 && getZoneAt(level, lastX, homeY) !== z.id;
+      const onStone = Array.from({ length: lastX - homeX + 1 }).every(
+        (_, i) => level.cells[homeY]?.[homeX + i] === 'stone'
+      );
+      const covered =
+        spills ||
+        !onStone ||
+        level.roots.some((r) =>
+          [r.seedPos, r.conduitPos].some(
+            (p) => p && p.y === homeY && p.x >= homeX && p.x <= lastX
+          )
+        );
+      if (covered) {
+        let nearest = Infinity;
+        for (let y = 0; y < level.height; y++) {
+          for (let x = 0; x < level.width; x++) {
+            const distance = Math.abs(x - homeX) + 2 * Math.abs(y - homeY);
+            if (distance < nearest && isFree(x, y)) {
+              nearest = distance;
+              bestX = PAD_X + x * CELL + 12;
+              bestY = PAD_Y + (level.height - 1 - y) * CELL + 14;
+            }
+          }
+        }
+      }
       anchors[z.id] = { x: bestX, y: bestY };
     }
     return anchors;
   }, [level, zoneDividerX, zoneDividerY, svgWidth, waterStatus]);
 
   const creaturePx = toPx(state.creaturePos.x, state.creaturePos.y, level.height);
+  const startPx = toPx(level.startPos.x, level.startPos.y, level.height);
   const creatureZone = level.zones.find(
     (z) => z.id === getZoneAt(level, state.creaturePos.x, state.creaturePos.y)
   );
-  // Chapitres I-II, III-V, puis VI-VII
-  const regret: BruineRegret =
-    level.index <= 8 ? 'retient' : level.index <= 21 ? 'detourne' : 'presse';
 
   return (
     <div className="relative w-full flex items-center justify-center select-none">
@@ -470,10 +609,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             if (cell !== 'stone') {
               const zoneId = getZoneAt(level, x, y);
               const z = level.zones.find((zn) => zn.id === zoneId)!;
-              const tint =
-                z.palette === 'emerald'
-                  ? 'rgba(45, 94, 94, 0.06)'
-                  : 'rgba(142, 91, 43, 0.06)';
+              const tint = WATER[z.palette].air;
               return (
                 <g key={`bg-${x}-${y}`}>
                   <rect
@@ -548,20 +684,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const status = waterStatus[zoneId];
             const isDry = asleep || status.remainingDrops === 0;
             const wakeDelay = waking
-              ? Math.hypot(x - level.startPos.x, y - level.startPos.y + 1) * AWAKENING_MS_PER_CELL
+              ? Math.hypot(x - level.startPos.x, y - level.startPos.y + 1) * timing.msPerCell
               : 0;
             const isIlluminated =
               showRetractPreview && retractionPreview?.zoneId === zoneId;
 
-            let fill = '#4A433B';
-            let edge = '#61574C';
-            if (zone.palette === 'emerald') {
-              fill = isDry ? '#4A443D' : '#264645';
-              edge = isDry ? '#5E564D' : '#35605E';
-            } else {
-              fill = isDry ? '#4E463D' : '#6C4725';
-              edge = isDry ? '#62594E' : '#8A5B30';
-            }
+            const water = WATER[zone.palette];
+            const fill = isDry ? '#4A443D' : water.stone;
+            const edge = isDry ? '#5E564D' : water.stoneEdge;
 
             return (
               <g key={`stone-${x}-${y}`}>
@@ -572,7 +702,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   height={CELL - 1}
                   rx={3}
                   fill={fill}
-                  stroke={isIlluminated ? (zone.palette === 'emerald' ? '#5EEAD4' : '#FCD34D') : edge}
+                  stroke={isIlluminated ? water.bright : edge}
                   strokeWidth={isIlluminated ? 1.4 : 1}
                   style={{ transition: `fill ${waking ? 420 : 240}ms ease ${wakeDelay}ms, stroke 180ms ease ${wakeDelay}ms` }}
                 />
@@ -584,13 +714,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     width={CELL - 4}
                     height={3.5}
                     rx={1.5}
-                    fill={isDry ? '#786F63' : zone.palette === 'emerald' ? '#3B746E' : '#A9733C'}
+                    fill={isDry ? '#786F63' : water.bevel}
                     opacity={0.75}
                     style={{ transition: `fill 240ms ease ${wakeDelay}ms` }}
                   />
                 )}
                 {/* Dry stone crack pattern */}
-                {(isDry || level.id === AWAKENING_LEVEL_ID) && (
+                {(isDry || phase !== 'eveillee') && (
                   <rect
                     x={left + 1}
                     y={top + 1}
@@ -606,6 +736,34 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             );
           })
         )}
+
+        {/* Dalles fendues : elles tombent quand Bruine les quitte */}
+        {(level.slabs ?? []).map((p) => {
+          const { left, top } = toPx(p.x, p.y, level.height);
+          const intact = isIntactSlab(level, state, p.x, p.y);
+          return (
+            <g key={`slab-${p.x}-${p.y}`} pointerEvents="none">
+              <rect x={left + 2} y={top + 2} width={CELL - 4} height={CELL - 4} rx={3} fill="none" stroke="#B9A58A" strokeOpacity={intact ? 0 : 0.22} strokeWidth={1} strokeDasharray="3 6" />
+              <g
+                style={{
+                  opacity: intact ? 1 : 0,
+                  transform: intact ? 'none' : 'translateY(26px)',
+                  transition: 'opacity 260ms ease-in, transform 260ms ease-in',
+                }}
+              >
+                <title>Dalle fendue : elle tombe dès qu’on la quitte</title>
+                <rect x={left + 1} y={top + 1} width={CELL - 2} height={CELL - 2} rx={3} fill="#8B7F70" stroke="#C9B99F" strokeWidth={1.4} />
+                <path
+                  d={`M ${left + 9} ${top + 1} L ${left + 21} ${top + 19} L ${left + 15} ${top + 33} L ${left + 27} ${top + CELL - 1} M ${left + 21} ${top + 19} L ${left + 39} ${top + 25} L ${left + CELL - 1} ${top + 17} M ${left + 39} ${top + 25} L ${left + 43} ${top + CELL - 1}`}
+                  fill="none"
+                  stroke="#2A251F"
+                  strokeWidth={2.4}
+                  strokeLinejoin="round"
+                />
+              </g>
+            </g>
+          );
+        })}
 
         {/* Engraved Plate-to-Door Conduit Filaments */}
         {level.doors.map((door) => {
@@ -718,6 +876,61 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           );
         })}
 
+        {/* Jumelles : un même fil relie les deux graines */}
+        {level.roots.map((root, i) => {
+          const j = level.roots.findIndex((t) => t.id === root.twinId);
+          if (j <= i) return null;
+          const a = toPx(root.seedPos.x, root.seedPos.y, level.height);
+          const b = toPx(level.roots[j].seedPos.x, level.roots[j].seedPos.y, level.height);
+          const lit = selectedTargetId === root.id;
+          return (
+            <g key={`twin-${root.id}`} pointerEvents="none">
+              <path
+                d={`M ${a.cx} ${a.cy} Q ${(a.cx + b.cx) / 2} ${(a.cy + b.cy) / 2 + 26} ${b.cx} ${b.cy}`}
+                fill="none"
+                stroke="#E9A8F0"
+                strokeOpacity={lit ? 0.9 : 0.55}
+                strokeWidth={lit ? 2.8 : 2.2}
+                strokeDasharray="1 6"
+                strokeLinecap="round"
+              />
+              {[a, b].map((p, k) => (
+                <circle key={k} cx={p.cx} cy={p.cy} r={16} fill="none" stroke="#E9A8F0" strokeOpacity={lit ? 0.95 : 0.6} strokeWidth={1.8} />
+              ))}
+            </g>
+          );
+        })}
+
+        {/* Conduits : la graine se commande depuis la bouche, pas depuis sa case */}
+        {level.roots.map((root) => {
+          if (!root.conduitPos) return null;
+          const a = toPx(root.conduitPos.x, root.conduitPos.y, level.height);
+          const b = toPx(root.seedPos.x, root.seedPos.y, level.height);
+          const lit = selectedTargetId === root.id;
+          const reachable = targetableIds.includes(root.id);
+          return (
+            <g
+              key={`duct-${root.id}`}
+              onClick={() => reachable && onSelectTarget(root.id)}
+              className={reachable ? 'cursor-pointer' : undefined}
+            >
+              <title>Bouche de conduit : commande la graine à l’autre bout</title>
+              <path
+                d={`M ${a.cx} ${a.cy} L ${a.cx} ${b.cy} L ${b.cx} ${b.cy}`}
+                fill="none"
+                stroke="#A5B4FC"
+                strokeOpacity={lit ? 0.85 : 0.34}
+                strokeWidth={lit ? 4 : 3}
+                strokeLinejoin="round"
+                pointerEvents="none"
+              />
+              <rect x={a.cx - 13} y={a.cy - 13} width={26} height={26} rx={7} fill="#1E2233" stroke={lit ? '#FDE68A' : '#A5B4FC'} strokeWidth={lit ? 2.4 : 1.8} />
+              <path d={`M ${a.cx - 6} ${a.cy - 3} Q ${a.cx - 3} ${a.cy - 7} ${a.cx} ${a.cy - 3} T ${a.cx + 6} ${a.cy - 3} M ${a.cx - 6} ${a.cy + 4} Q ${a.cx - 3} ${a.cy} ${a.cx} ${a.cy + 4} T ${a.cx + 6} ${a.cy + 4}`} fill="none" stroke="#C7D2FE" strokeWidth={1.8} strokeLinecap="round" />
+              <circle cx={b.cx} cy={b.cy} r={16} fill="none" stroke="#A5B4FC" strokeOpacity={0.7} strokeWidth={1.8} strokeDasharray="4 3" pointerEvents="none" />
+            </g>
+          );
+        })}
+
         {/* Plates / Locks (Socles & Verrous) */}
         {level.plates.map((plate) => {
           const { left, top, cx, cy } = toPx(plate.pos.x, plate.pos.y, level.height);
@@ -740,10 +953,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     : 'toucher avec une racine pour le verrouiller définitivement'
                 }`
               : plate.type === 'dry'
-              ? `Sceau de sécheresse (${glyphLabel}) · ${
+              ? `Vanne à flotteur (${glyphLabel}) · ${
                   active
                     ? `veine ${targetZone?.name ?? ''} à sec — porte ouverte`
                     : `vider la veine ${targetZone?.name ?? ''} à 0 goutte pour ouvrir`
+                }`
+              : plate.type === 'full'
+              ? `Vanne de trop-plein (${glyphLabel}) · ${
+                  active
+                    ? `${targetZone?.name ?? ''} pleine : porte ouverte`
+                    : `rendre toutes les gouttes de la ${targetZone?.name ?? 'veine'} pour ouvrir`
+                }`
+              : plate.type === 'weight'
+              ? `Pédale (${glyphLabel}) · ${
+                  active
+                    ? 'enfoncée : porte ouverte tant qu’un poids y reste'
+                    : 'se tenir dessus, ou y poser une pierre, pour ouvrir'
                 }`
               : `Socle maintenu (${glyphLabel}) · ${
                   active
@@ -847,11 +1072,41 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             );
           }
 
-          if (plate.type === 'dry') {
+          if (plate.type === 'weight') {
+            // Pédale : une dalle basse qui s'enfonce sous un poids
+            const lift = active ? 0 : 7;
+            const padTop = top + CELL - 9 - lift;
+            return (
+              <g key={plate.id} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
+                <title>{inspectText}</title>
+                <rect x={left} y={top} width={CELL} height={CELL} fill="transparent" />
+                {isHovered && (
+                  <rect x={left + 2} y={top + 2} width={CELL - 4} height={CELL - 4} rx={8} fill="none" stroke="#FCA5A5" strokeWidth={1.6} strokeOpacity={0.85} />
+                )}
+                <rect x={left + 8} y={top + CELL - 6} width={CELL - 16} height={6} rx={1.5} fill="#1D1A16" stroke="#6B5F50" strokeWidth={1} />
+                <rect
+                  x={left + 5}
+                  y={padTop}
+                  width={CELL - 10}
+                  height={8}
+                  rx={2.5}
+                  fill={active ? '#F9A8A8' : '#A4706B'}
+                  stroke={active ? '#FEE2E2' : '#D9AAA4'}
+                  strokeWidth={1.4}
+                  style={{ transition: 'y 120ms ease, fill 160ms ease' }}
+                />
+                <circle cx={cx} cy={top + 20} r={10} fill="#171410" stroke={active ? '#FECACA' : '#A4706B'} strokeWidth={1.2} opacity={0.9} />
+                <GlyphShape glyph={plate.glyph} cx={cx} cy={top + 20} size={5.6} stroke={active ? '#FECACA' : '#D9AAA4'} fill={active ? 'rgba(254,202,202,0.34)' : 'none'} />
+              </g>
+            );
+          }
+
+          if (plate.type === 'dry' || plate.type === 'full') {
             // Drought / 0-Drop Seal ("sceau de sécheresse", shows target zone droplet + empty slash)
-            const isEmeraldZone = targetZone?.palette !== 'amber';
-            const zoneAccent = isEmeraldZone ? '#5EEAD4' : '#FCD34D';
-            const zoneFill = isEmeraldZone ? '#2DD4BF' : '#F59E0B';
+            const zoneWater = WATER[targetZone?.palette ?? 'emerald'];
+            const zoneAccent = zoneWater.bright;
+            const zoneFill = zoneWater.mid;
+            const isFull = plate.type === 'full';
             const strokeCol = blinking
               ? '#F87171'
               : active
@@ -879,7 +1134,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   />
                 )}
                 {/* Solar drought rays when 0 drops active */}
-                {active &&
+                {active && !isFull &&
                   [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
                     const rad = (deg * Math.PI) / 180;
                     return (
@@ -907,11 +1162,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 <g transform={`translate(${cx}, ${top + 17})`}>
                   <path
                     d="M 0 -5.5 C 2.6 -2, 3.9 0.5, 3.9 2.4 A 3.9 3.9 0 1 1 -3.9 2.4 C -3.9 0.5, -2.6 -2, 0 -5.5 Z"
-                    fill={active ? 'rgba(17,21,24,0.65)' : zoneFill}
+                    fill={active !== isFull ? 'rgba(17,21,24,0.65)' : zoneFill}
                     stroke={active ? '#FDE68A' : zoneAccent}
                     strokeWidth={1.2}
                   />
-                  {active && (
+                  {isFull && (
+                    // Deux vagues : la vanne attend un bassin plein, pas un bassin vide
+                    <path
+                      d="M -11 8 Q -8 5 -5.5 8 T 0 8 T 5.5 8 T 11 8"
+                      fill="none"
+                      stroke={active ? '#FDE68A' : zoneAccent}
+                      strokeWidth={1.6}
+                      strokeLinecap="round"
+                    />
+                  )}
+                  {active && !isFull && (
                     <line
                       x1={-5.5}
                       y1={5}
@@ -1362,15 +1627,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const species = root.isGraft ? 'fille-de-l-air' : SPECIES[rootIdx % SPECIES.length];
           const len = state.rootLengths[root.id] ?? 0;
           const seedPx = toPx(root.seedPos.x, root.seedPos.y, level.height);
-          const isTargetable = targetableIds.includes(root.id);
-          const isSelected = selectedTargetId === root.id;
+          // Deux jumelles répondent ensemble : l'une ou l'autre désigne la paire
+          const unitId =
+            root.twinId && !targetableIds.includes(root.id) ? root.twinId : root.id;
+          const isTargetable = targetableIds.includes(unitId);
+          const isSelected = selectedTargetId === unitId;
           const cmdPt = getRootCommandPoint(level, state, root.id);
           const cmdPx = toPx(cmdPt.x, cmdPt.y, level.height);
           const graftFed = isGraftFed(level, state, root);
           const seedZone = level.zones.find(
             (z) => z.id === getZoneAt(level, root.seedPos.x, root.seedPos.y)
           );
-          const seedEmerald = seedZone?.palette !== 'amber';
+          const seedWater = WATER[seedZone?.palette ?? 'emerald'];
 
           const isDryTip =
             dryPulse &&
@@ -1379,9 +1647,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           return (
             <g key={`root-${root.id}`}>
+              {sprouts.has(root.id) && (
+                <g
+                  className="new-sprout"
+                  transform={`translate(${seedPx.left + CELL - 11}, ${seedPx.top + CELL - 7})`}
+                  pointerEvents="none"
+                >
+                  <path d="M 0 0 Q -1.5 -7 1 -13" fill="none" stroke="#C084FC" strokeWidth={1.8} strokeLinecap="round" />
+                  <path d="M 0 -6 Q -8 -7 -9 -13 Q -2 -13 0 -6 Z" fill="#A855F7" />
+                  <path d="M 0.5 -9 Q 6 -10 7.5 -16 Q 1 -16 0.5 -9 Z" fill="#D8B4FE" />
+                </g>
+              )}
               {/* Seed Bulb inside stone (or floating Graft Bud when root.isGraft) */}
               <g
-                onClick={() => isTargetable && onSelectTarget(root.id)}
+                onClick={() => isTargetable && onSelectTarget(unitId)}
                 className={isTargetable ? 'cursor-pointer' : undefined}
               >
                 {root.isGraft ? (
@@ -1393,18 +1672,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                       r={13}
                       fill={
                         graftFed
-                          ? seedEmerald
-                            ? 'rgba(45, 212, 191, 0.14)'
-                            : 'rgba(245, 158, 11, 0.14)'
+                          ? seedWater.halo
                           : 'rgba(17, 21, 24, 0.45)'
                       }
                       stroke={
                         isSelected && len === 0
                           ? '#FDE68A'
                           : graftFed
-                          ? seedEmerald
-                            ? '#5EEAD4'
-                            : '#FCD34D'
+                          ? seedWater.bright
                           : '#85968E'
                       }
                       strokeWidth={isSelected && len === 0 ? 2.2 : graftFed ? 1.8 : 1.3}
@@ -1415,16 +1690,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                       cy={seedPx.cy}
                       r={8.5}
                       fill={graftFed ? '#1C2624' : '#181D1F'}
-                      stroke={graftFed ? (seedEmerald ? '#2DD4BF' : '#F59E0B') : '#5E6B66'}
+                      stroke={graftFed ? seedWater.mid : '#5E6B66'}
                       strokeWidth={1.1}
                     />
                     <path
                       d={`M ${seedPx.cx} ${seedPx.cy - 5.5} C ${seedPx.cx + 4.5} ${seedPx.cy - 1}, ${seedPx.cx + 3.5} ${seedPx.cy + 4.5}, ${seedPx.cx} ${seedPx.cy + 5.5} C ${seedPx.cx - 3.5} ${seedPx.cy + 4.5}, ${seedPx.cx - 4.5} ${seedPx.cy - 1}, ${seedPx.cx} ${seedPx.cy - 5.5} Z`}
                       fill={
                         graftFed
-                          ? seedEmerald
-                            ? '#5EEAD4'
-                            : '#FCD34D'
+                          ? seedWater.bright
                           : '#74857E'
                       }
                       opacity={graftFed ? 1 : 0.65}
@@ -1709,15 +1982,36 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           />
         )}
 
+        {/* Onde partie de ses mains, qui révèle l'eau */}
+        {waking && (
+          <circle
+            cx={startPx.cx}
+            cy={startPx.top + CELL}
+            r={Math.hypot(level.width, level.height) * CELL}
+            fill="none"
+            stroke="#FDE68A"
+            strokeWidth={3}
+            vectorEffect="non-scaling-stroke"
+            className="wake-ring"
+            pointerEvents="none"
+            style={{
+              transformOrigin: `${startPx.cx}px ${startPx.top + CELL}px`,
+              animationDuration: `${Math.hypot(level.width, level.height) * timing.msPerCell}ms`,
+            }}
+          />
+        )}
+
         <Bruine
           key={level.id}
           left={creaturePx.left}
           top={creaturePx.top}
           cell={CELL}
           facing={state.facing}
-          pose={pose}
+          pose={(asleep || waking) && pose === 'repos' ? 'sonde' : pose}
           regret={regret}
-          sapColor={creatureZone?.palette === 'amber' ? '#FCD34D' : '#5EEAD4'}
+          look={look}
+          beneath={beneath}
+          sapColor={WATER[creatureZone?.palette ?? 'emerald'].bright}
           fallCells={fallCells}
           warning={Boolean(showRetractPreview && retractionPreview?.affectedCreature)}
         />
@@ -1743,7 +2037,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               anchorX={anchor.x}
               anchorY={anchor.y}
               illuminated={Boolean(illuminated)}
-              beading={waking}
+              beading={waking ? timing : null}
             />
           );
         })}
