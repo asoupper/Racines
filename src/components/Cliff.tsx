@@ -6,10 +6,14 @@ export function Geology() {
   return (
     <defs>
       <pattern id="strata" width="391" height="149" patternUnits="userSpaceOnUse">
-        <path fill="#0c1936" opacity=".16" d="M0 34L48 25 95 30 178 10 280 17 353 40 391 34V59L327 61 252 37 159 35 48 57 0 59Z"/>
-        <path fill="#ffefa9" opacity=".08" d="M0 85L106 62 182 69 221 53 305 66 391 85V95L312 81 243 80 170 94 115 85 0 95Z"/>
-        <path fill="#132342" opacity=".13" d="M0 114L118 109 177 121 280 112 324 98 391 114V139L298 124 149 144 47 133 0 139Z"/>
-        <path fill="#fff0bf" opacity=".14" d="M8 33L48 25 95 30 47 29Z M167 95L243 80 287 81 227 86Z M311 128L382 138 343 135Z"/>
+        <path fill="#612934" opacity=".31" d="M0 44C98 44 96 1 196 24S318 44 391 44V62C281 62 285 67 193 42S94 62 0 62Z"/>
+        <path fill="#ffbc76" opacity=".62" d="M0 75C85 75 135 23 220 57S305 75 391 75V80C245 80 271 89 210 65S97 80 0 80Z"/>
+        <path fill="#732934" opacity=".44" d="M0 109C92 109 119 70 192 97S312 109 391 109V136C274 136 254 141 183 113S86 136 0 136Z"/>
+      </pattern>
+      <pattern id="basalt" width="247" height="131" patternUnits="userSpaceOnUse">
+        <path d="M0 74L69 28L138 43L191 25L247 74V131H0Z" fill="#0a202a" opacity=".42"/>
+        <path d="M0 74L69 28L138 43L70 36Z M152 131L185 90L219 82Z" fill="#98c0ae" opacity=".21"/>
+        <path d="M5 126L44 96L76 92L112 61L81 95L46 98Z" fill="#54dcc7" opacity=".73"/>
       </pattern>
       <pattern id="fissures" width="147" height="109" patternUnits="userSpaceOnUse">
         <path fill="#311f30" opacity=".49" d="M0 24L31 31 53 15 85 19 54 18 36 32 41 55 32 75 38 54 30 33Z M91 109L88 85 118 65 113 44 121 66 140 71 119 68 91 86Z M91 0L83 14 96 38 86 14Z"/>
@@ -40,21 +44,28 @@ export const Cliff = React.memo(function Cliff({
   const exposed = (dx: number, dy: number) => level.cells[y + dy]?.[x + dx] !== 'stone';
   const up = exposed(0, 1), down = exposed(0, -1);
   const west = exposed(-1, 0), east = exposed(1, 0);
-  const r = l + size, b = t + size;
+  // Une légère superposition empêche les coutures aux échelles fractionnaires.
+  const r = l + size + (east ? 0 : 1.4), b = t + size + (down ? 0 : 1.4);
   const seed = (x * 29 + y * 13 + level.index * 11) % 23;
   // Match ledge heights at shared vertices.
   const edge = (i: number) => 7 + Math.round(3 * Math.sin(i * 1.72 + y + level.index));
-  const a = up && west ? 7 : 0, c = up && east ? 8 : 0;
+  const a = up && west ? 13 : 0, c = up && east ? 14 : 0;
   const d = down && west ? 11 : 0, e = down && east ? 13 : 0;
   const rock = `M${l+a} ${t} H${r-c} Q${r} ${t} ${r} ${t+c}
     V${b-e} Q${r} ${b} ${r-e} ${b} H${l+d} Q${l} ${b} ${l} ${b-d}
     V${t+a} Q${l} ${t} ${l+a} ${t}Z`;
-  const lush = !dry && season > .28;
+  const forest = Math.min(1, Math.max(0, (season - .18) / .64));
+  const lush = !dry && forest > .12;
   return (
     <g pointerEvents="none">
-      <path d={rock} fill={color} stroke={color} strokeWidth={.7}
+      <path d={rock} fill={dry ? "#a55b47" : "#d9754e"} stroke="none"
         style={{transition: `fill ${waking ? 420 : 240}ms ease ${delay}ms, stroke 240ms ease ${delay}ms`}} />
       <path d={rock} fill="url(#strata)" />
+      <g opacity={forest}>
+        <path d={rock} fill={dry ? '#483f40' : '#344f53'} stroke="none"/>
+        <path d={rock} fill="url(#basalt)"/>
+      </g>
+      <path d={rock} fill={color} opacity={level.zones.length > 1 ? .32 : .06}/>
       {dry && <path d={rock} fill="url(#fissures)" />}
       {highlight && <path d={rock} fill={highlight} opacity=".22" />}
       <g transform={`translate(${l} ${t}) scale(${size/56})`}>
@@ -70,8 +81,13 @@ export const Cliff = React.memo(function Cliff({
           </g>}
         </>}
         {up && <>
-          <path d={`M${a ? 0 : -1} ${a}Q0 0 ${a} 0H${56-c}Q56 0 56 ${c}V${Math.max(c,edge(x+1))}L${14+seed} ${5+seed%6} ${a ? 0 : -1} ${Math.max(a,edge(x))}Z`} fill={rim}/>
-          <path d={`M${a || -1} 1H${56-c}V3H${a || -1}Z`} fill="#fff0c3" opacity=".84"/>
+          <path d={`M${a ? 0 : -1} ${a}Q0 0 ${a} 0H${56-c}Q56 0 56 ${c}V${Math.max(c,edge(x+1))}Q${14+seed} ${5+seed%9} ${a ? 0 : -1} ${Math.max(a,edge(x))}Z`} fill={dry ? '#df9562' : lush ? '#758669' : '#ffb46d'}/>
+          <path d="M5 3Q20 6 49 3" fill="none" stroke={rim} strokeWidth="2" opacity={level.zones.length > 1 ? .7 : .12}/>
+          {lush && <g opacity={Math.sqrt(forest)} transform={`translate(${seed%8} 0) scale(${.7+seed%4*.1} 1)`}>
+            <path d="M0 5Q4 -2 11 1Q20 -4 29 0Q41 -2 47 4Q37 4 35 11Q31 4 25 7Q22 19 18 9Q15 5 12 12Q10 5 0 5" fill="#708729"/>
+            <path d="M0 5Q5 -3 12 1Q22 -5 29 0Q38 -2 45 3Q34 1 29 5Q19 0 13 5Q8 2 0 5" fill="#c5cd55"/>
+          </g>}
+          <path d={`M${a || -1} 1H${56-c}V3H${a || -1}Z`} fill="#fff0c3" opacity={lush ? .2 : .74}/>
           {y+1 < level.height && seed%5 === 1 && <g transform={`translate(${14+seed} 2)`}>
             <path d="M0 0Q-11 0 -12 -7Q-4 -7 0 0Q-6 -8 1 -13Q4 -6 0 0Q4 -9 11 -7Q9 0 0 0" fill={lush ? '#419b73' : '#cca476'}/>
             <path d="M0 0L1 -13L3 -6Z M0 0L11 -7L6 -1Z" fill={lush ? '#c0e493' : '#f8d494'}/>

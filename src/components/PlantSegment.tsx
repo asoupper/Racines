@@ -25,8 +25,8 @@ interface PlantSegmentProps {
 }
 
 const COLORS: Record<ZonePalette, { stem: string; core: string; bark: string; leaf: string; leafDark: string }> = {
-  emerald: { stem: '#83e5aa', core: '#efffc4', bark: '#164657', leaf: '#46c69a', leafDark: '#158576' },
-  azure: { stem: '#86ceff', core: '#DBEAFE', bark: '#1E3A6E', leaf: '#6597ee', leafDark: '#485ab3' },
+  emerald: { stem: '#88b332', core: '#efffc4', bark: '#344923', leaf: '#80ae32', leafDark: '#477722' },
+  azure: { stem: '#86ceff', core: '#DBEAFE', bark: '#1E3A6E', leaf: '#3ba7ae', leafDark: '#216674' },
   amber: { stem: '#ffd370', core: '#FEF3C7', bark: '#78350F', leaf: '#ffae47', leafDark: '#d86a43' },
 };
 
@@ -137,8 +137,11 @@ export const PlantSegment: React.FC<PlantSegmentProps> = ({
       {/* Préserver la surface de clic même entre les feuilles. */}
       <rect x={at.left + 4} y={at.top + 6} width={cell - 8} height={cell - 12} fill="transparent" />
       {fading && <ellipse cx={at.cx} cy={at.cy} rx={24} ry={23} stroke="#f87171" fill="none" strokeWidth="2" strokeDasharray="4 3"/>}
-      <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke={c.bark} strokeWidth={9} strokeLinecap="round" />
-      <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke={c.stem} strokeWidth={5} strokeLinecap="round" />
+      <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke={c.bark} strokeWidth={11} strokeLinecap="round" />
+      <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke={c.stem} strokeWidth={7} strokeLinecap="round" />
+
+      <path className="plant-stem" d={stem} pathLength={1} fill="none" stroke={c.core}
+        transform="translate(-1 -2)" strokeWidth="1.6" opacity=".65" strokeLinecap="round"/>
 
       <path d={vertical ? `M${at.cx} ${at.cy+19}q${sway} -24 0 -43` : `M${at.cx-21} ${at.cy}h42M${at.cx} ${at.cy}q${sway} -12 0 -24`}
         fill="none" stroke={c.stem} strokeWidth="3" strokeLinecap="round"/>
@@ -186,8 +189,16 @@ export const PlantSegment: React.FC<PlantSegmentProps> = ({
 
       {/* La feuille supérieure indique où poser les pieds. */}
       <g className="plant-pad" transform={`translate(${at.cx} ${at.top + 3})`}>
-        <path d="M-25 1C-15 -3 -6 2 0 2Q12 -2 24 0C18 2 12 11 0 7Q-14 12 -25 1Z" fill={c.leaf} stroke={c.bark} strokeWidth="1.4"/>
-        <path d="M-23 1Q-12 0 0 3Q13 0 22 0Q9 2 0 6Z" fill={c.core}/>
+        {vertical ? <>
+          <path d="M-26 1C-13 -4 -4 2 0 4Q10 -4 26 0Q14 13 0 7Q-16 12 -26 1Z" fill={c.leaf} stroke={c.bark}/>
+          <path d="M-24 1Q-12 0 0 4Q13 0 23 0Q12 1 0 6Z" fill={c.core}/>
+        </> : <>
+          <path d="M-28 3C-11 3 -16 10 0 10S16 3 28 3" fill="none" stroke="#663820" strokeWidth="7"/>
+          <path d="M-28 3C-11 3 -16 10 0 10S16 3 28 3" fill="none" stroke="#cb7539" strokeWidth="3"/>
+          <path d="M-28 7C-17 7 -9 0 0 0S17 7 28 7" fill="none" stroke={c.bark} strokeWidth="6"/>
+          <path d="M-28 6C-17 6 -9 0 0 0S17 6 28 6" fill="none" stroke={c.leaf} strokeWidth="4"/>
+          <path d="M-28 0Q-16 2 0 0T28 0" fill="none" stroke={c.core} strokeWidth="1.4"/>
+        </>}
       </g>
       {isTip && (
         <g transform={`translate(${at.cx} ${at.cy}) rotate(${angle})`}>
