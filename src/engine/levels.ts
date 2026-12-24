@@ -1,3 +1,4 @@
+import { LATE_ROOMS } from './lateRooms';
 import {
   BlockDef,
   BlockKind,
@@ -50,7 +51,6 @@ interface BuildConfig {
   id: string;
   index: number;
   title: string;
-  subtitle: string;
   map: string[];
   zones: ZoneDef[];
   roots: Array<{ id: string; label: string; seedChar: string; path: Point[]; isGraft?: boolean }>;
@@ -108,7 +108,6 @@ function buildLevel(cfg: BuildConfig): LevelDef {
     id: cfg.id,
     index: cfg.index,
     title: cfg.title,
-    subtitle: cfg.subtitle,
     width,
     height,
     cells,
@@ -131,7 +130,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-1',
     index: 1,
     title: "L'Éveil",
-    subtitle: 'Pousser et être porté',
     map: [
       '#########',
       '#.......#',
@@ -167,7 +165,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-2',
     index: 2,
     title: 'La Corniche',
-    subtitle: "Rendre l'eau empruntée",
     map: [
       '###########',
       '#.........D',
@@ -217,7 +214,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-3',
     index: 3,
     title: 'La Trappe',
-    subtitle: 'Rétracter le pont sous ses pieds',
     map: [
       '###########',
       '#.......C.#',
@@ -274,7 +270,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-4',
     index: 4,
     title: 'La Relève',
-    subtitle: 'Rétracter la pointe en longeant la galerie',
     map: [
       '##############',
       '#............D',
@@ -340,7 +335,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-5',
     index: 5,
     title: 'Le Déclic',
-    subtitle: "Verrouiller la porte puis reprendre l'eau pour monter",
     map: [
       '###########',
       '#.....E...>',
@@ -395,7 +389,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-6',
     index: 6,
     title: 'Le Seuil',
-    subtitle: 'Rendre avant de descendre',
     map: [
       '###########',
       '#...C.M...#',
@@ -462,7 +455,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-7',
     index: 7,
     title: 'La Cuve',
-    subtitle: 'Verrou et case disputée',
     map: [
       '###########',
       '#.........#',
@@ -520,7 +512,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-8',
     index: 8,
     title: 'Le Carrefour scellé',
-    subtitle: 'Croisement disputé, verrou intérieur et retrait sous ses pieds',
     map: [
       '############',
       '#...MC.#...#',
@@ -604,7 +595,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-9',
     index: 9,
     title: 'Les Deux Veines',
-    subtitle: 'Chaque segment boit dans sa zone',
     map: [
       '###########',
       '###.......D',
@@ -664,7 +654,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-10',
     index: 10,
     title: "L'Écluse",
-    subtitle: 'Amorcer avant de monter',
     map: [
       '############',
       '#..C.M.....#',
@@ -746,7 +735,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-11',
     index: 11,
     title: 'Les Vases communicants',
-    subtitle: 'Deux réserves et une amorce en bascule',
     map: [
       '##############',
       '#..CM........#',
@@ -834,7 +822,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-12',
     index: 12,
     title: 'La Double Écluse',
-    subtitle: 'Deux portes intérieures avant le dernier seuil',
     map: [
       '###############',
       '#....MC#......#',
@@ -940,7 +927,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-13',
     index: 13,
     title: 'Le Contrepoids',
-    subtitle: 'La racine devient une main',
     map: [
       '###########',
       '#.........>',
@@ -994,7 +980,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-14',
     index: 14,
     title: "L'Élévateur de pierre",
-    subtitle: 'Hisser le bloc au-dessus du mur',
     map: [
       '#############',
       '#...........>',
@@ -1053,7 +1038,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-15',
     index: 15,
     title: 'La Bascule',
-    subtitle: 'Retirer le pont sous le bloc pour le faire chuter',
     map: [
       '############',
       '#..........#',
@@ -1130,7 +1114,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-16',
     index: 16,
     title: 'Les Deux Monolithes',
-    subtitle: 'Empiler deux pierres dans le gouffre',
     map: [
       '##############',
       '#............>',
@@ -1205,7 +1188,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-17',
     index: 17,
     title: "L'Archipel des Racines",
-    subtitle: 'Pierres empilées, double veine et amorce',
     map: [
       '###############',
       '#....MC.......#',
@@ -1321,7 +1303,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-18',
     index: 18,
     title: "La Pierre d'eau",
-    subtitle: "Transférer la pierre d'eau dans la veine voisine",
     map: [
       '############',
       '#..........#',
@@ -1378,7 +1359,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-19',
     index: 19,
     title: 'Le Double Réservoir',
-    subtitle: "Rendre l'eau d'ascension pour expédier la pierre d'eau",
     map: [
       '##############',
       '#............#',
@@ -1441,7 +1421,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-20',
     index: 20,
     title: "L'Écluse hydratée",
-    subtitle: "L'eau monte aussi",
     map: [
       '############',
       '####.......>',
@@ -1508,7 +1487,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-21',
     index: 21,
     title: 'La Cascade de pierre',
-    subtitle: 'Deux pierres, un seul puits',
     map: [
       '#############',
       '#...........#',
@@ -1590,15 +1568,14 @@ export const LEVELS: LevelDef[] = [
   }),
 
   // ===========================================================================
-  // CHAPITRE VI · CONTRAINTE EXACTE (Sceaux de sécheresse à 0 goutte)
+  // CHAPITRE VI · LES VANNES (vannes à flotteur, ouvertes à 0 goutte)
   // ===========================================================================
 
-  // Salle 22 : Le Sceau de sécheresse (Boire la dernière goutte derrière soi)
+  // Salle 22 : Le Flotteur (Boire la dernière goutte derrière soi)
   buildLevel({
     id: 'salle-22',
     index: 22,
-    title: 'Le Sceau de sécheresse',
-    subtitle: "Jusqu'à la dernière goutte",
+    title: 'Le Flotteur',
     map: [
       '######R####',
       '#.........#',
@@ -1650,7 +1627,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-23',
     index: 23,
     title: 'Le Compte juste',
-    subtitle: 'Épuiser exactement la veine haute puis la veine basse',
     map: [
       '##################',
       '#...C............#',
@@ -1730,7 +1706,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-24',
     index: 24,
     title: 'Vases et Sécheresse',
-    subtitle: 'Le sol aussi est une porte',
     map: [
       '############C#',
       '#####..S.....#',
@@ -1801,8 +1776,7 @@ export const LEVELS: LevelDef[] = [
   buildLevel({
     id: 'salle-25',
     index: 25,
-    title: 'Le Sanctuaire des Sources',
-    subtitle: 'Deux veines, un seul instant',
+    title: 'Les Deux Vannes',
     map: [
       '##############',
       '#.........S.T#',
@@ -1882,7 +1856,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-26',
     index: 26,
     title: 'Le Bourgeon dormant',
-    subtitle: 'Rejoindre le bourgeon flottant pour faire pousser la greffe',
     map: [
       '###########',
       '#........>#',
@@ -1929,7 +1902,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-27',
     index: 27,
     title: 'La Sève partagée',
-    subtitle: "Sevrer la racine mère pour récupérer d'un coup toute la sève",
     map: [
       '#############',
       '#.........E.>',
@@ -1998,7 +1970,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-28',
     index: 28,
     title: 'Greffe entre deux veines',
-    subtitle: "Éveiller la greffe en veine ouest puis libérer l'eau pour la veine est",
     map: [
       '##############',
       '#...........##',
@@ -2077,7 +2048,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-29',
     index: 29,
     title: 'La Canopée des Reliques',
-    subtitle: "Synthèse des sept chapitres : greffe, pierre d'eau et sécheresse",
     map: [
       '##################',
       '#...MC.W.........#',
@@ -2188,6 +2158,468 @@ export const LEVELS: LevelDef[] = [
       { id: 'w1', char: 'W', kind: 'water' },
     ],
   }),
+
+  // ===========================================================================
+  // CHAPITRE VIII · LES TERRASSES (aucune règle nouvelle : allers-retours et plantes réemployées)
+  // ===========================================================================
+
+  // Salle 30 : Le Gué (pont et retour par le fond du fossé)
+  buildLevel({
+    id: 'salle-30',
+    index: 30,
+    title: "Le Gué",
+    map: [
+      '##################',
+      '>.1..........m...K',
+      '####.............#',
+      '#................#',
+      '#...........######',
+      '#...........######',
+      '#.@.........######',
+      '####A#H...#B######',
+      '#######...########',
+      '#########C########',
+    ],
+    zones: [
+      {
+        id: 'z1',
+        name: 'Veine émeraude',
+        maxDrops: 5,
+        palette: 'emerald',
+        contains: () => true,
+      },
+    ],
+    roots: [
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 4, y: 3 },
+          { x: 4, y: 4 },
+          { x: 4, y: 5 },
+          { x: 4, y: 6 },
+          { x: 4, y: 7 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [
+          { x: 7, y: 2 },
+          { x: 8, y: 2 },
+          { x: 9, y: 2 },
+        ],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 11, y: 3 },
+          { x: 11, y: 4 },
+          { x: 11, y: 5 },
+        ],
+      },
+      {
+        id: 'C',
+        label: 'C',
+        seedChar: 'C',
+        path: [
+          { x: 9, y: 1 },
+          { x: 9, y: 2 },
+        ],
+      },
+      {
+        id: 'K',
+        label: 'K',
+        seedChar: 'K',
+        path: [
+          { x: 16, y: 8 },
+          { x: 15, y: 8 },
+          { x: 14, y: 8 },
+          { x: 13, y: 8 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'latch', glyph: 'diamond' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'diamond', isExit: false },
+    ],
+  }),
+
+  // Salle 31 : La Dernière Gorgée (boire exactement la dernière goutte depuis l'autre rive)
+  buildLevel({
+    id: 'salle-31',
+    index: 31,
+    title: "La Dernière Gorgée",
+    map: [
+      '##################',
+      '#................#',
+      '#..m.....S.......2',
+      '#.............####',
+      '#.....k.......####',
+      '##.##Q##1####X####',
+      '#.........########',
+      '#.@.......########',
+      '##L###############',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 3,
+        palette: 'emerald',
+        contains: (x) => x < 7,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 3,
+        palette: 'amber',
+        contains: (x) => x >= 7,
+      },
+    ],
+    roots: [
+      {
+        id: 'L',
+        label: 'L',
+        seedChar: 'L',
+        path: [
+          { x: 2, y: 1 },
+          { x: 2, y: 2 },
+          { x: 2, y: 3 },
+        ],
+      },
+      {
+        id: 'Q',
+        label: 'Q',
+        seedChar: 'Q',
+        path: [
+          { x: 5, y: 4 },
+          { x: 6, y: 4 },
+        ],
+      },
+      {
+        id: 'S',
+        label: 'S',
+        seedChar: 'S',
+        path: [
+          { x: 8, y: 6 },
+          { x: 7, y: 6 },
+          { x: 6, y: 6 },
+          { x: 5, y: 6 },
+        ],
+      },
+      {
+        id: 'X',
+        label: 'X',
+        seedChar: 'X',
+        path: [
+          { x: 13, y: 4 },
+          { x: 13, y: 5 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'dry', glyph: 'diamond', zoneId: 'ouest' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'diamond', isExit: false },
+      { id: 'd2', char: '2', linkedPlateId: 'p1', glyph: 'diamond', isExit: true },
+    ],
+    blocks: [{ id: 'k1', char: 'k', kind: 'water' }],
+  }),
+
+  // Salle 32 : La Fille de l'air (greffe, socle maintenu et pierre d'eau, deux passages)
+  buildLevel({
+    id: 'salle-32',
+    index: 32,
+    title: "La Fille de l'air",
+    map: [
+      '#################',
+      '2.........K######',
+      '#....m#1.n....###',
+      '#...G...#####.###',
+      '#.............###',
+      '#.##.......C..k##',
+      '#R##...@...######',
+      '####A############',
+    ],
+    zones: [
+      {
+        id: 'basse',
+        name: 'Veine basse',
+        maxDrops: 4,
+        palette: 'emerald',
+        contains: (x, y) => x < 3 || y < 4,
+      },
+      {
+        id: 'haute',
+        name: 'Veine haute',
+        maxDrops: 4,
+        palette: 'amber',
+        contains: (x, y) => x >= 3 && y >= 4,
+      },
+    ],
+    roots: [
+      {
+        id: 'R',
+        label: 'R',
+        seedChar: 'R',
+        path: [
+          { x: 1, y: 2 },
+          { x: 1, y: 3 },
+          { x: 1, y: 4 },
+          { x: 1, y: 5 },
+        ],
+      },
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 4, y: 1 },
+          { x: 4, y: 2 },
+          { x: 4, y: 3 },
+          { x: 4, y: 4 },
+        ],
+      },
+      {
+        id: 'G',
+        label: 'G',
+        seedChar: 'G',
+        isGraft: true,
+        path: [
+          { x: 4, y: 5 },
+          { x: 5, y: 5 },
+        ],
+      },
+      {
+        id: 'K',
+        label: 'K',
+        seedChar: 'K',
+        path: [
+          { x: 10, y: 5 },
+          { x: 9, y: 5 },
+        ],
+      },
+      {
+        id: 'C',
+        label: 'C',
+        seedChar: 'C',
+        path: [
+          { x: 12, y: 2 },
+          { x: 13, y: 2 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'held', glyph: 'crescent' },
+      { id: 'p2', char: 'n', type: 'latch', glyph: 'diamond' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'crescent', isExit: false },
+      { id: 'd2', char: '2', linkedPlateId: 'p2', glyph: 'diamond', isExit: true },
+    ],
+    blocks: [{ id: 'k1', char: 'k', kind: 'water' }],
+  }),
+
+  // Salle 33 : Aller, retour (la pierre d'eau sert à l'est, puis doit revenir à l'ouest)
+  buildLevel({
+    id: 'salle-33',
+    index: 33,
+    title: "Aller, retour",
+    map: [
+      '####################',
+      '####.....>...#######',
+      '####.####....#######',
+      '####............m###',
+      '##..1Q..k.S.....K###',
+      '##......##.........#',
+      '##@................#',
+      '####A..............#',
+      '######J###########B#',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 4,
+        palette: 'emerald',
+        contains: (x) => x < 9,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 1,
+        palette: 'amber',
+        contains: (x) => x >= 9,
+      },
+    ],
+    roots: [
+      {
+        id: 'A',
+        label: 'A',
+        seedChar: 'A',
+        path: [
+          { x: 4, y: 2 },
+          { x: 4, y: 3 },
+          { x: 4, y: 4 },
+          { x: 4, y: 5 },
+          { x: 4, y: 6 },
+        ],
+      },
+      {
+        id: 'Q',
+        label: 'Q',
+        seedChar: 'Q',
+        path: [
+          { x: 6, y: 4 },
+          { x: 7, y: 4 },
+          { x: 8, y: 4 },
+        ],
+      },
+      {
+        id: 'S',
+        label: 'S',
+        seedChar: 'S',
+        path: [
+          { x: 9, y: 4 },
+        ],
+      },
+      {
+        id: 'B',
+        label: 'B',
+        seedChar: 'B',
+        path: [
+          { x: 18, y: 1 },
+        ],
+      },
+      {
+        id: 'K',
+        label: 'K',
+        seedChar: 'K',
+        path: [
+          { x: 16, y: 5 },
+        ],
+      },
+      {
+        id: 'J',
+        label: 'J',
+        seedChar: 'J',
+        path: [
+          { x: 6, y: 1 },
+          { x: 5, y: 1 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'latch', glyph: 'diamond' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'diamond', isExit: false },
+    ],
+    blocks: [{ id: 'k1', char: 'k', kind: 'water' }],
+  }),
+
+  // Salle 34 : La Grande Relève (finale : la pierre bouche le puits, deux montées et deux traversées)
+  buildLevel({
+    id: 'salle-34',
+    index: 34,
+    title: "La Grande Relève",
+    map: [
+      '#######H############',
+      '#####..1...........#',
+      '##....n............2',
+      '##.......k.......m##',
+      '##.....Q##.######X##',
+      '##.........#########',
+      '##.........#########',
+      '##@.....##...#######',
+      '######L###U#########',
+    ],
+    zones: [
+      {
+        id: 'ouest',
+        name: 'Veine ouest',
+        maxDrops: 5,
+        palette: 'emerald',
+        contains: (x) => x < 7,
+      },
+      {
+        id: 'est',
+        name: 'Veine est',
+        maxDrops: 4,
+        palette: 'amber',
+        contains: (x) => x >= 7,
+      },
+    ],
+    roots: [
+      {
+        id: 'L',
+        label: 'L',
+        seedChar: 'L',
+        path: [
+          { x: 6, y: 1 },
+          { x: 6, y: 2 },
+          { x: 6, y: 3 },
+          { x: 6, y: 4 },
+        ],
+      },
+      {
+        id: 'Q',
+        label: 'Q',
+        seedChar: 'Q',
+        path: [
+          { x: 7, y: 5 },
+          { x: 8, y: 5 },
+          { x: 9, y: 5 },
+        ],
+      },
+      {
+        id: 'U',
+        label: 'U',
+        seedChar: 'U',
+        path: [
+          { x: 10, y: 1 },
+          { x: 10, y: 2 },
+          { x: 10, y: 3 },
+        ],
+      },
+      {
+        id: 'H',
+        label: 'H',
+        seedChar: 'H',
+        path: [
+          { x: 7, y: 7 },
+          { x: 6, y: 7 },
+          { x: 6, y: 6 },
+        ],
+      },
+      {
+        id: 'X',
+        label: 'X',
+        seedChar: 'X',
+        path: [
+          { x: 17, y: 5 },
+        ],
+      },
+    ],
+    plates: [
+      { id: 'p1', char: 'm', type: 'latch', glyph: 'crescent' },
+      { id: 'p2', char: 'n', type: 'held', glyph: 'diamond' },
+    ],
+    doors: [
+      { id: 'd1', char: '1', linkedPlateId: 'p1', glyph: 'crescent', isExit: false },
+      { id: 'd2', char: '2', linkedPlateId: 'p2', glyph: 'diamond', isExit: true },
+    ],
+    blocks: [{ id: 'k1', char: 'k' }],
+  }),
+  ...LATE_ROOMS,
 ];
 
 export const CHAPTERS: ChapterDef[] = [
@@ -2245,10 +2677,10 @@ export const CHAPTERS: ChapterDef[] = [
     id: 'chapitre-6',
     index: 6,
     roman: 'VI',
-    title: 'Contrainte exacte',
-    newElement: 'Sceaux de sécheresse (bassin à 0 goutte)',
+    title: 'Les Vannes',
+    newElement: 'Vannes à flotteur : elles s’ouvrent quand le bassin est vide',
     description:
-      'Épuiser intégralement une veine ou en chasser une pierre d’eau pour ouvrir les sceaux.',
+      'Épuiser intégralement une veine ou en chasser une pierre d’eau pour ouvrir les vannes.',
     levelIds: ['salle-22', 'salle-23', 'salle-24', 'salle-25'],
   },
   {
@@ -2260,6 +2692,192 @@ export const CHAPTERS: ChapterDef[] = [
     description:
       'Éveiller un bourgeon dormant par une racine active et orchestrer tous les savoirs des ruines.',
     levelIds: ['salle-26', 'salle-27', 'salle-28', 'salle-29'],
+  },
+  {
+    id: 'chapitre-8',
+    index: 8,
+    roman: 'VIII',
+    title: 'Les Terrasses',
+    newElement: 'Rien de nouveau : tout sert, et souvent deux fois',
+    description:
+      'Revenir sur ses pas, réemployer ses plantes et prévoir ce qui restera debout derrière soi.',
+    levelIds: ['salle-30', 'salle-31', 'salle-32', 'salle-33', 'salle-34'],
+  },
+  {
+    id: 'chapitre-9',
+    index: 9,
+    roman: 'IX',
+    title: 'Les Pédales',
+    newElement: 'Socles à poids : Bruine ou une pierre, jamais une plante',
+    description:
+      'Laisser une pierre à sa place, ou trouver comment être à deux endroits.',
+    levelIds: [
+      'salle-35',
+      'salle-36',
+      'salle-37',
+      'salle-38',
+      'salle-39',
+      'salle-40',
+    ],
+  },
+  {
+    id: 'chapitre-10',
+    index: 10,
+    roman: 'X',
+    title: 'Les Galeries',
+    newElement: 'Conduits : une plante répond à sa bouche de pierre, plus à sa graine',
+    description:
+      'Commander de loin une plante qu’on ne voit pas toujours pousser.',
+    levelIds: [
+      'salle-41',
+      'salle-42',
+      'salle-43',
+      'salle-44',
+      'salle-45',
+      'salle-46',
+    ],
+  },
+  {
+    id: 'chapitre-11',
+    index: 11,
+    roman: 'XI',
+    title: 'Les Jumelles',
+    newElement: 'Plantes jumelles : elles poussent et se referment ensemble, ou pas du tout',
+    description:
+      'Vouloir l’une et devoir faire avec l’autre.',
+    levelIds: [
+      'salle-47',
+      'salle-48',
+      'salle-49',
+      'salle-50',
+      'salle-51',
+      'salle-52',
+    ],
+  },
+  {
+    id: 'chapitre-12',
+    index: 12,
+    roman: 'XII',
+    title: 'Les Dalles fendues',
+    newElement: 'Dalles fendues : elles portent Bruine une fois, puis cèdent',
+    description:
+      'Choisir le moment où l’on coupe son propre chemin, et ce qu’on fait tomber avec.',
+    levelIds: [
+      'salle-53',
+      'salle-54',
+      'salle-55',
+      'salle-56',
+      'salle-57',
+      'salle-58',
+    ],
+  },
+  {
+    id: 'chapitre-13',
+    index: 13,
+    roman: 'XIII',
+    title: 'Les Vannes de Rosée',
+    newElement: 'Vannes de trop-plein : elles s’ouvrent quand le bassin est plein',
+    description:
+      'Rendre toute l’eau, et trouver comment passer sans elle.',
+    levelIds: [
+      'salle-59',
+      'salle-60',
+      'salle-61',
+      'salle-62',
+      'salle-63',
+      'salle-64',
+    ],
+  },
+  {
+    id: 'chapitre-14',
+    index: 14,
+    roman: 'XIV',
+    title: 'L’Eau bleue',
+    newElement: 'Une troisième eau dans la pierre',
+    description:
+      'Tenir trois comptes à la fois, avec des plantes qui boivent dans plusieurs veines.',
+    levelIds: [
+      'salle-65',
+      'salle-66',
+      'salle-67',
+      'salle-68',
+      'salle-69',
+      'salle-70',
+      'salle-71',
+    ],
+  },
+  {
+    id: 'chapitre-15',
+    index: 15,
+    roman: 'XV',
+    title: 'Les Plantes debout',
+    newElement: 'Des plantes déjà debout à l’arrivée : leur eau est prise d’avance',
+    description:
+      'Démonter ce que d’autres ont laissé avant de pouvoir construire.',
+    levelIds: [
+      'salle-72',
+      'salle-73',
+      'salle-74',
+      'salle-75',
+      'salle-76',
+      'salle-77',
+      'salle-78',
+    ],
+  },
+  {
+    id: 'chapitre-16',
+    index: 16,
+    roman: 'XVI',
+    title: 'La Ville haute',
+    newElement: 'Les mécanismes de la ville se répondent deux à deux',
+    description:
+      'Combiner ce que chaque quartier enseignait seul.',
+    levelIds: [
+      'salle-79',
+      'salle-80',
+      'salle-81',
+      'salle-82',
+      'salle-83',
+      'salle-84',
+      'salle-85',
+    ],
+  },
+  {
+    id: 'chapitre-17',
+    index: 17,
+    roman: 'XVII',
+    title: 'L’Ascension',
+    newElement: 'Plus haut, plus long, plus serré',
+    description:
+      'Tenir un plan de bout en bout.',
+    levelIds: [
+      'salle-86',
+      'salle-87',
+      'salle-88',
+      'salle-89',
+      'salle-90',
+      'salle-91',
+      'salle-92',
+    ],
+  },
+  {
+    id: 'chapitre-18',
+    index: 18,
+    roman: 'XVIII',
+    title: 'Le Seuil',
+    newElement: 'Les dernières portes, puis le jardin',
+    description:
+      'Tout ce que Bruine a appris, puis ce qu’il lui reste à comprendre.',
+    levelIds: [
+      'salle-93',
+      'salle-94',
+      'salle-95',
+      'salle-96',
+      'salle-97',
+      'salle-98',
+      'salle-99',
+      'salle-100',
+    ],
   },
 ];
 

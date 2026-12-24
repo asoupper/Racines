@@ -126,7 +126,29 @@
 .bruine-step-alt { animation-direction: reverse; animation-delay: 60ms; }
 .bruine-blink { animation: bruine-blink 4.3s linear infinite; transform-origin: 0 -31px; }
 
-/* Éveil de la salle 1 : l'eau de la jauge perle goutte à goutte. */
+@keyframes bruine-hop {
+  0%, 60%, 100% { transform: translateY(0); }
+  15% { transform: translateY(-9px); }
+  30% { transform: translateY(0); }
+  45% { transform: translateY(-5px); }
+}
+
+@keyframes bruine-tap {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-3.5px); }
+}
+
+.bruine-hop { animation: bruine-hop 900ms ease-in-out; }
+.bruine-tap { animation: bruine-tap 380ms ease-in-out infinite; }
+
+/* Éveil d'une salle : une onde part des mains de Bruine, puis l'eau perle dans la jauge. */
+@keyframes wake-ring {
+  from { transform: scale(0); opacity: 0.85; }
+  to { transform: scale(1); opacity: 0.1; }
+}
+
+.wake-ring { animation: wake-ring linear both; }
+
 @keyframes drop-bead {
   from { opacity: 0; transform: translateY(-7px) scale(0.3); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -141,10 +163,26 @@
   .bruine-breath,
   .bruine-step,
   .bruine-blink,
+  .bruine-hop,
+  .bruine-tap,
+  .wake-ring,
   .drop-bead {
     animation: none !important;
   }
   .plant-close {
     display: none;
   }
+}
+
+/* Pousse nouvelle : elle bouge un peu, toute seule */
+.new-sprout > path {
+  transform-origin: 0 0;
+  animation: sprout-sway 3.6s ease-in-out infinite;
+}
+@keyframes sprout-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-sprout > path { animation: none; }
 }
