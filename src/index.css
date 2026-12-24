@@ -173,3 +173,16 @@
     display: none;
   }
 }
+
+/* Pousse nouvelle : elle bouge un peu, toute seule */
+.new-sprout > path {
+  transform-origin: 0 0;
+  animation: sprout-sway 3.6s ease-in-out infinite;
+}
+@keyframes sprout-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-sprout > path { animation: none; }
+}

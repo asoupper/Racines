@@ -20,13 +20,24 @@ export function cloneState(state: GameState): GameState {
       Object.entries(state.blocks).map(([k, v]) => [k, { ...v }])
     ),
     latchedPlates: { ...state.latchedPlates },
+    brokenSlabs: { ...state.brokenSlabs },
   };
 }
 
 export function createInitialState(level: LevelDef): GameState {
   const rootLengths: Record<string, number> = {};
   for (const r of level.roots) {
-    rootLengths[r.id] = 0;
+    rootLengths[r.id] = r.startLength ?? 0;
+  }
+  const latchedPlates: Record<string, boolean> = {};
+  for (const p of level.plates) {
+    if (p.type !== 'latch') continue;
+    const covered = level.roots.some((r) =>
+      r.path
+        .slice(0, r.startLength ?? 0)
+        .some((pt) => pt.x === p.pos.x && pt.y === p.pos.y)
+    );
+    if (covered) latchedPlates[p.id] = true;
   }
   const blocks: Record<string, Point> = {};
   for (const b of level.blocks) {
@@ -38,7 +49,8 @@ export function createInitialState(level: LevelDef): GameState {
     facing: 1,
     rootLengths,
     blocks,
-    latchedPlates: {},
+    latchedPlates,
+    brokenSlabs: {},
   };
 }
 
@@ -124,6 +136,16 @@ export function isPlateActive(
     const water = getWaterStatus(level, state);
     return (water[zid]?.remainingDrops ?? 1) === 0;
   }
+  if (plate.type === 'full') {
+    const zid = plate.zoneId ?? getZoneAt(level, plate.pos.x, plate.pos.y);
+    return getWaterStatus(level, state)[zid]?.usedDrops === 0;
+  }
+  if (plate.type === 'weight') {
+    return (
+      (state.creaturePos.x === plate.pos.x && state.creaturePos.y === plate.pos.y) ||
+      getBlockAt(state, plate.pos.x, plate.pos.y) !== null
+    );
+  }
   const segMap = segments ?? getActiveSegmentsMap(level, state);
   return segMap.has(`${plate.pos.x},${plate.pos.y}`);
 }
@@ -154,6 +176,14 @@ export function isInBounds(level: LevelDef, x: number, y: number): boolean {
   return x >= 0 && x < level.width && y >= 0 && y < level.height;
 }
 
+/** Dalle fendue encore en place. */
+export function isIntactSlab(level: LevelDef, state: GameState, x: number, y: number): boolean {
+  return (
+    !state.brokenSlabs[`${x},${y}`] &&
+    Boolean(level.slabs?.some((p) => p.x === x && p.y === y))
+  );
+}
+
 export function isSolidForSupport(
   level: LevelDef,
   state: GameState,
@@ -164,6 +194,7 @@ export function isSolidForSupport(
   if (!isInBounds(level, x, y)) return false;
   const cell = level.cells[y][x];
   if (cell === 'stone') return true;
+  if (isIntactSlab(level, state, x, y)) return true;
   const door = level.doors.find((d) => d.pos.x === x && d.pos.y === y);
   if (door && !isDoorOpen(level, state, door.id, segments)) return true;
   const segMap = segments ?? getActiveSegmentsMap(level, state);
@@ -182,6 +213,7 @@ export function isPassableForCreature(
   if (!isInBounds(level, x, y)) return false;
   const cell = level.cells[y][x];
   if (cell === 'stone') return false;
+  if (isIntactSlab(level, state, x, y)) return false;
   const door = level.doors.find((d) => d.pos.x === x && d.pos.y === y);
   if (door && !isDoorOpen(level, state, door.id, segments)) return false;
   const segMap = segments ?? getActiveSegmentsMap(level, state);
@@ -223,19 +255,16 @@ export function applyBlockGravity(level: LevelDef, state: GameState): void {
         // Keep block above void? In practice blocks land on stone/pillars.
         break;
       }
-      // Temporarily delete self before checking support
-      const tempBlocks = { ...state.blocks };
-      delete tempBlocks[id];
-      const tempState: GameState = { ...state, blocks: tempBlocks };
-      if (isSolidForSupport(level, tempState, pos.x, belowY, segments)) {
+      // `pos` suit la chute dans l'état lui-même : les pédales et les portes la voient.
+      if (isSolidForSupport(level, state, pos.x, belowY, segments)) {
         break;
       }
       if (state.creaturePos.x === pos.x && state.creaturePos.y === belowY) {
         break;
       }
-      pos.y = belowY;
+      pos = { x: pos.x, y: belowY };
+      state.blocks[id] = pos;
     }
-    state.blocks[id] = pos;
   }
 }
 
@@ -271,6 +300,35 @@ export function applyCreatureGravity(level: LevelDef, state: GameState): void {
   state.creaturePos = { ...state.lastSafePos };
 }
 
+/**
+ * Fait tomber ce qui n'est plus porté. Une chute peut enfoncer ou relâcher une pédale,
+ * donc ouvrir une porte qui portait autre chose : on recommence jusqu'à l'équilibre.
+ */
+function settle(level: LevelDef, state: GameState): void {
+  const key = () =>
+    `${state.creaturePos.x},${state.creaturePos.y}|` +
+    Object.values(state.blocks).map((p) => `${p.x},${p.y}`).join(';');
+  for (let i = 0; i < 8; i++) {
+    const before = key();
+    applyBlockGravity(level, state);
+    applyCreatureGravity(level, state);
+    if (key() === before) return;
+  }
+}
+
+/** La dalle fendue que la créature vient de quitter tombe, puis tout se repose. */
+function finishAction(level: LevelDef, before: GameState, state: GameState): void {
+  settle(level, state);
+  const from = before.creaturePos;
+  if (
+    (state.creaturePos.x !== from.x || state.creaturePos.y !== from.y) &&
+    isIntactSlab(level, state, from.x, from.y - 1)
+  ) {
+    state.brokenSlabs[`${from.x},${from.y - 1}`] = true;
+    settle(level, state);
+  }
+}
+
 export function moveCreature(
   level: LevelDef,
   state: GameState,
@@ -288,9 +346,7 @@ export function moveCreature(
 
   const prevSafe = { ...next.lastSafePos };
   next.creaturePos = { x: targetX, y: targetY };
-  // Un bloc arrêté par la tête de la créature reprend sa chute dès qu'elle s'écarte.
-  applyBlockGravity(level, next);
-  applyCreatureGravity(level, next);
+  finishAction(level, state, next);
 
   const fellToVoid =
     next.creaturePos.x === prevSafe.x &&
@@ -309,10 +365,11 @@ export function getRootCommandPoint(level: LevelDef, state: GameState, rootId: s
   const root = level.roots.find((r) => r.id === rootId);
   if (!root) return { x: -99, y: -99 };
   const len = state.rootLengths[rootId] ?? 0;
-  if (len === 0) return root.seedPos;
+  const seed = root.conduitPos ?? root.seedPos;
+  if (len === 0) return seed;
   const tip = root.path[len - 1];
   if (chebyshevDistance(state.creaturePos, tip) <= 2) return tip;
-  if (chebyshevDistance(state.creaturePos, root.seedPos) <= 2) return root.seedPos;
+  if (chebyshevDistance(state.creaturePos, seed) <= 2) return seed;
   return tip;
 }
 
@@ -332,7 +389,7 @@ export function isGraftFed(
   return Boolean(seg && seg.rootId !== root.id);
 }
 
-export function isRootInRange(
+function isSingleRootInRange(
   level: LevelDef,
   state: GameState,
   rootId: string,
@@ -342,12 +399,24 @@ export function isRootInRange(
   if (!root) return false;
   if (!isGraftFed(level, state, root)) return false;
   if (mode === 'global') return true;
-  if (chebyshevDistance(state.creaturePos, root.seedPos) <= 2) return true;
+  if (chebyshevDistance(state.creaturePos, root.conduitPos ?? root.seedPos) <= 2) return true;
   const len = state.rootLengths[rootId] ?? 0;
   if (len > 0 && chebyshevDistance(state.creaturePos, root.path[len - 1]) <= 2) {
     return true;
   }
   return false;
+}
+
+/** Une plante jumelle répond dès que l'une des deux est à portée. */
+export function isRootInRange(
+  level: LevelDef,
+  state: GameState,
+  rootId: string,
+  mode: ControlMode
+): boolean {
+  if (isSingleRootInRange(level, state, rootId, mode)) return true;
+  const twinId = level.roots.find((r) => r.id === rootId)?.twinId;
+  return twinId !== undefined && isSingleRootInRange(level, state, twinId, mode);
 }
 
 export function getTargetableRootIds(
@@ -356,6 +425,11 @@ export function getTargetableRootIds(
   mode: ControlMode
 ): string[] {
   return level.roots
+    // Deux jumelles ne font qu'une cible : la première déclarée.
+    .filter(
+      (r, i) =>
+        !r.twinId || level.roots.findIndex((t) => t.id === r.twinId) > i
+    )
     .filter((r) => isRootInRange(level, state, r.id, mode))
     .map((r) => r.id);
 }
@@ -408,6 +482,48 @@ export function growRoot(
   if (!isRootInRange(level, state, rootId, mode)) {
     return { state, outcome: { status: 'out_of_range' } };
   }
+  const first = extendRoot(level, state, root);
+  if (first.outcome.status !== 'ok') return { state, outcome: first.outcome };
+  const outcome = { ...first.outcome };
+  let next = first.state;
+
+  const twin = level.roots.find((r) => r.id === root.twinId);
+  if (twin) {
+    const second = extendRoot(level, next, twin);
+    if (second.outcome.status !== 'ok') return { state, outcome: second.outcome };
+    next = second.state;
+    outcome.pushedBlock ||= second.outcome.pushedBlock;
+    outcome.latchedPlate ||= second.outcome.latchedPlate;
+    outcome.carriedCreature ||= second.outcome.carriedCreature;
+  }
+
+  finishAction(level, state, next);
+
+  // Une pierre d'eau ne quitte pas une veine qui a besoin de sa goutte.
+  if (outcome.pushedBlock && level.blocks.some((b) => b.kind === 'water')) {
+    const water = getWaterStatus(level, next);
+    if (level.zones.some((z) => water[z.id].usedDrops > water[z.id].maxDrops)) {
+      const len = state.rootLengths[rootId] ?? 0;
+      return {
+        state,
+        outcome: {
+          status: 'blocked',
+          tipPos: len === 0 ? root.seedPos : root.path[len - 1],
+        },
+      };
+    }
+  }
+
+  return { state: next, outcome };
+}
+
+/** Ajoute un segment sans faire retomber quoi que ce soit. */
+function extendRoot(
+  level: LevelDef,
+  state: GameState,
+  root: RootDef
+): { state: GameState; outcome: GrowOutcome } {
+  const rootId = root.id;
 
   const len = state.rootLengths[rootId] ?? 0;
   if (len >= root.path.length) {
@@ -430,7 +546,11 @@ export function growRoot(
     return { state, outcome: { status: 'blocked', tipPos: prevCell } };
   }
   const cellKind = level.cells[nextCell.y][nextCell.x];
-  if (cellKind === 'stone' || cellKind === 'void') {
+  if (
+    cellKind === 'stone' ||
+    cellKind === 'void' ||
+    isIntactSlab(level, state, nextCell.x, nextCell.y)
+  ) {
     return { state, outcome: { status: 'blocked', tipPos: prevCell } };
   }
   const doorAtNext = level.doors.find(
@@ -478,7 +598,7 @@ export function growRoot(
       return { state, outcome: { status: 'blocked', tipPos: prevCell } };
     }
     const destKind = level.cells[pushTo.y][pushTo.x];
-    if (destKind === 'stone') {
+    if (destKind === 'stone' || isIntactSlab(level, state, pushTo.x, pushTo.y)) {
       return { state, outcome: { status: 'blocked', tipPos: prevCell } };
     }
     const doorAtPush = level.doors.find(
@@ -516,22 +636,6 @@ export function growRoot(
     latchedPlate = true;
   }
 
-  if (pushedBlock) {
-    applyBlockGravity(level, nextState);
-    if (blockId) {
-      const blockDef = level.blocks.find((b) => b.id === blockId);
-      if (blockDef?.kind === 'water') {
-        const postWater = getWaterStatus(level, nextState);
-        for (const z of level.zones) {
-          if (postWater[z.id].usedDrops > postWater[z.id].maxDrops) {
-            return { state, outcome: { status: 'blocked', tipPos: prevCell } };
-          }
-        }
-      }
-    }
-  }
-  applyCreatureGravity(level, nextState);
-
   return {
     state: nextState,
     outcome: { status: 'ok', pushedBlock, latchedPlate, carriedCreature },
@@ -559,6 +663,9 @@ export function retractRoot(
 
   const nextState = cloneState(state);
   nextState.rootLengths[rootId] = len - 1;
+  if (root.twinId) {
+    nextState.rootLengths[root.twinId] = Math.max(0, (nextState.rootLengths[root.twinId] ?? 0) - 1);
+  }
 
   // Cascade-wilt any graft roots that are no longer fed by an active segment
   let wilted = true;
@@ -575,8 +682,7 @@ export function retractRoot(
     }
   }
 
-  applyBlockGravity(level, nextState);
-  applyCreatureGravity(level, nextState);
+  finishAction(level, state, nextState);
 
   return { state: nextState, outcome: { status: 'ok', freedZoneId } };
 }
@@ -599,6 +705,11 @@ export function getRetractionPreview(
   const simState = cloneState(state);
   simState.rootLengths[rootId] = len - 1;
   const cascadingSegments: Point[] = [];
+  const twin = level.roots.find((r) => r.id === root.twinId);
+  if (twin && (state.rootLengths[twin.id] ?? 0) > 0) {
+    simState.rootLengths[twin.id] -= 1;
+    cascadingSegments.push(twin.path[simState.rootLengths[twin.id]]);
+  }
   let wilted = true;
   while (wilted) {
     wilted = false;
