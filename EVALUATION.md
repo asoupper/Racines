@@ -170,7 +170,7 @@ Ce document sert à évaluer objectivement chacune des **100 salles** (Chapitres
 | **54** | Une dalle sur deux | | | | | | | |
 | **55** | Sans retour | | | | | | | |
 | **56** | Jusqu'à neuf | | | | | | | |
-| **57** | Les Refermées | | | | | | | |
+| **57** | La Dalle suivante | | | | | | | |
 | **58** | L'Autre Calebasse | | | | | | | |
 
 ### Chapitre XIII · Les Vannes de Rosée *(Vannes de trop-plein : elles s’ouvrent quand le bassin est plein)*
