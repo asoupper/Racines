@@ -65,3 +65,86 @@
     animation: none !important;
   }
 }
+
+/* Plantes : la tige avance, les feuilles s'ouvrent ; au repli, l'inverse. */
+@keyframes leaf-open {
+  from { transform: scale(0.08) rotate(-14deg); }
+  70% { transform: scale(1.08) rotate(2deg); }
+  to { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes leaf-close {
+  from { transform: scale(1); }
+  to { transform: scale(0.06); }
+}
+
+@keyframes stem-open {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes stem-close {
+  0%, 35% { stroke-dashoffset: 0; opacity: 1; }
+  99% { opacity: 1; }
+  100% { stroke-dashoffset: 1; opacity: 0; }
+}
+
+@keyframes pad-open {
+  from { opacity: 0; }
+}
+
+@keyframes pad-close {
+  to { opacity: 0; }
+}
+
+.plant-stem { stroke-dasharray: 1; }
+.plant-open .plant-stem { animation: stem-open 150ms ease-out both; }
+.plant-open .plant-leaf { animation: leaf-open 260ms ease-out both; }
+.plant-open .plant-pad { animation: pad-open 200ms ease-out; }
+.plant-close .plant-stem { animation: stem-close 340ms ease-in both; }
+.plant-close .plant-leaf { animation: leaf-close 230ms ease-in both; }
+.plant-close .plant-pad { animation: pad-close 160ms ease-in both; }
+
+/* Bruine */
+@keyframes bruine-breath {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(0.9px); }
+}
+
+@keyframes bruine-step {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(3px, -3px); }
+}
+
+@keyframes bruine-blink {
+  0%, 95%, 100% { transform: scaleY(1); }
+  97.5% { transform: scaleY(0.1); }
+}
+
+.bruine-breath { animation: bruine-breath 2.6s ease-in-out infinite; }
+.bruine-step { animation: bruine-step 190ms ease-in-out; }
+.bruine-step-alt { animation-direction: reverse; animation-delay: 60ms; }
+.bruine-blink { animation: bruine-blink 4.3s linear infinite; transform-origin: 0 -31px; }
+
+/* Éveil de la salle 1 : l'eau de la jauge perle goutte à goutte. */
+@keyframes drop-bead {
+  from { opacity: 0; transform: translateY(-7px) scale(0.3); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.drop-bead { animation: drop-bead 340ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .plant-open .plant-stem,
+  .plant-open .plant-leaf,
+  .plant-open .plant-pad,
+  .bruine-breath,
+  .bruine-step,
+  .bruine-blink,
+  .drop-bead {
+    animation: none !important;
+  }
+  .plant-close {
+    display: none;
+  }
+}

@@ -18,6 +18,9 @@ import {
   RetractionPreview,
   ZoneDef,
 } from '../engine/types';
+import { Bruine, BruinePose, BruineRegret } from './Bruine';
+import { PlantSegment, PlantSpecies } from './PlantSegment';
+import { soundEngine } from '../engine/audio';
 
 interface GameCanvasProps {
   level: LevelDef;
@@ -36,6 +39,129 @@ interface GameCanvasProps {
 const CELL = 56;
 const PAD_X = 28;
 const PAD_Y = 28;
+
+const SPECIES: PlantSpecies[] = ['ronde', 'lance', 'fougere'];
+
+/** Seule salle qui s'affiche endormie : la veine s'allume au premier geste. */
+const AWAKENING_LEVEL_ID = 'salle-1';
+const AWAKENING_MS_PER_CELL = 90;
+
+interface ClosingSegment {
+  key: string;
+  rootId: string;
+  idx: number;
+}
+
+/** Déduit l'attitude de Bruine et les segments en train de se refermer de deux états successifs. */
+function useSceneMotion(level: LevelDef, state: GameState) {
+  const [pose, setPose] = React.useState<BruinePose>('repos');
+  const [fallCells, setFallCells] = React.useState(0);
+  const [closing, setClosing] = React.useState<ClosingSegment[]>([]);
+  const prevRef = React.useRef({ levelId: level.id, state });
+  const seqRef = React.useRef(0);
+  const poseTimer = React.useRef<number | undefined>(undefined);
+  const closeTimers = React.useRef<Set<number>>(new Set());
+
+  React.useLayoutEffect(() => {
+    const prev = prevRef.current;
+    prevRef.current = { levelId: level.id, state };
+    if (prev.levelId !== level.id) {
+      window.clearTimeout(poseTimer.current);
+      setPose('repos');
+      setClosing([]);
+      return;
+    }
+    if (prev.state === state) return;
+
+    let grown = 0;
+    const closed: ClosingSegment[] = [];
+    for (const root of level.roots) {
+      const before = prev.state.rootLengths[root.id] ?? 0;
+      const after = state.rootLengths[root.id] ?? 0;
+      grown += Math.max(0, after - before);
+      for (let idx = after; idx < before; idx++) {
+        closed.push({ key: `${root.id}-${idx}-${seqRef.current++}`, rootId: root.id, idx });
+      }
+    }
+    if (closed.length > 0) {
+      setClosing((list) => [...list, ...closed]);
+      const keys = new Set(closed.map((c) => c.key));
+      const timer = window.setTimeout(() => {
+        closeTimers.current.delete(timer);
+        setClosing((list) => list.filter((c) => !keys.has(c.key)));
+      }, 340);
+      closeTimers.current.add(timer);
+    }
+
+    const drop = prev.state.creaturePos.y - state.creaturePos.y;
+    const walked = prev.state.creaturePos.x !== state.creaturePos.x;
+    // Une rétraction d'une case la repose en douceur : ce n'est pas une chute.
+    const fell = drop > 1 || (drop === 1 && closed.length === 0);
+    let next: BruinePose | null = null;
+    let duration = 0;
+    if (fell) {
+      setFallCells(drop);
+      next = 'chute';
+      duration = 200 + 75 * drop;
+    } else if (grown > 0) {
+      next = 'reveil';
+      duration = 420;
+    } else if (closed.length > 0) {
+      next = 'referme';
+      duration = 480;
+    } else if (walked) {
+      next = 'marche';
+      duration = 210;
+    }
+    if (next) {
+      window.clearTimeout(poseTimer.current);
+      setPose(next);
+      poseTimer.current = window.setTimeout(() => setPose('repos'), duration);
+    }
+  }, [level, state]);
+
+  React.useEffect(
+    () => () => {
+      window.clearTimeout(poseTimer.current);
+      closeTimers.current.forEach((t) => window.clearTimeout(t));
+    },
+    []
+  );
+
+  return { pose, fallCells, closing };
+}
+
+/** Vrai tant que la salle 1 n'a pas encore été touchée ; `waking` pendant que l'onde se propage. */
+function useAwakening(level: LevelDef, state: GameState) {
+  const untouched =
+    level.id === AWAKENING_LEVEL_ID &&
+    state.creaturePos.x === level.startPos.x &&
+    state.creaturePos.y === level.startPos.y &&
+    Object.values(state.rootLengths).every((len) => len === 0);
+  const [awakeLevelId, setAwakeLevelId] = React.useState<string | null>(null);
+  const [waking, setWaking] = React.useState(false);
+  const asleep = untouched && awakeLevelId !== level.id;
+
+  React.useLayoutEffect(() => {
+    if (level.id !== AWAKENING_LEVEL_ID) {
+      setAwakeLevelId(null);
+      setWaking(false);
+      return;
+    }
+    if (untouched || awakeLevelId === level.id) return;
+    setAwakeLevelId(level.id);
+    setWaking(true);
+    soundEngine.playAwakening();
+  }, [level.id, untouched, awakeLevelId]);
+
+  React.useEffect(() => {
+    if (!waking) return;
+    const timer = window.setTimeout(() => setWaking(false), 1900);
+    return () => window.clearTimeout(timer);
+  }, [waking]);
+
+  return { asleep, waking };
+}
 
 function toPx(x: number, y: number, height: number): { cx: number; cy: number; left: number; top: number } {
   const left = PAD_X + x * CELL;
@@ -94,6 +220,7 @@ function ZoneDropletCluster({
   anchorX,
   anchorY,
   illuminated,
+  beading,
 }: {
   zone: ZoneDef;
   maxDrops: number;
@@ -101,6 +228,8 @@ function ZoneDropletCluster({
   anchorX: number;
   anchorY: number;
   illuminated: boolean;
+  /** Les gouttes perlent une à une (éveil de la salle 1). */
+  beading: boolean;
 }) {
   const isEmerald = zone.palette === 'emerald';
   const activeFill = isEmerald ? '#5EEAD4' : '#FCD34D';
@@ -139,13 +268,17 @@ function ZoneDropletCluster({
           <g key={idx} transform={`translate(${dx}, ${dy})`}>
             {/* Teardrop shape */}
             <path
+              className={beading && isFull ? 'drop-bead' : undefined}
               d="M 0 -7 C 3.2 -2.8, 4.8 0.5, 4.8 3 A 4.8 4.8 0 1 1 -4.8 3 C -4.8 0.5, -3.2 -2.8, 0 -7 Z"
               fill={isFull ? activeFill : isRecoveringSlot ? `${activeFill}66` : 'rgba(17,21,24,0.55)'}
               stroke={isFull ? activeStroke : isRecoveringSlot ? activeFill : 'rgba(255,255,255,0.16)'}
               strokeWidth={1.2}
-              style={{ transition: 'fill 180ms ease, stroke 180ms ease' }}
+              style={{
+                transition: 'fill 180ms ease, stroke 180ms ease',
+                animationDelay: beading ? `${650 + idx * 260}ms` : undefined,
+              }}
             />
-            {isFull && (
+            {isFull && !beading && (
               <circle cx={-1.3} cy={2.2} r={1.1} fill="#FFFFFF" opacity={0.65} />
             )}
           </g>
@@ -177,6 +310,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   const svgWidth = level.width * CELL + PAD_X * 2;
   const svgHeight = level.height * CELL + PAD_Y * 2;
+
+  const { pose, fallCells, closing } = useSceneMotion(level, state);
+  const { asleep, waking } = useAwakening(level, state);
 
   const waterStatus = getWaterStatus(level, state);
   const targetableIds = getTargetableRootIds(level, state, mode);
@@ -272,6 +408,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   }, [level, zoneDividerX, zoneDividerY, svgWidth, waterStatus]);
 
   const creaturePx = toPx(state.creaturePos.x, state.creaturePos.y, level.height);
+  const creatureZone = level.zones.find(
+    (z) => z.id === getZoneAt(level, state.creaturePos.x, state.creaturePos.y)
+  );
+  // Chapitres I-II, III-V, puis VI-VII
+  const regret: BruineRegret =
+    level.index <= 8 ? 'retient' : level.index <= 21 ? 'detourne' : 'presse';
 
   return (
     <div className="relative w-full flex items-center justify-center select-none">
@@ -280,6 +422,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         className="w-full max-w-[780px] max-h-[68vh] h-auto rounded-xl bg-[#161B1E] border border-white/8 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
         role="img"
         aria-label={`Salle ${level.index} : ${level.title}`}
+        data-target={selectedTargetId ?? undefined}
       >
         <defs>
           <radialGradient id="ruinAmbient" cx="50%" cy="42%" r="65%">
@@ -403,7 +546,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const zoneId = getZoneAt(level, x, y);
             const zone = level.zones.find((z) => z.id === zoneId)!;
             const status = waterStatus[zoneId];
-            const isDry = status.remainingDrops === 0;
+            const isDry = asleep || status.remainingDrops === 0;
+            const wakeDelay = waking
+              ? Math.hypot(x - level.startPos.x, y - level.startPos.y + 1) * AWAKENING_MS_PER_CELL
+              : 0;
             const isIlluminated =
               showRetractPreview && retractionPreview?.zoneId === zoneId;
 
@@ -428,7 +574,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   fill={fill}
                   stroke={isIlluminated ? (zone.palette === 'emerald' ? '#5EEAD4' : '#FCD34D') : edge}
                   strokeWidth={isIlluminated ? 1.4 : 1}
-                  style={{ transition: 'fill 240ms ease, stroke 180ms ease' }}
+                  style={{ transition: `fill ${waking ? 420 : 240}ms ease ${wakeDelay}ms, stroke 180ms ease ${wakeDelay}ms` }}
                 />
                 {/* Bevel highlight on top edge of exposed stone */}
                 {y + 1 < level.height && level.cells[y + 1][x] !== 'stone' && (
@@ -440,10 +586,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     rx={1.5}
                     fill={isDry ? '#786F63' : zone.palette === 'emerald' ? '#3B746E' : '#A9733C'}
                     opacity={0.75}
+                    style={{ transition: `fill 240ms ease ${wakeDelay}ms` }}
                   />
                 )}
                 {/* Dry stone crack pattern */}
-                {isDry && (
+                {(isDry || level.id === AWAKENING_LEVEL_ID) && (
                   <rect
                     x={left + 1}
                     y={top + 1}
@@ -451,6 +598,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     height={CELL - 2}
                     fill="url(#dryCracks)"
                     rx={3}
+                    opacity={isDry ? 1 : 0}
+                    style={{ transition: `opacity 420ms ease ${wakeDelay}ms` }}
                   />
                 )}
               </g>
@@ -510,7 +659,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const archPath = `M ${left + 5} ${top + CELL - 3} L ${left + 5} ${top + 22} A 23 19 0 0 1 ${left + CELL - 5} ${top + 22} L ${left + CELL - 5} ${top + CELL - 3} Z`;
             return (
               <g key={`exit-${x}-${y}`}>
-                <title>Sortie ouverte — amener la créature ici</title>
+                <title>Sortie ouverte — amener la lutine ici</title>
                 <path
                   d={archPath}
                   fill="url(#exitMist)"
@@ -909,7 +1058,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           const doorTitle = isFinalExit
             ? `Portail de sortie (${glyphLabel}) · ${
-                open ? 'ouvert — amener la créature ici' : 'scellé par le socle correspondant'
+                open ? 'ouvert — amener la lutine ici' : 'scellé par le socle correspondant'
               }`
             : `Porte de passage (${glyphLabel}) · ${
                 open ? 'herse levée — passage libre' : 'herse fermée — bloque le passage'
@@ -1209,7 +1358,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         })}
 
         {/* Active Roots (drawn procedurally, colored per segment zone!) */}
-        {level.roots.map((root) => {
+        {level.roots.map((root, rootIdx) => {
+          const species = root.isGraft ? 'fille-de-l-air' : SPECIES[rootIdx % SPECIES.length];
           const len = state.rootLengths[root.id] ?? 0;
           const seedPx = toPx(root.seedPos.x, root.seedPos.y, level.height);
           const isTargetable = targetableIds.includes(root.id);
@@ -1324,6 +1474,28 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 )}
               </g>
 
+              {/* Segments rendus : ils se referment avant de disparaître */}
+              {closing
+                .filter((c) => c.rootId === root.id && c.idx >= len && c.idx < root.path.length)
+                .map((c) => {
+                  const seg = root.path[c.idx];
+                  const prev = c.idx === 0 ? root.seedPos : root.path[c.idx - 1];
+                  const zoneId = getZoneAt(level, seg.x, seg.y);
+                  return (
+                    <g key={`closing-${c.key}`} pointerEvents="none">
+                      <PlantSegment
+                        from={toPx(prev.x, prev.y, level.height)}
+                        at={toPx(seg.x, seg.y, level.height)}
+                        cell={CELL}
+                        palette={level.zones.find((z) => z.id === zoneId)!.palette}
+                        species={species}
+                        isTip={false}
+                        closing
+                      />
+                    </g>
+                  );
+                })}
+
               {/* Active Segments */}
               {Array.from({ length: len }).map((_, idx) => {
                 const seg = root.path[idx];
@@ -1348,87 +1520,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   );
                 const isFadingForPreview = isDirectRetract || isCascadeWilt;
 
-                const sapMain =
-                  zone.palette === 'emerald' ? '#2DD4BF' : '#F59E0B';
-                const sapCore =
-                  zone.palette === 'emerald' ? '#CCFBF1' : '#FEF3C7';
-                const barkEdge =
-                  zone.palette === 'emerald' ? '#134E4A' : '#78350F';
-
-                // Solid segment pad + organic connecting stem
-                const midX = (prevPx.cx + segPx.cx) / 2;
-                const midY = (prevPx.cy + segPx.cy) / 2;
-                const perpX = prevPx.cy === segPx.cy ? 0 : 4;
-                const perpY = prevPx.cx === segPx.cx ? 0 : 4;
-
                 return (
                   <g
                     key={`seg-${root.id}-${idx}`}
-                    opacity={isFadingForPreview ? 0.34 : 1}
+                    opacity={isFadingForPreview ? 0.5 : 1}
                     style={{ transition: 'opacity 140ms ease' }}
                     className={isTip && isDryTip ? 'animate-tip-tremble' : undefined}
                     onClick={() => isTip && isTargetable && onSelectTarget(root.id)}
                   >
-                    {/* Organic curved stem linking previous node to this segment */}
-                    <path
-                      d={`M ${prevPx.cx} ${prevPx.cy} Q ${midX + perpX} ${midY + perpY} ${segPx.cx} ${segPx.cy}`}
-                      fill="none"
-                      stroke={barkEdge}
-                      strokeWidth={18}
-                      strokeLinecap="round"
+                    <PlantSegment
+                      from={prevPx}
+                      at={segPx}
+                      cell={CELL}
+                      palette={zone.palette}
+                      species={species}
+                      isTip={isTip}
+                      fading={isFadingForPreview}
                     />
-                    <path
-                      d={`M ${prevPx.cx} ${prevPx.cy} Q ${midX + perpX} ${midY + perpY} ${segPx.cx} ${segPx.cy}`}
-                      fill="none"
-                      stroke={sapMain}
-                      strokeWidth={12}
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d={`M ${prevPx.cx} ${prevPx.cy} Q ${midX + perpX} ${midY + perpY} ${segPx.cx} ${segPx.cy}`}
-                      fill="none"
-                      stroke={sapCore}
-                      strokeWidth={3}
-                      strokeLinecap="round"
-                      opacity={0.78}
-                    />
-
-                    {/* Solid walkable wooden/root crown in the cell */}
-                    <rect
-                      x={segPx.left + 4}
-                      y={segPx.top + 6}
-                      width={CELL - 8}
-                      height={CELL - 12}
-                      rx={10}
-                      fill={sapMain}
-                      fillOpacity={0.26}
-                      stroke={isFadingForPreview ? '#F87171' : sapMain}
-                      strokeWidth={isFadingForPreview ? 1.8 : 1.5}
-                      strokeDasharray={isFadingForPreview ? '4 3' : undefined}
-                    />
-                    {/* Top tread line so player clearly reads it as solid floor */}
-                    <line
-                      x1={segPx.left + 9}
-                      y1={segPx.top + 6.5}
-                      x2={segPx.left + CELL - 9}
-                      y2={segPx.top + 6.5}
-                      stroke={sapCore}
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      opacity={0.65}
-                    />
-
-                    {/* Living tip bud */}
-                    {isTip && (
-                      <circle
-                        cx={segPx.cx}
-                        cy={segPx.cy}
-                        r={8}
-                        fill={sapCore}
-                        stroke={barkEdge}
-                        strokeWidth={2}
-                      />
-                    )}
                   </g>
                 );
               })}
@@ -1443,7 +1551,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               )}
 
               {/* Targetable / Selected reticle */}
-              {isTargetable && (
+              {isTargetable && !asleep && (
                 <g
                   onClick={() => onSelectTarget(root.id)}
                   className="cursor-pointer"
@@ -1601,62 +1709,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           />
         )}
 
-        {/* Creature (Ruin Sprite) */}
-        <g
-          style={{
-            transform: `translate(${creaturePx.left}px, ${creaturePx.top}px)`,
-            transition: 'transform 130ms cubic-bezier(0.16, 1, 0.3, 1)',
-          }}
-          pointerEvents="none"
-        >
-          {/* Ground shadow */}
-          <ellipse cx={CELL / 2} cy={CELL - 5} rx={12} ry={3.5} fill="rgba(0,0,0,0.45)" />
-          {/* Cloak / Body */}
-          <path
-            d={`M ${CELL / 2 - 12} ${CELL - 7} Q ${CELL / 2 - 11} ${16} ${CELL / 2} ${13} Q ${CELL / 2 + 11} ${16} ${CELL / 2 + 12} ${CELL - 7} Q ${CELL / 2} ${CELL - 4} ${CELL / 2 - 12} ${CELL - 7} Z`}
-            fill="#EDE7DC"
-            stroke={
-              showRetractPreview && retractionPreview?.affectedCreature
-                ? '#F87171'
-                : '#23282D'
-            }
-            strokeWidth={
-              showRetractPreview && retractionPreview?.affectedCreature ? 2.4 : 1.8
-            }
-          />
-          {/* Small botanical sprout antenna */}
-          <path
-            d={`M ${CELL / 2} ${13} Q ${CELL / 2 + state.facing * 4} ${7} ${CELL / 2 + state.facing * 7} ${8}`}
-            fill="none"
-            stroke="#5EEAD4"
-            strokeWidth={2}
-            strokeLinecap="round"
-          />
-          {/* Hood face recess & luminous eyes */}
-          <ellipse
-            cx={CELL / 2 + state.facing * 3}
-            cy={25}
-            rx={6.5}
-            ry={4.8}
-            fill="#1D2226"
-          />
-          <circle cx={CELL / 2 + state.facing * 1.5} cy={25} r={1.5} fill="#FCD34D" />
-          <circle cx={CELL / 2 + state.facing * 5.2} cy={25} r={1.5} fill="#FCD34D" />
-
-          {/* Retraction fall warning arrow under creature */}
-          {showRetractPreview && retractionPreview?.affectedCreature && (
-            <path
-              d={`M ${CELL / 2} ${CELL - 2} L ${CELL / 2} ${CELL + 10} M ${CELL / 2 - 4} ${CELL + 6} L ${CELL / 2} ${CELL + 10} L ${CELL / 2 + 4} ${CELL + 6}`}
-              stroke="#F87171"
-              strokeWidth={2}
-              strokeLinecap="round"
-              fill="none"
-            />
-          )}
-        </g>
+        <Bruine
+          key={level.id}
+          left={creaturePx.left}
+          top={creaturePx.top}
+          cell={CELL}
+          facing={state.facing}
+          pose={pose}
+          regret={regret}
+          sapColor={creatureZone?.palette === 'amber' ? '#FCD34D' : '#5EEAD4'}
+          fallCells={fallCells}
+          warning={Boolean(showRetractPreview && retractionPreview?.affectedCreature)}
+        />
 
         {/* Diegetic Water Droplets on Moss Fringes per Zone (no numeric counters!) */}
-        {level.zones.map((z) => {
+        {!asleep && level.zones.map((z) => {
           const anchor = zoneAnchors[z.id];
           const status = waterStatus[z.id];
           const illuminated =
@@ -1676,6 +1743,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               anchorX={anchor.x}
               anchorY={anchor.y}
               illuminated={Boolean(illuminated)}
+              beading={waking}
             />
           );
         })}

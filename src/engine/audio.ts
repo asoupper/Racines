@@ -95,6 +95,27 @@ class SoundEngine {
     dropOsc.stop(now + 0.13);
   }
 
+  /** Salle 1 : trois gouttes perlent dans la pierre, au rythme de la jauge. */
+  public playAwakening(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const at = ctx.currentTime + 0.65 + i * 0.26;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.8, at);
+      osc.frequency.exponentialRampToValueAtTime(freq, at + 0.06);
+      gain.gain.setValueAtTime(0.001, at);
+      gain.gain.linearRampToValueAtTime(0.1, at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + 0.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + 0.52);
+    });
+  }
+
   public playDryCrack(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
