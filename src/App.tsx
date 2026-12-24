@@ -64,7 +64,18 @@ export default function App() {
   const [selectedTargetId, setSelectedTargetId] = React.useState<string | null>(
     () => pickPreferredTarget(level, createInitialState(level), 'halo', null)
   );
+  const [volume, setVolume] = React.useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('racines.volume') ?? 70);
+      if (Number.isInteger(saved) && saved >= 0 && saved <= 100) return saved;
+    } catch { /* Private browsing may disable storage. */ }
+    return 70;
+  });
   const [muted, setMuted] = React.useState(false);
+  React.useEffect(() => {
+    soundEngine.setVolume(volume / 100);
+    try { localStorage.setItem('racines.volume', String(volume)); } catch { /* Session only */ }
+  }, [volume]);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [showRetractPreview, setShowRetractPreview] = React.useState(false);
   const [dryPulse, setDryPulse] = React.useState<{
@@ -386,6 +397,8 @@ export default function App() {
   // Keyboard bindings
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement && e.target.type === 'range' &&
+          (e.key.startsWith('Arrow') || ['Tab', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key))) return;
       if (drawerOpen) return;
       if (e.key === 'Shift') {
         setShowRetractPreview(true);
@@ -485,7 +498,8 @@ export default function App() {
   ]);
 
   const toggleMute = () => {
-    const next = !muted;
+    if (volume === 0) setVolume(70);
+    const next = volume > 0 && !muted;
     setMuted(next);
     soundEngine.setMuted(next);
   };
@@ -576,23 +590,36 @@ export default function App() {
             type="button"
             onClick={toggleMute}
             className="p-2 rounded-lg text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6 transition-colors cursor-pointer"
-            aria-label={muted ? 'Activer le son' : 'Couper le son'}
-            title={muted ? 'Activer le son' : 'Couper le son'}
+            aria-label={muted || !volume ? 'Activer le son' : 'Couper le son'}
+            title={muted || !volume ? 'Activer le son' : 'Couper le son'}
           >
-            {muted ? (
+            {muted || !volume ? (
               <VolumeX className="w-4 h-4" />
             ) : (
               <Volume2 className="w-4 h-4" />
             )}
           </button>
 
+          <input
+            type="range" min="0" max="100" step="1"
+            aria-label="Volume général" aria-valuetext={`${muted ? 0 : volume} %`}
+            title={`Volume général · ${muted ? 0 : volume} %`}
+            className="w-24 h-8 cursor-pointer accent-[#5EEAD4] max-[480px]:w-20"
+            value={muted ? 0 : volume}
+            onChange={event => {
+              setVolume(event.currentTarget.valueAsNumber);
+              if (muted) toggleMute();
+            }}
+          />
           <button
             type="button"
+            aria-label="Test & Solveur"
+            title="Test & Solveur"
             onClick={() => setDrawerOpen(true)}
             className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-white/12 text-[#EDE7DC] hover:bg-white/6 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FlaskConical className="w-3.5 h-3.5 text-[#5EEAD4]" />
-            Test & Solveur
+            <span className="max-[480px]:hidden">Test & Solveur</span>
           </button>
         </div>
       </header>

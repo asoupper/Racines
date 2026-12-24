@@ -126,19 +126,11 @@
 .bruine-step-alt { animation-direction: reverse; animation-delay: 60ms; }
 .bruine-blink { animation: bruine-blink 4.3s linear infinite; transform-origin: 0 -31px; }
 
-@keyframes bruine-hop {
-  0%, 60%, 100% { transform: translateY(0); }
-  15% { transform: translateY(-9px); }
-  30% { transform: translateY(0); }
-  45% { transform: translateY(-5px); }
-}
-
 @keyframes bruine-tap {
   0%, 60%, 100% { transform: translateY(0); }
   30% { transform: translateY(-3.5px); }
 }
 
-.bruine-hop { animation: bruine-hop 900ms ease-in-out; }
 .bruine-tap { animation: bruine-tap 380ms ease-in-out infinite; }
 
 /* Éveil d'une salle : une onde part des mains de Bruine, puis l'eau perle dans la jauge. */
@@ -163,7 +155,6 @@
   .bruine-breath,
   .bruine-step,
   .bruine-blink,
-  .bruine-hop,
   .bruine-tap,
   .wake-ring,
   .drop-bead {
