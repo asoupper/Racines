@@ -24,14 +24,14 @@ interface BruineProps {
   warning: boolean;
 }
 
-const HAIR = '#8A4630';
-const HAIR_DARK = '#5C2C1F';
-const SKIN = '#D99C6C';
-const TUNIC = '#EDE7DC';
-const INK = '#1B2023';
-const GOURD = '#E2BE7E';
-const GOURD_DARK = '#8F6532';
-const PAINT = '#2C5B52';
+const HAIR = '#aa394b';
+const HAIR_DARK = '#702b4b';
+const SKIN = '#ffc48e';
+const TUNIC = '#fff2ce';
+const INK = '#30223b';
+const GOURD = '#e39756';
+const GOURD_DARK = '#ac4b42';
+const PAINT = '#fff0af';
 
 /** Mèches de la tresse, de la nuque à la pointe. */
 const BRAID: Array<[number, number, number]> = [
@@ -162,32 +162,20 @@ export const Bruine: React.FC<BruineProps> = ({
                     transition: 'transform 120ms ease-out',
                   }}
                 >
-                  <path
-                    d="M 1 -31.5 C -6 -36.5 -19.5 -31 -21 -19.5 C -22 -9.5 -11 -3 0 -7 Q -3.6 -19 1 -31.5 Z"
-                    fill={GOURD}
-                    stroke={warning ? '#F87171' : INK}
-                    strokeWidth={warning ? 2.2 : 1.5}
-                    strokeLinejoin="round"
-                  />
-                  <path d="M -1 -29.5 Q -5.8 -19 -2 -8" fill="none" stroke={GOURD_DARK} strokeWidth={2} strokeLinecap="round" />
-                  {/* Feuilles peintes du jardin d'avant */}
-                  <g transform="translate(-1.6, 0)">
-                  <path d="M -9 -10 Q -14.5 -17 -11.5 -27" fill="none" stroke={PAINT} strokeWidth={1.4} strokeLinecap="round" />
-                  <path d="M -12.6 -18 q -5.4 -0.6 -5.6 -5.4 q 5 0.2 5.6 5.4 Z" fill={PAINT} />
-                  <path d="M -12.4 -20.6 q 0.4 -4.8 5 -5.2 q 0.2 4.4 -5 5.2 Z" fill={PAINT} />
-                  <path d="M -10.8 -13.4 q -5 1.2 -6.8 -2.6 q 4.4 -1.8 6.8 2.6 Z" fill={PAINT} />
-                  </g>
+                  <path d="M0 -31Q-18 -33 -20 -19Q-19 -7 -3 -6L1 -9Z"
+                    fill={GOURD} stroke={warning ? '#ff7267' : INK} strokeWidth={warning ? 2.2 : 1.3}/>
+                  <path d="M-20 -19Q-13 -12 -4 -14L-3 -6Q-19 -8 -20 -19" fill={GOURD_DARK}/>
+                  <path d="M-17 -24L-9 -28L-11 -21L-17 -18Z" fill={PAINT}/>
+                  <path d="M-18 -17L-12 -19L-13 -14Z" fill={PAINT}/>
                 </g>
 
-                {/* Tunique */}
-                <path
-                  d="M -0.5 -24 Q 4 -26.5 8 -23.5 Q 9.6 -15 11.5 -7.6 Q 4 -4.6 -5 -7.4 Q -1.6 -15 -0.5 -24 Z"
-                  fill={TUNIC}
-                  stroke={warning ? '#F87171' : INK}
-                  strokeWidth={warning ? 2.2 : 1.4}
-                  strokeLinejoin="round"
-                />
-                <path d="M -3.2 -11.2 Q 4 -8.6 10.4 -11.2" fill="none" stroke={GOURD_DARK} strokeWidth={1.4} strokeLinecap="round" />
+                {/* Manteau en pétales et foulard au vent */}
+                <path d="M-3 -26L9 -24L15 -7Q3 -2 -12 -7Z" fill={TUNIC}
+                  stroke={warning ? '#ff786e' : INK} strokeWidth={warning ? 2.5 : 1.3}/>
+                <path d="M1 -24L4 -6L-11 -7Z" fill="#e99973"/>
+                <path d="M6 -21L14 -8L6 -7Z" fill="#ffd390"/>
+                <path d="M-2 -24Q-17 -18 -25 -26Q-19 -27 -17 -32Q-10 -26 -2 -27Z" fill="#e94950" stroke={INK} strokeWidth="1"/>
+                <path d="M-5 -26L12 -25L10 -21L0 -19Z" fill="#ed5153"/>
 
                 {/* Tresse ; sa pointe verdit quand une plante se relève */}
                 <g
@@ -214,20 +202,22 @@ export const Bruine: React.FC<BruineProps> = ({
                   <g style={{ transform: ear, transformOrigin: '-1px -31px', transition: 'transform 260ms ease-out' }}>
                     <path d="M -2 -28.5 Q -9 -30 -14.5 -35.5 Q -7 -36.5 -1 -34 Z" fill={SKIN} stroke={INK} strokeWidth={1.1} strokeLinejoin="round" />
                   </g>
-                  <ellipse cx={4.5} cy={-32} rx={10} ry={9} fill={SKIN} stroke={INK} strokeWidth={1.3} />
-                  <path
-                    d="M -5.8 -31 C -7.6 -41 -0.5 -44.5 5.5 -43.4 C 12.5 -42.8 16 -38 14.4 -33.6 Q 11.5 -38 6.5 -37.8 Q 1 -37.4 -1.4 -31.8 Q -2.6 -28.8 -4 -27.6 Q -5.4 -28.8 -5.8 -31 Z"
-                    fill={HAIR}
-                    stroke={INK}
-                    strokeWidth={1.1}
-                    strokeLinejoin="round"
-                  />
+                  <path d="M-8 -30Q-9 -44 4 -46Q17 -44 17 -32Q15 -23 5 -23Q-4 -23 -8 -30Z"
+                    fill={HAIR_DARK} stroke={INK} strokeWidth="1.4"/>
+                  <path d="M-8 -30Q-10 -40 -4 -45L6 -48L15 -42L17 -34L3 -37Z" fill={HAIR}/>
+                  <path d="M-7 -38L-4 -45L6 -48L1 -41Z" fill="#ff8c5b"/>
+                  <path d="M-3 -32Q2 -40 13 -37Q18 -35 15 -28Q11 -22 4 -24Q-1 -25 -3 -32" fill={SKIN}/>
+                  <path d="M-4 -31Q2 -37 9 -36L-1 -26Z" fill="#eb8b6a"/>
+                  <path d="M-9 -32Q-6 -42 6 -42Q15 -41 18 -35Q7 -39 -1 -33Z" fill="#fff0b7" stroke={INK} strokeWidth=".8"/>
+                  <path d="M-6 -37Q-15 -39 -16 -46Q-7 -45 -6 -37M-6 -37Q-10 -46 -6 -51Q-1 -43 -6 -37" fill="#70debb" stroke={INK} strokeWidth="1"/>
+                  <path d="M-9 -37L-6 -41L-3 -37L-6 -33Z" fill="#ffcf57"/>
+                  <ellipse cx={2} cy={-28.5} rx={2.3} ry={1.2} fill="#f67e67"/>
                   {averted ? (
                     <path d="M 4.4 -30.6 q 1.8 1.5 3.6 0 M 10 -30.6 q 1.5 1.5 3 0" fill="none" stroke={INK} strokeWidth={1.3} strokeLinecap="round" />
                   ) : (
                     <g className="bruine-blink">
-                      <ellipse cx={6.2} cy={-31.2} rx={1.6} ry={2.2} fill={INK} />
-                      <ellipse cx={11.5} cy={-31.2} rx={1.4} ry={2.1} fill={INK} />
+                      <ellipse cx={6.2} cy={-31.2} rx={1.7} ry={2.6} fill={INK} />
+                      <ellipse cx={11.5} cy={-31.2} rx={1.5} ry={2.4} fill={INK} />
                       <circle cx={6.8} cy={-32} r={0.55} fill="#FFFFFF" />
                       <circle cx={12} cy={-32} r={0.5} fill="#FFFFFF" />
                     </g>
