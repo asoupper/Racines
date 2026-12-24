@@ -618,10 +618,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             <stop offset=".65" stopColor="#ad5970" />
             <stop offset="1" stopColor="#ffdb83" />
           </linearGradient>
-          <linearGradient id="voidAbyss" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0D1012" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#07090B" stopOpacity="0.98" />
-          </linearGradient>
         </defs>
 
         <Geology />
@@ -635,20 +631,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               let end = x + 1;
               while (level.cells[y][end] === 'void') end++;
               const span = (end - x) * CELL;
-              const hint = 'Gouffre · Une chute ramène Bruine au dernier endroit sûr.';
+              const hint = 'Pieux · Une chute ramène Bruine au dernier endroit sûr.';
               return (
                 <g key={`abyss-${x}-${y}`} transform={`translate(${left} ${top})`}
                   onMouseEnter={() => onInspectMechanism?.(hint)} onMouseLeave={() => onInspectMechanism?.(null)}>
                   <title>{hint}</title>
-                  <rect width={span} height={CELL} fill="url(#voidAbyss)"/>
-                  {Array.from({ length: end - x }, (_, i) => (
-                    <g key={i} transform={`translate(${(i+.5)*CELL} 0)`}>
-                      <path d="M-28 56V38L-21 49L-14 35L-9 51L1 42L9 50L16 32L20 49L28 38V56Z" fill="#101122"/>
-                      <path d="M-15 39L-14 35L-12 41M14 37L16 32L17 39" stroke="#e89981" fill="none"/>
-                      <path className="abyss-fall" d="M-6 11L0 16L6 11M-6 18L0 23L6 18"
-                        fill="none" stroke="#ffcf9e" strokeWidth="2" strokeLinecap="round"/>
-                    </g>
-                  ))}
+                  <rect y="45" width={span} height="11" fill="#412a2e"/>
+                  {Array.from({ length: 2 * (end - x) }, (_, i) => {
+                    const tip = [6, 13, 3, 10][i % 4];
+                    return (
+                      <g key={i} transform={`translate(${(i + .5) * CELL / 2} 0)`}>
+                        <path d={`M-9 52V26L${i % 2 ? 3 : -3} ${tip}L9 26V52Z`} fill="#703628" stroke="#432537" strokeWidth="1.5"/>
+                        <path d="M-8 26L1 22V50H-8Z" fill="#be6041"/>
+                        <path d={`M-9 26L${i % 2 ? 3 : -3} ${tip}L9 26L0 31Z`} fill="#ff9166"/>
+                        <path d={`M-9 26L${i % 2 ? 3 : -3} ${tip}L0 31Z`} fill="#fff1bb"/>
+                        <path d="M-11 41H11V50H-11Z" fill="#332d40" stroke="#ac7261"/>
+                        <circle cy="45" r="2" fill="#e7aa70"/>
+                      </g>
+                    );
+                  })}
                 </g>
               );
             }
