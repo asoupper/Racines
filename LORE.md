@@ -88,7 +88,7 @@ La végétation revient bien, et le peuple est sauvé. Mais ce n'est pas l'ancie
 - **Le pouvoir** : elle sent l'eau par les pieds. Quand elle réveille une plante, elle s'accroupit et pose la main sur la pierre ; le bout de sa tresse verdit tant que la plante pousse.
 - **Ce qu'elle ne fait jamais** : parler, viser, lancer. Aucun geste de magicienne.
 
-**À éviter absolument : la cape à capuche.** Le personnage actuel (`GameCanvas.tsx`) est une silhouette claire encapuchonnée aux yeux lumineux. Dans un désert, avec des ruines, sans texte et en marche vers un sommet, il évoquerait immédiatement *Journey*. La calebasse et les pieds nus servent aussi à s'en éloigner.
+**À éviter absolument : la cape à capuche.** Le personnage d'origine était une silhouette claire encapuchonnée aux yeux lumineux. Dans un désert, avec des ruines, sans texte et en marche vers un sommet, elle évoquerait immédiatement *Journey*. La calebasse et les pieds nus servent aussi à s'en éloigner.
 
 **Le pouvoir est-il unique ?** Proposition : non. Les anciens l'avaient tous, et leur ville fonctionnait grâce à lui (loi 3). Il s'est perdu faute d'eau à sentir. Bruine n'est donc pas une élue ; elle est celle qui marchait pieds nus au bon endroit, avant l'aube. À la fin, le don n'a plus d'importance : la plante nouvelle pousse sans elle.
 
@@ -174,7 +174,7 @@ La falaise tombe sur le chapitre qui monte le plus : c'est un hasard heureux, à
 Tout le reste peut attendre. Sans ces trois-là, l'histoire n'existe que dans ce document.
 
 ### L'ouverture (avant la salle 1 et salle 1)
-Le village sous le pont, les calebasses posées dehors, l'aube. Bruine passe, en ramasse une, la met sur son dos, continue vers les ruines. La salle 1 apparaît **entièrement sèche et grise**. À son premier pas, la veine s'allume sous ses pieds et les trois gouttes apparaissent. C'est la découverte du pouvoir, et cela règle un défaut : aujourd'hui, la première salle s'affiche déjà bleu-vert, donc humide, à l'opposé du désert annoncé.
+Le village sous le pont, les calebasses posées dehors, l'aube. Bruine passe, en ramasse une, la met sur son dos, continue vers les ruines. La salle 1 apparaît **entièrement sèche et grise**. À son premier pas, la veine s'allume sous ses pieds et les trois gouttes apparaissent. C'est la découverte du pouvoir.
 
 ### Le jardin d'avant (après la salle 29)
 Principe validé, forme proposée : une salle finale ajoutée après la 29, qui ne change pas.
@@ -206,13 +206,13 @@ La dernière image doit être plus verte et plus vivante que tout ce que le jeu 
 
 ## 7. Ce que cela change dans le jeu
 
-Rien de ce tableau n'est encore fait. Les règles et les 29 énigmes ne sont pas touchées ; la salle finale s'ajoute après elles.
+La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil de la salle 1 dans `GameCanvas.tsx`) ; le reste ne l'est pas. Les règles et les 29 énigmes ne sont pas touchées ; la salle finale s'ajoute après elles.
 
 | Élément | Aujourd'hui | À faire | Priorité |
 | --- | --- | --- | --- |
-| Personnage | Silhouette blanche à capuche | Bruine : calebasse, tresse, pieds nus, accroupissement | 1 |
-| Racines | Tiges avec graine | Plantes : feuilles qui s'ouvrent à la pousse, se ferment au repli | 1 |
-| Salle 1 | Pierre humide d'emblée | Veine qui s'allume au premier pas | 1 |
+| Personnage | Bruine : calebasse, tresse, pieds nus, accroupissement ; son attitude change selon le chapitre | — | Fait |
+| Racines | Plantes à quatre sortes de feuilles, qui s'ouvrent à la pousse et se ferment au repli | — | Fait |
+| Salle 1 | Pierre sèche ; la veine s'allume au premier geste | L'ouverture au village (section 6) | 2 |
 | Pousses sans pointillé | N'existent pas | Une petite pousse là où une plante s'est refermée | 2 |
 | Jardin d'avant | N'existe pas | Salle finale (section 6) et longueur de départ par racine | 2 |
 | Fin | Message « Salle franchie » | Descente de l'eau, pont, plante nouvelle | 2 |
@@ -258,7 +258,7 @@ Aides et confort, si on les fait un jour : la parcimonie (`minSteps`) se marque 
 - **La fin peut décevoir.** Le joueur a cherché ce jardin, et on le lui retire. Si la plante nouvelle n'est pas nettement plus belle et plus vivante que les anciennes, il retiendra la perte.
 - **La scène finale est imposée.** Le joueur ne choisit pas : refermer est la seule issue. Une fin alternative où il garderait le jardin serait plus forte sur le papier, mais elle demanderait une seconde fin et inviterait à « gagner » la mauvaise. Non retenu.
 - **Une lutine attire un public plus jeune que les énigmes.** Hypothèse, sans donnée. Les salles les plus longues demandent 27 à 29 coups au minimum ; l'apparence ne doit pas promettre un jeu pour petits.
-- **Tout cela est du dessin.** Aucun élément de la section 7 n'est gratuit. Commencer par la priorité 1 et la montrer à quelqu'un avant de lancer les sept décors.
+- **Tout cela est du dessin.** Aucun élément de la section 7 n'est gratuit. Montrer la priorité 1 à quelqu'un avant de lancer les sept décors.
 
 ## 10. Encore ouvert
 
