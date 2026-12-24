@@ -21,6 +21,7 @@ npm install
 npm run dev                      # http://localhost:3000
 npm run lint                     # tsc --noEmit (seul contrôle statique ; pas d'ESLint)
 npm run build                    # bundle dans dist/
+npm run build:single             # idem + dist/racines.html, page autonome à partager par lien
 ```
 
 Pas de lockfile versionné, pas de framework de test. Le moteur est du TS pur sans dépendance au DOM, donc on peut le vérifier en tête-à-tête avec `tsx` (déjà en devDeps), par exemple un script hors du dépôt :

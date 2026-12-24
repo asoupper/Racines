@@ -3,6 +3,7 @@ import { X, Play, RotateCcw, Copy, Check } from 'lucide-react';
 import { createInitialState } from '../engine/rules';
 import { solveFromState, SolveResult, SolverStep } from '../engine/solver';
 import { ActionLogEntry, ControlMode, LevelDef } from '../engine/types';
+import { RoomStats } from '../progress';
 
 function formatSolverPath(steps: SolverStep[]): string {
   const parts: string[] = [];
@@ -22,13 +23,6 @@ function formatSolverPath(steps: SolverStep[]): string {
     }
   }
   return parts.join(' · ');
-}
-
-interface RoomStats {
-  elapsedMs: number;
-  undos: number;
-  resets: number;
-  solved: boolean;
 }
 
 interface PlaytestDrawerProps {
