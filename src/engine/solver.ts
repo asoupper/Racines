@@ -32,7 +32,10 @@ export function serializeState(level: LevelDef, state: GameState): string {
     .filter((p) => p.type === 'latch')
     .map((p) => (state.latchedPlates[p.id] ? '1' : '0'))
     .join('');
-  return `${state.creaturePos.x},${state.creaturePos.y}|${roots}|${blocks}|${latches}`;
+  const slabs = (level.slabs ?? [])
+    .map((p) => (state.brokenSlabs[`${p.x},${p.y}`] ? '1' : '0'))
+    .join('');
+  return `${state.creaturePos.x},${state.creaturePos.y}|${roots}|${blocks}|${latches}|${slabs}`;
 }
 
 export function solveFromState(

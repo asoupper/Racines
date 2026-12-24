@@ -1,3 +1,4 @@
+import { LATE_ROOMS } from './lateRooms';
 import {
   BlockDef,
   BlockKind,
@@ -50,7 +51,6 @@ interface BuildConfig {
   id: string;
   index: number;
   title: string;
-  subtitle: string;
   map: string[];
   zones: ZoneDef[];
   roots: Array<{ id: string; label: string; seedChar: string; path: Point[]; isGraft?: boolean }>;
@@ -108,7 +108,6 @@ function buildLevel(cfg: BuildConfig): LevelDef {
     id: cfg.id,
     index: cfg.index,
     title: cfg.title,
-    subtitle: cfg.subtitle,
     width,
     height,
     cells,
@@ -131,7 +130,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-1',
     index: 1,
     title: "L'Éveil",
-    subtitle: 'Pousser et être porté',
     map: [
       '#########',
       '#.......#',
@@ -167,7 +165,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-2',
     index: 2,
     title: 'La Corniche',
-    subtitle: "Rendre l'eau empruntée",
     map: [
       '###########',
       '#.........D',
@@ -217,7 +214,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-3',
     index: 3,
     title: 'La Trappe',
-    subtitle: 'Rétracter le pont sous ses pieds',
     map: [
       '###########',
       '#.......C.#',
@@ -274,7 +270,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-4',
     index: 4,
     title: 'La Relève',
-    subtitle: 'Rétracter la pointe en longeant la galerie',
     map: [
       '##############',
       '#............D',
@@ -340,7 +335,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-5',
     index: 5,
     title: 'Le Déclic',
-    subtitle: "Verrouiller la porte puis reprendre l'eau pour monter",
     map: [
       '###########',
       '#.....E...>',
@@ -395,7 +389,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-6',
     index: 6,
     title: 'Le Seuil',
-    subtitle: 'Rendre avant de descendre',
     map: [
       '###########',
       '#...C.M...#',
@@ -462,7 +455,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-7',
     index: 7,
     title: 'La Cuve',
-    subtitle: 'Verrou et case disputée',
     map: [
       '###########',
       '#.........#',
@@ -520,7 +512,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-8',
     index: 8,
     title: 'Le Carrefour scellé',
-    subtitle: 'Croisement disputé, verrou intérieur et retrait sous ses pieds',
     map: [
       '############',
       '#...MC.#...#',
@@ -604,7 +595,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-9',
     index: 9,
     title: 'Les Deux Veines',
-    subtitle: 'Chaque segment boit dans sa zone',
     map: [
       '###########',
       '###.......D',
@@ -664,7 +654,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-10',
     index: 10,
     title: "L'Écluse",
-    subtitle: 'Amorcer avant de monter',
     map: [
       '############',
       '#..C.M.....#',
@@ -746,7 +735,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-11',
     index: 11,
     title: 'Les Vases communicants',
-    subtitle: 'Deux réserves et une amorce en bascule',
     map: [
       '##############',
       '#..CM........#',
@@ -834,7 +822,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-12',
     index: 12,
     title: 'La Double Écluse',
-    subtitle: 'Deux portes intérieures avant le dernier seuil',
     map: [
       '###############',
       '#....MC#......#',
@@ -940,7 +927,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-13',
     index: 13,
     title: 'Le Contrepoids',
-    subtitle: 'La racine devient une main',
     map: [
       '###########',
       '#.........>',
@@ -994,7 +980,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-14',
     index: 14,
     title: "L'Élévateur de pierre",
-    subtitle: 'Hisser le bloc au-dessus du mur',
     map: [
       '#############',
       '#...........>',
@@ -1053,7 +1038,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-15',
     index: 15,
     title: 'La Bascule',
-    subtitle: 'Retirer le pont sous le bloc pour le faire chuter',
     map: [
       '############',
       '#..........#',
@@ -1130,7 +1114,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-16',
     index: 16,
     title: 'Les Deux Monolithes',
-    subtitle: 'Empiler deux pierres dans le gouffre',
     map: [
       '##############',
       '#............>',
@@ -1205,7 +1188,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-17',
     index: 17,
     title: "L'Archipel des Racines",
-    subtitle: 'Pierres empilées, double veine et amorce',
     map: [
       '###############',
       '#....MC.......#',
@@ -1321,7 +1303,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-18',
     index: 18,
     title: "La Pierre d'eau",
-    subtitle: "Transférer la pierre d'eau dans la veine voisine",
     map: [
       '############',
       '#..........#',
@@ -1378,7 +1359,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-19',
     index: 19,
     title: 'Le Double Réservoir',
-    subtitle: "Rendre l'eau d'ascension pour expédier la pierre d'eau",
     map: [
       '##############',
       '#............#',
@@ -1441,7 +1421,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-20',
     index: 20,
     title: "L'Écluse hydratée",
-    subtitle: "L'eau monte aussi",
     map: [
       '############',
       '####.......>',
@@ -1508,7 +1487,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-21',
     index: 21,
     title: 'La Cascade de pierre',
-    subtitle: 'Deux pierres, un seul puits',
     map: [
       '#############',
       '#...........#',
@@ -1597,8 +1575,7 @@ export const LEVELS: LevelDef[] = [
   buildLevel({
     id: 'salle-22',
     index: 22,
-    title: 'Le Sceau de sécheresse',
-    subtitle: "Jusqu'à la dernière goutte",
+    title: 'Le Flotteur',
     map: [
       '######R####',
       '#.........#',
@@ -1650,7 +1627,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-23',
     index: 23,
     title: 'Le Compte juste',
-    subtitle: 'Épuiser exactement la veine haute puis la veine basse',
     map: [
       '##################',
       '#...C............#',
@@ -1730,7 +1706,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-24',
     index: 24,
     title: 'Vases et Sécheresse',
-    subtitle: 'Le sol aussi est une porte',
     map: [
       '############C#',
       '#####..S.....#',
@@ -1801,8 +1776,7 @@ export const LEVELS: LevelDef[] = [
   buildLevel({
     id: 'salle-25',
     index: 25,
-    title: 'Le Sanctuaire des Sources',
-    subtitle: 'Deux veines, un seul instant',
+    title: 'Les Deux Vannes',
     map: [
       '##############',
       '#.........S.T#',
@@ -1882,7 +1856,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-26',
     index: 26,
     title: 'Le Bourgeon dormant',
-    subtitle: 'Rejoindre le bourgeon flottant pour faire pousser la greffe',
     map: [
       '###########',
       '#........>#',
@@ -1929,7 +1902,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-27',
     index: 27,
     title: 'La Sève partagée',
-    subtitle: "Sevrer la racine mère pour récupérer d'un coup toute la sève",
     map: [
       '#############',
       '#.........E.>',
@@ -1998,7 +1970,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-28',
     index: 28,
     title: 'Greffe entre deux veines',
-    subtitle: "Éveiller la greffe en veine ouest puis libérer l'eau pour la veine est",
     map: [
       '##############',
       '#...........##',
@@ -2077,7 +2048,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-29',
     index: 29,
     title: 'La Canopée des Reliques',
-    subtitle: "Synthèse des sept chapitres : greffe, pierre d'eau et sécheresse",
     map: [
       '##################',
       '#...MC.W.........#',
@@ -2198,7 +2168,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-30',
     index: 30,
     title: "Le Gué",
-    subtitle: "Traverser, puis revenir",
     map: [
       '##################',
       '>.1..........m...K',
@@ -2287,7 +2256,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-31',
     index: 31,
     title: "La Dernière Gorgée",
-    subtitle: "Une dalle de sol, une porte, un seul bassin",
     map: [
       '##################',
       '#................#',
@@ -2371,7 +2339,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-32',
     index: 32,
     title: "La Fille de l'air",
-    subtitle: "Le bourgeon, le socle et la pierre",
     map: [
       '#################',
       '2.........K######',
@@ -2466,7 +2433,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-33',
     index: 33,
     title: "Aller, retour",
-    subtitle: "Une seule pierre d'eau pour deux rives",
     map: [
       '####################',
       '####.....>...#######',
@@ -2565,7 +2531,6 @@ export const LEVELS: LevelDef[] = [
     id: 'salle-34',
     index: 34,
     title: "La Grande Relève",
-    subtitle: "Tout ce qui monte devra redescendre",
     map: [
       '#######H############',
       '#####..1...........#',
@@ -2654,6 +2619,7 @@ export const LEVELS: LevelDef[] = [
     ],
     blocks: [{ id: 'k1', char: 'k' }],
   }),
+  ...LATE_ROOMS,
 ];
 
 export const CHAPTERS: ChapterDef[] = [
@@ -2711,8 +2677,8 @@ export const CHAPTERS: ChapterDef[] = [
     id: 'chapitre-6',
     index: 6,
     roman: 'VI',
-    title: 'Contrainte exacte',
-    newElement: 'Sceaux de sécheresse (bassin à 0 goutte)',
+    title: 'Les Vannes',
+    newElement: 'Vannes à flotteur : elles s’ouvrent quand le bassin est vide',
     description:
       'Épuiser intégralement une veine ou en chasser une pierre d’eau pour ouvrir les sceaux.',
     levelIds: ['salle-22', 'salle-23', 'salle-24', 'salle-25'],

@@ -29,6 +29,7 @@ import {
 } from './engine/rules';
 import { isSoftLocked } from './engine/solver';
 import { ActionLogEntry, ControlMode, GameState, Point } from './engine/types';
+import { EPILOGUE, getStoryLine } from './story';
 import { loadProgress, RoomStats, saveProgress } from './progress';
 
 export default function App() {
@@ -498,6 +499,10 @@ export default function App() {
     () => getChapterForLevel(level.id),
     [level.id]
   );
+  const activeChapterRef = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    activeChapterRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [currentChapter.id]);
   const nextLevel = levelIdx < LEVELS.length - 1 ? LEVELS[levelIdx + 1] : null;
   const isChapterEnd = Boolean(
     nextLevel && getChapterForLevel(nextLevel.id).id !== currentChapter.id
@@ -528,10 +533,11 @@ export default function App() {
               (id) => roomStats[id]?.solved
             );
             const firstIdx = LEVELS.findIndex((l) => l.id === chap.levelIds[0]);
-            const shortTitle = chap.title.replace(/^Les\s+/i, '');
+            const shortTitle = chap.title.replace(/^(Les?|La)\s+|^L[’']/i, '');
             return (
               <button
                 key={chap.id}
+                ref={active ? activeChapterRef : undefined}
                 type="button"
                 onClick={() => firstIdx !== -1 && loadLevel(firstIdx)}
                 title={`Chapitre ${chap.roman} · ${chap.title} — ${chap.newElement}`}
@@ -543,7 +549,7 @@ export default function App() {
                     : 'text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
                 }`}
               >
-                {chap.roman}. {shortTitle}
+                {active ? `${chap.roman}. ${shortTitle}` : chap.roman}
               </button>
             );
           })}
@@ -585,14 +591,14 @@ export default function App() {
             </span>
             <span className="text-white/25 hidden sm:inline" aria-hidden="true">·</span>
             <span className="text-[#9CA3AF]">
-              Nouvel élément : {currentChapter.newElement}
+              {currentChapter.newElement}
             </span>
           </div>
 
           <div
             role="group"
             aria-label={`Salles du chapitre ${currentChapter.roman}`}
-            className="flex items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8 shrink-0"
+            className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8"
           >
             {currentChapter.levelIds.map((lvlId) => {
               const idx = LEVELS.findIndex((l) => l.id === lvlId);
@@ -614,7 +620,7 @@ export default function App() {
                       : 'text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
                   }`}
                 >
-                  Salle {lvl.index}
+                  {lvl.index}
                 </button>
               );
             })}
@@ -627,15 +633,16 @@ export default function App() {
             <h1 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-medium text-[#EDE7DC] text-balance">
               {level.index}. {level.title}
             </h1>
-            <span className="text-xs text-[#9CA3AF] hidden sm:inline">
-              {level.subtitle}
-            </span>
           </div>
 
           <div className="text-xs text-[#9CA3AF] whitespace-nowrap">
             {mode === 'global' ? 'Commande globale' : 'Portée : halo 2 cases'}
           </div>
         </div>
+
+        <p className="w-full max-w-[780px] -mt-2 text-sm leading-relaxed text-[#C9BFAE] italic">
+          {getStoryLine(level.index)}
+        </p>
 
         {/* Game Board */}
         <div className="relative w-full max-w-[780px]">
@@ -656,13 +663,22 @@ export default function App() {
           {/* Room Cleared Overlay Card */}
           {won && (
             <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-[#111518]/78 backdrop-blur-[3px] p-4">
-              <div className="w-full max-w-sm rounded-xl bg-[#171C20] border border-white/12 p-6 text-center shadow-2xl flex flex-col gap-4">
+              <div className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-[#171C20] border border-white/12 p-6 text-center shadow-2xl flex flex-col gap-4">
                 <div>
-                  <p className="text-xs text-[#5EEAD4]">Salle franchie</p>
+                  <p className="text-xs text-[#5EEAD4]">
+                    {nextLevel ? 'Salle franchie' : 'Fin'}
+                  </p>
                   <h2 className="font-[family-name:var(--font-display)] text-2xl font-medium text-[#EDE7DC] mt-1">
                     {level.title}
                   </h2>
                 </div>
+                {!nextLevel && (
+                  <div className="flex flex-col gap-2.5 text-sm leading-relaxed text-[#D9D0C1]">
+                    {EPILOGUE.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                )}
                 <div className="flex items-center justify-center gap-4 text-xs text-[#9CA3AF] tabular-nums">
                   <span>
                     {((roomStats[level.id]?.elapsedMs ?? 0) / 1000).toFixed(1)} s
