@@ -585,20 +585,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   );
 
   return (
-    <div className="relative w-full flex items-center justify-center select-none">
+    <div className="relative w-full h-full overflow-hidden rounded-xl border border-white/8 shadow-[0_24px_60px_rgba(0,0,0,0.55)] select-none">
+      {/* The scene fills the frame while the grid fits inside it without cropping. */}
+      <div className="board-landscape absolute inset-0 pointer-events-none">
+        <Landscape width={800} height={450} progress={season} room={level.index} />
+      </div>
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className="overflow-hidden w-full max-w-[780px] max-h-[68vh] h-auto rounded-xl bg-[#161B1E] border border-white/8 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+        preserveAspectRatio="xMidYMid meet"
+        className="absolute inset-0 w-full h-full"
         role="img"
         aria-label={`Salle ${level.index} : ${level.title}`}
         data-target={selectedTargetId ?? undefined}
       >
         <defs>
-          <linearGradient id="valleyShadow" x2="0" y2="1">
-            <stop stopColor="#1f1a35" stopOpacity=".03" />
-            <stop offset=".6" stopColor="#211c35" stopOpacity=".25" />
-            <stop offset="1" stopColor="#121829" stopOpacity=".48" />
-          </linearGradient>
           <linearGradient id="exitMist" x2="0" y2="1">
             <stop stopColor="#593668" />
             <stop offset=".65" stopColor="#ad5970" />
@@ -611,10 +611,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         </defs>
 
         <Geology />
-        {/* Backdrop */}
-        <Landscape width={svgWidth} height={svgHeight} progress={season} room={level.index} />
-        <rect width={svgWidth} height={svgHeight} fill="url(#valleyShadow)" pointerEvents="none" />
-
         {/* Subtle interior ruin grid */}
         {Array.from({ length: level.height }).map((_, y) =>
           Array.from({ length: level.width }).map((__, x) => {

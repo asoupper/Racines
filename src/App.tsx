@@ -527,7 +527,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[#111518] text-[#EDE7DC]"
       style={{ backgroundImage: `radial-gradient(ellipse at 50% 38%, hsl(${12 + 162 * season} 29% 23%), transparent 72%)` }}>
       {/* Top Bar (3-zone contract) */}
-      <header className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/8">
+      <header className="game-header flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/8">
         <a
           href="#top"
           onClick={(e) => {
@@ -549,11 +549,11 @@ export default function App() {
               (id) => roomStats[id]?.solved
             );
             const firstIdx = LEVELS.findIndex((l) => l.id === chap.levelIds[0]);
-            const shortTitle = chap.title.replace(/^(Les?|La)\s+|^L[’']/i, '');
             return (
               <button
                 key={chap.id}
                 ref={active ? activeChapterRef : undefined}
+                aria-current={active ? "step" : undefined}
                 type="button"
                 onClick={() => firstIdx !== -1 && loadLevel(firstIdx)}
                 title={`Chapitre ${chap.roman} · ${chap.title} — ${chap.newElement}`}
@@ -565,7 +565,7 @@ export default function App() {
                     : 'text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
                 }`}
               >
-                {active ? `${chap.roman}. ${shortTitle}` : chap.roman}
+                {chap.roman}
               </button>
             );
           })}
@@ -598,14 +598,13 @@ export default function App() {
       </header>
 
       {/* Main Centered Playfield */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-5 gap-4 max-w-[960px] w-full mx-auto">
-        {/* Chapter Context Strip & 4-Room Switcher */}
-        <div className="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/8">
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs">
+      <main className="playfield flex-1 flex flex-col items-center justify-center px-4 py-4 gap-3 max-w-[960px] w-full mx-auto">
+        {/* Chapter and room selection */}
+        <div className="w-full max-w-[780px] chapter-strip flex items-center justify-between gap-2 pb-2 border-b border-white/8">
+          <div className="flex flex-col gap-0.5 text-xs min-h-[50px]">
             <span className="font-medium text-[#5EEAD4] whitespace-nowrap">
               Chapitre {currentChapter.roman} · {currentChapter.title}
             </span>
-            <span className="text-white/25 hidden sm:inline" aria-hidden="true">·</span>
             <span className="text-[#9CA3AF]">
               {currentChapter.newElement}
             </span>
@@ -614,7 +613,7 @@ export default function App() {
           <div
             role="group"
             aria-label={`Salles du chapitre ${currentChapter.roman}`}
-            className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8"
+            className="flex shrink-0 items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8"
           >
             {currentChapter.levelIds.map((lvlId) => {
               const idx = LEVELS.findIndex((l) => l.id === lvlId);
@@ -628,7 +627,7 @@ export default function App() {
                   type="button"
                   onClick={() => loadLevel(idx)}
                   title={`Salle ${lvl.index} · ${lvl.title}`}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                  className={`w-8 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                     active
                       ? 'bg-[#EDE7DC] text-[#111518]'
                       : solved
@@ -644,7 +643,7 @@ export default function App() {
         </div>
 
         {/* Room Header */}
-        <div className="w-full max-w-[780px] flex items-baseline justify-between gap-4">
+        <div className="w-full max-w-[780px] room-title flex items-baseline justify-between gap-4">
           <div className="flex items-baseline gap-3">
             <h1 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-medium text-[#EDE7DC] text-balance">
               {level.index}. {level.title}
@@ -656,12 +655,12 @@ export default function App() {
           </div>
         </div>
 
-        <p className="w-full max-w-[780px] -mt-2 text-sm leading-relaxed text-[#C9BFAE] italic">
+        <p className="w-full max-w-[780px] room-story -mt-2 text-sm leading-5 text-[#C9BFAE] italic">
           {getStoryLine(level.index)}
         </p>
 
         {/* Game Board */}
-        <div className="relative w-full max-w-[780px]">
+        <div className="board-frame relative w-full max-w-[780px]">
           <GameCanvas
             season={season}
             level={level}
@@ -741,7 +740,7 @@ export default function App() {
         </div>
 
         {/* Tactile Controls & Action Bar */}
-        <div className="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="w-full max-w-[780px] game-controls flex items-center justify-between gap-2 pt-1">
           {/* Movement + Root Growth Controls */}
           <div className="flex items-center gap-2">
             <button
@@ -811,17 +810,16 @@ export default function App() {
               Rétracter
             </button>
 
-            {targetableIds.length > 1 && (
-              <button
-                type="button"
-                onClick={handleSwitchTarget}
-                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg text-xs font-medium bg-[#171C20] border border-white/10 text-[#D6C6A5] hover:bg-white/8 transition-colors whitespace-nowrap cursor-pointer"
-                title="Changer de graine ciblée (Tab / E)"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Cible
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={targetableIds.length <= 1}
+              onClick={handleSwitchTarget}
+              className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg text-xs font-medium bg-[#171C20] border border-white/10 text-[#D6C6A5] hover:bg-white/8 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              title="Changer de graine ciblée (Tab / E)"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Cible
+            </button>
           </div>
 
           {/* Preview, Undo (pulses on soft-lock!), Reset */}
