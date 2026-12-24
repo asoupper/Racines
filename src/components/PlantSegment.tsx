@@ -32,14 +32,21 @@ const COLORS: Record<ZonePalette, { stem: string; core: string; bark: string; le
 
 type Leaf = { bx: number; by: number; tx: number; ty: number; w: number; dark?: boolean };
 
-function leafPath({ bx, by, tx, ty, w }: Leaf): string {
+function leafShape({ bx, by, tx, ty, w }: Leaf, bend: number) {
   const dx = tx - bx;
   const dy = ty - by;
   const len = Math.hypot(dx, dy) || 1;
   const nx = (-dy / len) * w;
   const ny = (dx / len) * w;
   const c = (t: number, s: number) => `${bx + dx * t + nx * s} ${by + dy * t + ny * s}`;
-  return `M ${bx} ${by} C ${c(0.2, 1)}, ${c(0.75, 0.95)}, ${tx} ${ty} C ${c(0.75, -0.95)}, ${c(0.2, -1)}, ${bx} ${by} Z`;
+  const base = `M${bx} ${by}`;
+  const tip = `${tx} ${ty}`;
+  const vein = `${base} Q${c(.55, bend)} ${tip}`;
+  return {
+    blade: `${base} C${c(.18, 1 + bend)} ${c(.67, .94 + bend)} ${tip} C${c(.62, -.5 + bend)} ${c(.28, -1 + bend)} ${bx} ${by}Z`,
+    light: `${vein} C${c(.62, -.5 + bend)} ${c(.28, -1 + bend)} ${bx} ${by}Z`,
+    vein,
+  };
 }
 
 /** Feuilles relatives au centre de la case ; elles remplissent la case, qui est solide. */
@@ -133,14 +140,20 @@ export const PlantSegment: React.FC<PlantSegmentProps> = ({
       <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke={c.bark} strokeWidth={9} strokeLinecap="round" />
       <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke={c.stem} strokeWidth={5} strokeLinecap="round" />
 
+      <path d={vertical ? `M${at.cx} ${at.cy+19}q${sway} -24 0 -43` : `M${at.cx-21} ${at.cy}h42M${at.cx} ${at.cy}q${sway} -12 0 -24`}
+        fill="none" stroke={c.stem} strokeWidth="3" strokeLinecap="round"/>
       {leavesFor(species, vertical).map((leaf, i) => {
+        // Stable variation, including when the same segment grows back.
+        const variation = Math.sin(at.cx * .34 + at.cy * .17 + i * 4.2);
         const abs = {
           ...leaf,
+          w: leaf.w * (1 + variation * .16),
           bx: at.cx + leaf.bx,
           by: at.cy + leaf.by,
-          tx: at.cx + leaf.tx + (vertical ? 0 : sway * .35),
-          ty: at.cy + leaf.ty + (vertical ? (i % 2 ? 1 : -1) * sway * .48 : 0),
+          tx: at.cx + leaf.tx * (.94 + .12 * variation) + (vertical ? 0 : sway * .35),
+          ty: at.cy + leaf.ty + variation * 3 + (vertical ? (i % 2 ? 1 : -1) * sway * .48 : 0),
         };
+        const shape = leafShape(abs, .55 * variation);
         return (
           <g
             key={i}
@@ -158,14 +171,14 @@ export const PlantSegment: React.FC<PlantSegmentProps> = ({
               }}
             >
               <path
-                d={leafPath(abs)}
+                d={shape.blade}
                 fill={leaf.dark ? c.leafDark : c.leaf}
                 stroke={c.bark}
                 strokeWidth={.7}
                 strokeLinejoin="round"
               />
-              <path d={`M${abs.bx} ${abs.by} Q${(abs.bx+abs.tx)/2+(abs.ty-abs.by)*.19} ${(abs.by+abs.ty)/2-(abs.tx-abs.bx)*.19} ${abs.tx} ${abs.ty}Z`}
-                fill={c.core} opacity={leaf.dark ? .24 : .52}/>
+              <path d={shape.light} fill={c.core} opacity={leaf.dark ? .17 : .38}/>
+              <path d={shape.vein} stroke={c.stem} fill="none" strokeWidth=".85"/>
             </g>
           </g>
         );
@@ -173,13 +186,13 @@ export const PlantSegment: React.FC<PlantSegmentProps> = ({
 
       {/* La feuille supérieure indique où poser les pieds. */}
       <g className="plant-pad" transform={`translate(${at.cx} ${at.top + 3})`}>
-        <path d="M-24 0Q-13 -2 0 1Q13 -2 24 0Q16 10 0 9Q-16 10 -24 0Z" fill={c.leaf} stroke={c.bark} strokeWidth="1.4"/>
-        <path d="M-23 0L0 2L23 0L0 6Z" fill={c.core}/>
+        <path d="M-25 1C-15 -3 -6 2 0 2Q12 -2 24 0C18 2 12 11 0 7Q-14 12 -25 1Z" fill={c.leaf} stroke={c.bark} strokeWidth="1.4"/>
+        <path d="M-23 1Q-12 0 0 3Q13 0 22 0Q9 2 0 6Z" fill={c.core}/>
       </g>
       {isTip && (
         <g transform={`translate(${at.cx} ${at.cy}) rotate(${angle})`}>
-          <path d="M0 10Q-11 6 -11 -6L-5 -4L0 -15L5 -4L11 -6Q11 6 0 10" fill={c.core} stroke={c.bark} strokeWidth="1.5"/>
-          <path d="M0 8L-4 -2L0 -10L4 -2Z" fill={c.stem}/>
+          <path d="M0 10Q-13 6 -10 -7L-5 -3Q-5 -11 2 -15Q6 -10 5 -3L11 -8Q12 6 0 10" fill={c.core} stroke={c.bark} strokeWidth="1.5"/>
+          <path d="M0 8Q-7 0 1 -10Q6 -2 0 8" fill={c.stem}/>
         </g>
       )}
     </g>

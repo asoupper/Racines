@@ -22,11 +22,11 @@ export class Soundscape {
   private muted = false;
   private progress = 0;
 
-  start(ctx: AudioContext) {
+  start(ctx: AudioContext, output: AudioNode) {
     if (this.context) return;
     this.context = ctx;
     this.master = ctx.createGain();
-    this.master.connect(ctx.destination);
+    this.master.connect(output);
     document.addEventListener('visibilitychange', this.sync);
     this.sync();
   }
@@ -68,7 +68,7 @@ export class Soundscape {
     this.master!.gain.setTargetAtTime(off ? 0 : 1,this.context.currentTime,.025);
     if (off) return;
     const p = this.progress;
-    this.loop('wind',.26*(1-p));
+    this.loop('wind',.065*(1-p));
     this.loop('forest',.29*p);
     this.loop('dunes',p<.33 ? .54 : 0);
     this.loop('source',p>=.33 && p<.67 ? .54 : 0);
