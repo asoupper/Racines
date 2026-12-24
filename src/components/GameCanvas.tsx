@@ -311,6 +311,20 @@ const GLYPH_NAMES: Record<PlateDef['glyph'], string> = {
   square: 'Carré',
 };
 
+function switchMount(level: LevelDef, plate: PlateDef) {
+  const { x, y } = plate.pos;
+  // Coordonnées de salle orientées vers le haut, SVG vers le bas.
+  const directions = [[0, -1, 0], [0, 1, 180], [-1, 0, 90], [1, 0, -90]];
+  for (let step = 1; step <= Math.max(level.width, level.height); step++) {
+    for (const [dx, dy, angle] of directions) {
+      if (level.cells[y + dy * step]?.[x + dx * step] === 'stone') {
+        return { angle, length: (step - .5) * CELL };
+      }
+    }
+  }
+  return { angle: 180, length: (level.height - y - .5) * CELL };
+}
+
 function Gateway({ left, top, exit, open, warning, hovered, glyph }: {
   left: number;
   top: number;
@@ -617,15 +631,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const cell = level.cells[y][x];
             const { left, top } = toPx(x, y, level.height);
             if (cell === 'void') {
+              if (level.cells[y][x - 1] === 'void') return null;
+              let end = x + 1;
+              while (level.cells[y][end] === 'void') end++;
+              const span = (end - x) * CELL;
+              const hint = 'Gouffre · Une chute ramène Bruine au dernier endroit sûr.';
               return (
-                <rect
-                  key={`bg-${x}-${y}`}
-                  x={left}
-                  y={top}
-                  width={CELL}
-                  height={CELL}
-                  fill="url(#voidAbyss)"
-                />
+                <g key={`abyss-${x}-${y}`} transform={`translate(${left} ${top})`}
+                  onMouseEnter={() => onInspectMechanism?.(hint)} onMouseLeave={() => onInspectMechanism?.(null)}>
+                  <title>{hint}</title>
+                  <rect width={span} height={CELL} fill="url(#voidAbyss)"/>
+                  {Array.from({ length: end - x }, (_, i) => (
+                    <g key={i} transform={`translate(${(i+.5)*CELL} 0)`}>
+                      <path d="M-28 56V38L-21 49L-14 35L-9 51L1 42L9 50L16 32L20 49L28 38V56Z" fill="#101122"/>
+                      <path d="M-15 39L-14 35L-12 41M14 37L16 32L17 39" stroke="#e89981" fill="none"/>
+                      <path className="abyss-fall" d="M-6 11L0 16L6 11M-6 18L0 23L6 18"
+                        fill="none" stroke="#ffcf9e" strokeWidth="2" strokeLinecap="round"/>
+                    </g>
+                  ))}
+                </g>
               );
             }
             if (cell !== 'stone') {
@@ -787,8 +811,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               d={`M ${pPx.cx} ${pPx.cy} Q ${ctrlX} ${ctrlY} ${dPx.cx} ${dPx.cy}`}
               fill="none"
               stroke={strokeColor}
-              strokeOpacity={isHovered || isWarning ? 0.85 : open ? 0.36 : 0.14}
-              strokeWidth={isHovered || isWarning ? 2.4 : open ? 1.8 : 1.2}
+              strokeOpacity={isHovered || isWarning ? 0.85 : open ? 0.7 : 0.52}
+              strokeWidth={isHovered || isWarning ? 2.4 : open ? 2.5 : 1.9}
               strokeDasharray={open || isHovered || isWarning ? undefined : '3 5'}
               strokeLinecap="round"
               pointerEvents="none"
@@ -921,10 +945,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           const inspectText =
             plate.type === 'latch'
-              ? `Verrou à déclic (${glyphLabel}) · ${
+              ? `Interrupteur à déclic (${glyphLabel}) · ${
                   active
                     ? 'enclenché — reste actif même après rétraction'
-                    : 'toucher avec une racine pour le verrouiller définitivement'
+                    : 'un contact avec une racine ouvre la porte pour de bon'
                 }`
               : plate.type === 'dry'
               ? `Vanne à flotteur (${glyphLabel}) · ${
@@ -944,10 +968,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     ? 'enfoncée : porte ouverte tant qu’un poids y reste'
                     : 'se tenir dessus, ou y poser une pierre, pour ouvrir'
                 }`
-              : `Socle maintenu (${glyphLabel}) · ${
+              : `Interrupteur à maintenir (${glyphLabel}) · ${
                   active
                     ? 'maintenu par une racine — porte ouverte tant qu’elle y reste'
-                    : 'laisser une racine sur ce socle pour maintenir la porte ouverte'
+                    : 'laisser une racine sur ce bouton pour maintenir la porte ouverte'
                 }`;
 
           const handleEnter = () => {
@@ -959,80 +983,26 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             onInspectMechanism?.(null);
           };
 
-          if (plate.type === 'latch') {
-            // Mechanical Snap-Clasp / Padlock Latch ("verrou à déclic mémorisé")
+          if (plate.type === 'latch' || plate.type === 'held') {
+            const latch = plate.type === 'latch';
+            const ink = blinking ? '#ff786e' : latch ? '#ffd078' : '#86f5dd';
+            const mount = switchMount(level, plate);
             return (
-              <g
-                key={plate.id}
-                onMouseEnter={handleEnter}
-                onMouseLeave={handleLeave}
-                style={{ transition: 'opacity 160ms ease' }}
-              >
+              <g key={plate.id} transform={`translate(${cx} ${cy})`}
+                onMouseEnter={handleEnter} onMouseLeave={handleLeave}
+                onPointerDown={handleEnter} onPointerUp={handleLeave} onPointerCancel={handleLeave}>
                 <title>{inspectText}</title>
-                {isHovered && (
-                  <rect
-                    x={left + 2}
-                    y={top + 2}
-                    width={CELL - 4}
-                    height={CELL - 4}
-                    rx={10}
-                    fill="none"
-                    stroke="#FCD34D"
-                    strokeWidth={1.6}
-                    strokeOpacity={0.85}
-                  />
-                )}
-                {/* Padlock U-shackle at top: open/lifted when unlatched, snapped closed when latched */}
-                {active ? (
-                  <path
-                    d={`M ${cx - 8} ${top + 20} L ${cx - 8} ${top + 12} A 8 7 0 0 1 ${cx + 8} ${top + 12} L ${cx + 8} ${top + 20}`}
-                    fill="none"
-                    stroke="#FCD34D"
-                    strokeWidth={2.8}
-                    strokeLinecap="round"
-                  />
-                ) : (
-                  <path
-                    d={`M ${cx - 8} ${top + 20} L ${cx - 8} ${top + 10} A 8 7 0 0 1 ${cx + 8} ${top + 9}`}
-                    fill="none"
-                    stroke="#ffdea2"
-                    strokeWidth={2.5}
-                    strokeLinecap="round"
-                  />
-                )}
-                <path transform={`translate(${left} ${top})`} d="M28 14L45 23V40L28 50L11 40V23Z"
-                  fill={active ? '#955142' : '#39334b'} stroke={active ? '#ffdf85' : '#efbc90'}
-                  strokeWidth={active ? 2 : 1.5} strokeDasharray={active ? undefined : '4 2.5'} />
-                {/* Clamped mechanical ratchet side jaws */}
-                <path
-                  d={
-                    active
-                      ? `M ${left + 7} ${top + 26} L ${left + 11} ${top + 26} M ${left + 7} ${top + 38} L ${left + 11} ${top + 38} M ${left + CELL - 11} ${top + 26} L ${left + CELL - 7} ${top + 26} M ${left + CELL - 11} ${top + 38} L ${left + CELL - 7} ${top + 38}`
-                      : `M ${left + 5} ${top + 24} L ${left + 8} ${top + 28} L ${left + 5} ${top + 32} M ${left + CELL - 5} ${top + 24} L ${left + CELL - 8} ${top + 28} L ${left + CELL - 5} ${top + 32}`
-                  }
-                  fill="none"
-                  stroke={active ? '#FCD34D' : '#9C8767'}
-                  strokeWidth={1.8}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {/* Central Glyph Seal */}
-                <circle
-                  cx={cx}
-                  cy={top + 32.5}
-                  r={10}
-                  fill={active ? 'rgba(252,211,77,0.22)' : '#171410'}
-                  stroke={active ? '#FDE68A' : '#8F7B5E'}
-                  strokeWidth={1.2}
-                />
-                <GlyphShape
-                  glyph={plate.glyph}
-                  cx={cx}
-                  cy={top + 32.5}
-                  size={6}
-                  stroke={active ? '#FDE68A' : '#D6C6A5'}
-                  fill={active ? 'rgba(253,230,138,0.34)' : 'none'}
-                />
+                {/* Support fixé au rocher le plus proche, derrière le bouton. */}
+                <g transform={`rotate(${mount.angle})`}>
+                  <path d={`M-5 0V${mount.length}H5V0`} fill="#544154" stroke="#282437" strokeWidth="2"/>
+                  <path d={`M0 0V${mount.length}`} stroke={ink} strokeWidth="2" opacity={active ? 1 : .55}/>
+                  <path transform={`translate(0 ${mount.length})`} d="M-14 3L-10 -5H10L14 3Z" fill="#504051" stroke={ink} strokeWidth="1.6"/>
+                </g>
+                <circle r="18" fill="#242338" stroke={isHovered ? '#fff' : ink} strokeWidth="2"/>
+                <circle r="14" cy={active ? 0 : -3} fill={active ? ink : latch ? '#905536' : '#186465'} stroke={ink} strokeWidth="1.6"/>
+                <GlyphShape glyph={plate.glyph} cx={0} cy={active ? 0 : -3} size={8}
+                  stroke={active ? '#242338' : '#fffadd'} fill={latch ? (active ? '#242338' : ink) : 'none'}/>
+                <path d="M-6 13H6" stroke={active ? '#fff' : '#141828'} strokeWidth="3" strokeLinecap="round"/>
               </g>
             );
           }
@@ -1162,73 +1132,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             );
           }
 
-          // Held Pressure Cradle ("socle maintenu")
-          const heldStroke = blinking
-            ? '#F87171'
-            : active
-            ? '#5EEAD4'
-            : '#809591';
-          const bracketInset = active ? 9 : 6;
-          return (
-            <g
-              key={plate.id}
-              opacity={blinking ? 0.42 : 1}
-              onMouseEnter={handleEnter}
-              onMouseLeave={handleLeave}
-              style={{ transition: 'opacity 160ms ease' }}
-            >
-              <title>{inspectText}</title>
-              {isHovered && (
-                <rect
-                  x={left + 3}
-                  y={top + 3}
-                  width={CELL - 6}
-                  height={CELL - 6}
-                  rx={11}
-                  fill="none"
-                  stroke={heldStroke}
-                  strokeWidth={1.6}
-                  strokeOpacity={0.85}
-                />
-              )}
-              <g transform={`translate(${cx} ${cy})`}>
-                <circle r={19} fill="#193d49" stroke={heldStroke} strokeWidth={active ? 2 : 1.5}
-                  strokeDasharray={active ? undefined : '4 3'} />
-                {[0,90,180,270].map(angle => (
-                  <path key={angle} transform={`rotate(${angle}) translate(0 ${bracketInset-6})`}
-                    d="M-6 -25L0 -20L6 -25" stroke={heldStroke} strokeWidth="2" fill="none"/>
-                ))}
-              </g>
-              {/* Bottom contact plinth bar */}
-              <line
-                x1={left + 16}
-                y1={top + CELL - 11}
-                x2={left + CELL - 16}
-                y2={top + CELL - 11}
-                stroke={heldStroke}
-                strokeWidth={2}
-                strokeLinecap="round"
-                opacity={active ? 0.95 : 0.45}
-              />
-              {/* Central Glyph Socket */}
-              <circle
-                cx={cx}
-                cy={cy - 1}
-                r={10.5}
-                fill="#13191B"
-                stroke={heldStroke}
-                strokeWidth={1.2}
-              />
-              <GlyphShape
-                glyph={plate.glyph}
-                cx={cx}
-                cy={cy - 1}
-                size={6.2}
-                stroke={active ? '#99F6E4' : '#C5D1CE'}
-                fill={active ? 'rgba(94,234,212,0.34)' : 'none'}
-              />
-            </g>
-          );
+          return null;
         })}
 
         {/* Doors (Portes intérieures à herse & Portails de sortie) */}
@@ -1244,7 +1148,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           const doorTitle = isFinalExit
             ? `Portail de sortie (${glyphLabel}) · ${
-                open ? 'ouvert — amener la lutine ici' : 'scellé par le socle correspondant'
+                open ? 'ouvert — amener la lutine ici' : 'active le bouton de même symbole'
               }`
             : `Porte de passage (${glyphLabel}) · ${
                 open ? 'herse levée — passage libre' : 'herse fermée — bloque le passage'
@@ -1301,9 +1205,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   transform={`translate(${seedPx.left + CELL - 11}, ${seedPx.top + CELL - 7})`}
                   pointerEvents="none"
                 >
-                  <path d="M 0 0 Q -1.5 -7 1 -13" fill="none" stroke="#C084FC" strokeWidth={1.8} strokeLinecap="round" />
-                  <path d="M 0 -6 Q -8 -7 -9 -13 Q -2 -13 0 -6 Z" fill="#A855F7" />
-                  <path d="M 0.5 -9 Q 6 -10 7.5 -16 Q 1 -16 0.5 -9 Z" fill="#D8B4FE" />
+                  <path d="M 0 0 Q -1.5 -7 1 -13" fill="none" stroke="#9bca7d" strokeWidth={1.8} strokeLinecap="round" />
+                  <path d="M 0 -6 Q -8 -7 -9 -13 Q -2 -13 0 -6 Z" fill="#6baa75" />
+                  <path d="M 0.5 -9 Q 6 -10 7.5 -16 Q 1 -16 0.5 -9 Z" fill="#bbed95" />
                 </g>
               )}
               {/* Seed Bulb inside stone (or floating Graft Bud when root.isGraft) */}
@@ -1311,6 +1215,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 onClick={() => isTargetable && onSelectTarget(unitId)}
                 className={isTargetable ? 'cursor-pointer' : undefined}
               >
+                <title>{sprouts.has(root.id)
+                  ? 'Petite pousse après rétraction complète · Décor sans effet sur le jeu'
+                  : root.twinId ? 'Graines jumelles · Elles poussent et se rétractent ensemble'
+                  : 'Graine · Une goutte par case de pousse'}</title>
                 {root.isGraft ? (
                   <>
                     {/* Graft socket ring (dashed when dormant, living glow when fed) */}
