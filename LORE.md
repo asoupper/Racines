@@ -66,9 +66,11 @@ La végétation revient bien, et le peuple est sauvé. Mais ce n'est pas l'ancie
 
 ### Son attitude, qui change sans qu'elle comprenne
 
-- **Chapitres I et II** : quand une plante se referme, elle tend la main pour la retenir.
-- **Chapitres III à V** : elle baisse les yeux et se détourne vite. C'est devenu une habitude triste.
-- **Chapitres VI et VII** : elle ne regarde plus. Elle est pressée d'arriver.
+Chaque attitude dure environ deux secondes, ou jusqu'au prochain geste du joueur. Une simple absence de réaction ne se voit pas : même l'indifférence doit être un geste.
+
+- **Chapitres I et II** : elle saute de joie quand une plante se relève. Quand la plante se referme, elle se jette vers elle, les deux bras tendus, les oreilles basses.
+- **Chapitres III à V** : la joie a disparu. Quand la plante se referme, elle lui tourne le dos, tête baissée, yeux fermés.
+- **Chapitres VI et VII** : elle ne regarde plus la plante. Elle est déjà tournée vers la sortie, la main en visière, et tape du pied.
 - **Au sommet** : elle reste, et regarde jusqu'au bout.
 
 ### Règles de rendu
@@ -174,7 +176,7 @@ La falaise tombe sur le chapitre qui monte le plus : c'est un hasard heureux, à
 Tout le reste peut attendre. Sans ces trois-là, l'histoire n'existe que dans ce document.
 
 ### L'ouverture (avant la salle 1 et salle 1)
-Le village sous le pont, les calebasses posées dehors, l'aube. Bruine passe, en ramasse une, la met sur son dos, continue vers les ruines. La salle 1 apparaît **entièrement sèche et grise**. À son premier pas, la veine s'allume sous ses pieds et les trois gouttes apparaissent. C'est la découverte du pouvoir.
+Le village sous le pont, les calebasses posées dehors, l'aube. Bruine passe, en ramasse une, la met sur son dos, continue vers les ruines. La salle 1 apparaît **entièrement sèche et grise**. Elle s'accroupit et pose les mains sur la pierre : une onde part d'elle, la veine s'allume et les trois gouttes apparaissent. C'est la découverte du pouvoir. Le même geste, plus rapide, ouvre ensuite chaque salle : montré une seule fois, il ne se comprenait pas (retour d'Alban, 24 décembre).
 
 ### Le jardin d'avant (après la salle 29)
 Principe validé, forme proposée : une salle finale ajoutée après la 29, qui ne change pas.
@@ -206,13 +208,13 @@ La dernière image doit être plus verte et plus vivante que tout ce que le jeu 
 
 ## 7. Ce que cela change dans le jeu
 
-La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil de la salle 1 dans `GameCanvas.tsx`) ; le reste ne l'est pas. Les règles et les 29 énigmes ne sont pas touchées ; la salle finale s'ajoute après elles.
+La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil des salles dans `GameCanvas.tsx`) ; le reste ne l'est pas. Les règles et les 29 énigmes ne sont pas touchées ; la salle finale s'ajoute après elles.
 
 | Élément | Aujourd'hui | À faire | Priorité |
 | --- | --- | --- | --- |
 | Personnage | Bruine : calebasse, tresse, pieds nus, accroupissement ; son attitude change selon le chapitre | — | Fait |
 | Racines | Plantes à quatre sortes de feuilles, qui s'ouvrent à la pousse et se ferment au repli | — | Fait |
-| Salle 1 | Pierre sèche ; la veine s'allume au premier geste | L'ouverture au village (section 6) | 2 |
+| Entrée des salles | Pierre sèche ; Bruine la touche et une onde révèle l'eau | L'ouverture au village (section 6) | 2 |
 | Pousses sans pointillé | N'existent pas | Une petite pousse là où une plante s'est refermée | 2 |
 | Jardin d'avant | N'existe pas | Salle finale (section 6) et longueur de départ par racine | 2 |
 | Fin | Message « Salle franchie » | Descente de l'eau, pont, plante nouvelle | 2 |
