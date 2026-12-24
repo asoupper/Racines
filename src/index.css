@@ -124,7 +124,7 @@
 .bruine-breath { animation: bruine-breath 2.6s ease-in-out infinite; }
 .bruine-step { animation: bruine-step 190ms ease-in-out; }
 .bruine-step-alt { animation-direction: reverse; animation-delay: 60ms; }
-.bruine-blink { animation: bruine-blink 4.3s linear infinite; transform-origin: 0 -31px; }
+.bruine-blink { animation: bruine-blink 4.3s linear infinite; transform-origin: 11px -27.5px; }
 
 @keyframes bruine-tap {
   0%, 60%, 100% { transform: translateY(0); }
@@ -218,9 +218,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes abyss-fall {
-    from { transform: translateY(-4px); opacity: .9; }
-    to { transform: translateY(10px); opacity: .2; }
+  @keyframes bruine-wind {
+    0%, 100% { transform: rotate(-6deg); }
+    50% { transform: rotate(5deg) skewX(6deg); }
   }
-  .abyss-fall { animation: abyss-fall 1.8s ease-in infinite; }
+  .bruine-scarf {
+    transform-origin: 1px -23px;
+    animation: bruine-wind 2.4s ease-in-out infinite;
+  }
 }

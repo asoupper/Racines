@@ -64,7 +64,7 @@ export default function App() {
   const roomHints: Record<number, string> = {
     2: 'Maintiens une racine sur le bouton pour ouvrir la porte de même symbole.',
     3: switchOn ? 'Porte ouverte tant que la racine reste sur le losange.' : 'Fais pousser une racine sur le losange et laisse-la en place.',
-    4: 'Gouffre ↓ Une chute ramène Bruine au dernier endroit sûr.',
+    4: 'Si Bruine tombe sur les pieux, elle revient au dernier endroit sûr.',
     5: switchOn ? 'Déclic ! La porte reste ouverte, même si tu rétractes la racine.' : 'Touche le croissant avec une racine. La porte restera ouverte.',
   };
   const [undoStack, setUndoStack] = React.useState<GameState[]>([]);
