@@ -60,6 +60,13 @@ export default function App() {
   const [state, setState] = React.useState<GameState>(() =>
     createInitialState(level)
   );
+  const switchOn = level.plates.length === 1 && isPlateActive(level, state, level.plates[0].id);
+  const roomHints: Record<number, string> = {
+    2: 'Maintiens une racine sur le bouton pour ouvrir la porte de même symbole.',
+    3: switchOn ? 'Porte ouverte tant que la racine reste sur le losange.' : 'Fais pousser une racine sur le losange et laisse-la en place.',
+    4: 'Gouffre ↓ Une chute ramène Bruine au dernier endroit sûr.',
+    5: switchOn ? 'Déclic ! La porte reste ouverte, même si tu rétractes la racine.' : 'Touche le croissant avec une racine. La porte restera ouverte.',
+  };
   const [undoStack, setUndoStack] = React.useState<GameState[]>([]);
   const [selectedTargetId, setSelectedTargetId] = React.useState<string | null>(
     () => pickPreferredTarget(level, createInitialState(level), 'halo', null)
@@ -633,7 +640,7 @@ export default function App() {
               Chapitre {currentChapter.roman} · {currentChapter.title}
             </span>
             <span className="text-[#9CA3AF]">
-              {currentChapter.newElement}
+              {roomHints[level.index] ?? currentChapter.newElement}
             </span>
           </div>
 

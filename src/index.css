@@ -216,3 +216,11 @@
   .room-title h1 { font-size: 18px; }
   .chapter-strip [role="group"] { gap: 2px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes abyss-fall {
+    from { transform: translateY(-4px); opacity: .9; }
+    to { transform: translateY(10px); opacity: .2; }
+  }
+  .abyss-fall { animation: abyss-fall 1.8s ease-in infinite; }
+}
