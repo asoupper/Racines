@@ -97,6 +97,7 @@ If you prefer not to use Git:
 | :--- | :--- |
 | `npm run dev` | Starts the local dev server at `http://localhost:3000` |
 | `npm run build` | Builds the production bundle into `dist/` |
+| `npm run build:single` | Builds the game as one standalone page, `dist/racines.html` |
 | `npm run preview` | Previews the production build locally |
 | `npm run lint` | Runs TypeScript type checking (`tsc --noEmit`) |
 

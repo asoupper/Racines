@@ -207,6 +207,28 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     return null;
   }, [level, zoneDividerY]);
 
+  // Frontière quelconque (zones en L, par ex. salle 29) : arêtes entre cases de zones différentes
+  const zoneBoundaryPath = React.useMemo(() => {
+    if (level.zones.length < 2 || zoneDividerY !== null || zoneDividerX !== null) {
+      return null;
+    }
+    const edges: string[] = [];
+    for (let y = 0; y < level.height; y++) {
+      for (let x = 0; x < level.width; x++) {
+        const zone = getZoneAt(level, x, y);
+        const left = PAD_X + x * CELL;
+        const top = PAD_Y + (level.height - 1 - y) * CELL;
+        if (x > 0 && getZoneAt(level, x - 1, y) !== zone) {
+          edges.push(`M ${left} ${top} v ${CELL}`);
+        }
+        if (y > 0 && getZoneAt(level, x, y - 1) !== zone) {
+          edges.push(`M ${left} ${top + CELL} h ${CELL}`);
+        }
+      }
+    }
+    return edges.join(' ');
+  }, [level, zoneDividerX, zoneDividerY]);
+
   // Compute zone droplet anchor positions along stone walls inside each zone
   const zoneAnchors = React.useMemo(() => {
     const anchors: Record<string, { x: number; y: number }> = {};
@@ -230,6 +252,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const shelfW = Math.max(1, maxD) * 16 + 14;
           bestX = isLeft ? PAD_X + 12 : svgWidth - PAD_X - shelfW - 8;
           bestY = PAD_Y + 14;
+        } else if (zoneDividerY === null) {
+          // Zones en L : jauge sur la case la plus à gauche de la rangée haute de la zone
+          let topRowX = 0;
+          while (getZoneAt(level, topRowX, maxYCell) !== z.id) topRowX++;
+          bestX = PAD_X + topRowX * CELL + 12;
+          bestY = PAD_Y + (level.height - 1 - maxYCell) * CELL + 14;
         } else {
           const isUpper = maxYCell === level.height - 1;
           bestX = PAD_X + 12;
@@ -241,7 +269,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       anchors[z.id] = { x: bestX, y: bestY };
     }
     return anchors;
-  }, [level, zoneDividerX, svgWidth, waterStatus]);
+  }, [level, zoneDividerX, zoneDividerY, svgWidth, waterStatus]);
 
   const creaturePx = toPx(state.creaturePos.x, state.creaturePos.y, level.height);
 
@@ -354,6 +382,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               strokeDasharray="6 6"
             />
           </g>
+        )}
+
+        {zoneBoundaryPath && (
+          <path
+            d={zoneBoundaryPath}
+            fill="none"
+            stroke="#EDE7DC"
+            strokeOpacity={0.28}
+            strokeWidth={1.5}
+            strokeDasharray="6 6"
+          />
         )}
 
         {/* Stone cells with zone hydration tinting & dry cracks */}
