@@ -48,7 +48,7 @@ Toute modification de règle ou de salle doit être revalidée ainsi sur les 29 
 - **`levels.ts`** : `buildLevel` parse une carte ASCII (lignes écrites de haut en bas, inversées en y). Légende : `#` pierre, `~` vide mortel, `>` sortie, `@` départ ; les caractères de graines (sauf greffes) deviennent de la pierre ; socles, portes et blocs sont repérés par le caractère déclaré dans leur config. Les tracés des racines sont des listes explicites de coordonnées, pas déduits de la carte ; une zone est un prédicat `contains(x, y)`. `CHAPTERS` regroupe les salles.
 - **`audio.ts`** : synthèse Web Audio (`soundEngine` singleton), aucun fichier son.
 - **`App.tsx`** : détient l'état de jeu, la pile d'annulation (snapshots de `GameState`), le clavier, la répétition au maintien (200 ms par segment), le mode `halo`/`global`, les statistiques et le journal d'actions par salle.
-- **`components/GameCanvas.tsx`** : rendu SVG de la grille et clics sur les racines. **`components/PlaytestDrawer.tsx`** : panneau « Test & Solveur » qui lance le solveur depuis l'état initial ou courant.
+- **`components/GameCanvas.tsx`** : rendu SVG de la grille et clics sur les racines ; il déduit de deux états successifs les attitudes de Bruine et les segments qui se referment (purement visuel). **`Bruine.tsx`** et **`PlantSegment.tsx`** : dessin de la lutine et des plantes. **`components/PlaytestDrawer.tsx`** : panneau « Test & Solveur » qui lance le solveur depuis l'état initial ou courant.
 
 ## Invariants de conception à préserver
 
