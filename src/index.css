@@ -124,21 +124,13 @@
 .bruine-breath { animation: bruine-breath 2.6s ease-in-out infinite; }
 .bruine-step { animation: bruine-step 190ms ease-in-out; }
 .bruine-step-alt { animation-direction: reverse; animation-delay: 60ms; }
-.bruine-blink { animation: bruine-blink 4.3s linear infinite; transform-origin: 0 -31px; }
-
-@keyframes bruine-hop {
-  0%, 60%, 100% { transform: translateY(0); }
-  15% { transform: translateY(-9px); }
-  30% { transform: translateY(0); }
-  45% { transform: translateY(-5px); }
-}
+.bruine-blink { animation: bruine-blink 4.3s linear infinite; transform-origin: 11px -27.5px; }
 
 @keyframes bruine-tap {
   0%, 60%, 100% { transform: translateY(0); }
   30% { transform: translateY(-3.5px); }
 }
 
-.bruine-hop { animation: bruine-hop 900ms ease-in-out; }
 .bruine-tap { animation: bruine-tap 380ms ease-in-out infinite; }
 
 /* Éveil d'une salle : une onde part des mains de Bruine, puis l'eau perle dans la jauge. */
@@ -163,7 +155,6 @@
   .bruine-breath,
   .bruine-step,
   .bruine-blink,
-  .bruine-hop,
   .bruine-tap,
   .wake-ring,
   .drop-bead {
@@ -185,4 +176,54 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .new-sprout > path { animation: none; }
+}
+
+/* Keep the playfield independent of the current room's grid and text. */
+.board-frame {
+  height: min(490px, 74vw, clamp(290px, 100svh - 360px, 490px));
+}
+.board-landscape svg { width: 100%; height: 100%; }
+.board-landscape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#1f1a3508, #211c3540 60%, #1218297a);
+}
+.room-story { min-height: 2lh; }
+.game-controls button { flex-shrink: 0; }
+@media (max-width: 840px) {
+  .game-controls { flex-direction: column; }
+  .playfield { gap: 10px; padding-block: 10px; }
+  .game-header { flex-wrap: wrap; padding: 8px 12px; gap: 6px; }
+  .game-header nav { order: 1; width: 100%; }
+}
+@media (max-width: 699px) {
+  .chapter-strip { flex-direction: column; align-items: flex-start; }
+  .room-title { flex-direction: column; gap: 0; }
+  .room-story { min-height: 3lh; }
+  .playfield { padding-inline: 10px; }
+}
+@media (max-width: 460px) {
+  .game-controls > div { gap: 4px; }
+  .game-controls button { padding-inline: 7px; gap: 4px; }
+  .game-controls > div:first-child > div { display: none; }
+}
+@media (max-width: 390px) {
+  .game-controls button:not([aria-label]) svg { display: none; }
+  .game-controls button { padding-inline: 5px; }
+}
+@media (max-width: 360px) {
+  .room-title h1 { font-size: 18px; }
+  .chapter-strip [role="group"] { gap: 2px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bruine-wind {
+    0%, 100% { transform: rotate(-6deg); }
+    50% { transform: rotate(5deg) skewX(6deg); }
+  }
+  .bruine-scarf {
+    transform-origin: 1px -23px;
+    animation: bruine-wind 2.4s ease-in-out infinite;
+  }
 }

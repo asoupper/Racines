@@ -1,8 +1,32 @@
-// Procedural Web Audio API sound engine for Racines
+import { Soundscape } from '../scene/Soundscape';
 
 class SoundEngine {
+  private scene = new Soundscape();
+
+  public unlock() {
+    const ctx = this.ensureContext();
+    if (ctx) this.scene.start(ctx, this.output!);
+  }
+
+  public setProgress(progress: number) {
+    this.scene.setProgress(progress);
+  }
+
+  public stopScene() {
+    this.scene.dispose();
+  }
+
   private ctx: AudioContext | null = null;
   private muted = false;
+  private output?: GainNode;
+  private volume = 0.7;
+
+  public setVolume(value: number) {
+    this.volume = Math.min(1, Math.max(0, value));
+    if (this.output && this.ctx) {
+      this.output.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.015);
+    }
+  }
   private humOsc: OscillatorNode | null = null;
   private humGain: GainNode | null = null;
 
@@ -15,16 +39,22 @@ class SoundEngine {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
+      try { this.ctx = new AudioCtx(); } catch { return null; }
+      this.output = this.ctx.createGain();
+      this.output.gain.value = this.volume;
+      this.output.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
+    this.setVolume(this.volume);
+    this.scene.setMuted(muted);
+    if (!muted) this.unlock();
     if (muted) {
       this.setHeldPlateActive(false);
     }
@@ -35,6 +65,7 @@ class SoundEngine {
   }
 
   public playGrow(segmentIndex: number): void {
+    void this.scene.play('sprout');
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -51,12 +82,13 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.output!);
     osc.start(now);
     osc.stop(now + 0.21);
   }
 
   public playRetract(segmentIndex: number): void {
+    void this.scene.play('retract');
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -74,7 +106,7 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.output!);
     osc.start(now);
     osc.stop(now + 0.17);
 
@@ -90,7 +122,7 @@ class SoundEngine {
     dropGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
     dropOsc.connect(dropGain);
-    dropGain.connect(ctx.destination);
+    dropGain.connect(this.output!);
     dropOsc.start(now + 0.03);
     dropOsc.stop(now + 0.13);
   }
@@ -112,7 +144,7 @@ class SoundEngine {
       gain.gain.linearRampToValueAtTime(0.06, at + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, at + 0.35);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.output!);
       osc.start(at);
       osc.stop(at + 0.37);
     });
@@ -145,7 +177,7 @@ class SoundEngine {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.output!);
     noise.start(now);
   }
 
@@ -164,7 +196,7 @@ class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.output!);
     osc.start(now);
     osc.stop(now + 0.09);
   }
@@ -190,7 +222,7 @@ class SoundEngine {
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.output!);
     osc.start(now);
     osc.stop(now + 0.15);
 
@@ -202,7 +234,7 @@ class SoundEngine {
     chimeGain.gain.setValueAtTime(0.09, now + 0.02);
     chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
     chime.connect(chimeGain);
-    chimeGain.connect(ctx.destination);
+    chimeGain.connect(this.output!);
     chime.start(now + 0.02);
     chime.stop(now + 0.3);
   }
@@ -241,7 +273,7 @@ class SoundEngine {
     gain.gain.linearRampToValueAtTime(0.032, now + 0.12);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.output!);
     osc.start(now);
 
     this.humOsc = osc;
@@ -249,43 +281,11 @@ class SoundEngine {
   }
 
   public playBlockThud(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(115, now);
-    osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
-
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
+    void this.scene.play('stone');
   }
 
   public playStep(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(190, now);
-    osc.frequency.exponentialRampToValueAtTime(110, now + 0.035);
-
-    gain.gain.setValueAtTime(0.035, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.045);
+    void this.scene.play('step');
   }
 
   public playWin(): void {
@@ -303,7 +303,7 @@ class SoundEngine {
       gain.gain.linearRampToValueAtTime(0.11, t + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.output!);
       osc.start(t);
       osc.stop(t + 0.5);
     });
