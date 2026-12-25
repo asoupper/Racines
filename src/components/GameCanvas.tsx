@@ -1,4 +1,7 @@
+import { Materials, Fracture, Kernel, MovableStone } from './RuinArt';
 import React from 'react';
+import { Cliff, Geology } from './Cliff';
+import { Landscape } from '../scene/Landscape';
 import {
   getActiveSegmentsMap,
   getBlockAt,
@@ -27,6 +30,7 @@ import { PlantSegment, PlantSpecies } from './PlantSegment';
 import { soundEngine } from '../engine/audio';
 
 interface GameCanvasProps {
+  season: number;
   level: LevelDef;
   state: GameState;
   mode: ControlMode;
@@ -225,9 +229,9 @@ const WATER: Record<
   ZonePalette,
   { stone: string; stoneEdge: string; bevel: string; bright: string; mid: string; deep: string; moss: string; mossDry: string; air: string; halo: string }
 > = {
-  emerald: { stone: '#264645', stoneEdge: '#35605E', bevel: '#3B746E', bright: '#5EEAD4', mid: '#2DD4BF', deep: '#0F766E', moss: '#2D6A5E', mossDry: '#4E4B42', air: 'rgba(45, 94, 94, 0.06)', halo: 'rgba(45, 212, 191, 0.14)' },
-  amber: { stone: '#6C4725', stoneEdge: '#8A5B30', bevel: '#A9733C', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', moss: '#7D5C2B', mossDry: '#564E43', air: 'rgba(142, 91, 43, 0.06)', halo: 'rgba(245, 158, 11, 0.14)' },
-  azure: { stone: '#2B3F6B', stoneEdge: '#3D5690', bevel: '#5273BD', bright: '#93C5FD', mid: '#60A5FA', deep: '#1D4ED8', moss: '#334E85', mossDry: '#4A4C52', air: 'rgba(59, 91, 160, 0.08)', halo: 'rgba(96, 165, 250, 0.16)' },
+  emerald: { stone: '#25545c', stoneEdge: '#35605E', bevel: '#65ac97', bright: '#5EEAD4', mid: '#2DD4BF', deep: '#0F766E', moss: '#2D6A5E', mossDry: '#4E4B42', air: 'rgba(45, 94, 94, 0.06)', halo: 'rgba(45, 212, 191, 0.14)' },
+  amber: { stone: '#955748', stoneEdge: '#8A5B30', bevel: '#e0a261', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', moss: '#7D5C2B', mossDry: '#564E43', air: 'rgba(142, 91, 43, 0.06)', halo: 'rgba(245, 158, 11, 0.14)' },
+  azure: { stone: '#465081', stoneEdge: '#3D5690', bevel: '#85a7d5', bright: '#93C5FD', mid: '#60A5FA', deep: '#1D4ED8', moss: '#334E85', mossDry: '#4A4C52', air: 'rgba(59, 91, 160, 0.08)', halo: 'rgba(96, 165, 250, 0.16)' },
 };
 
 /**
@@ -308,6 +312,61 @@ const GLYPH_NAMES: Record<PlateDef['glyph'], string> = {
   square: 'Carré',
 };
 
+function switchMount(level: LevelDef, plate: PlateDef) {
+  const { x, y } = plate.pos;
+  // Coordonnées de salle orientées vers le haut, SVG vers le bas.
+  const directions = [[0, -1, 0], [0, 1, 180], [-1, 0, 90], [1, 0, -90]];
+  for (let step = 1; step <= Math.max(level.width, level.height); step++) {
+    for (const [dx, dy, angle] of directions) {
+      if (level.cells[y + dy * step]?.[x + dx * step] === 'stone') {
+        return { angle, length: (step - .5) * CELL };
+      }
+    }
+  }
+  return { angle: 180, length: (level.height - y - .5) * CELL };
+}
+
+function Gateway({ season, left, top, exit, open, warning, hovered, glyph }: {
+  season: number;
+  left: number;
+  top: number;
+  exit: boolean;
+  open: boolean;
+  warning?: boolean;
+  hovered?: boolean;
+  glyph?: PlateDef['glyph'];
+}) {
+  const trim = warning ? '#ff785a' : hovered ? '#fffde2' : '#ffcf63';
+  const arch = 'M4 55V27A24 24 0 0 1 52 27V55';
+  const raised = open && !warning;
+  return (
+    <g transform={`translate(${left} ${top})`}>
+      <path d={arch} stroke={hovered ? trim : '#502d23'} strokeWidth={7}
+        fill={open ? (exit ? 'url(#exitMist)' : 'transparent') : '#122e31'} />
+      <path d={arch} stroke="url(#sandstone)" strokeWidth="6" fill="none"/>
+      <path d={arch} stroke="#476265" strokeWidth="6" opacity={season} fill="none"/>
+      <path d="M8 55V28A20 20 0 0 1 48 28V55" fill="none" stroke={trim} strokeWidth="1.5"/>
+      {!open && exit && <>
+        <path d="M10 54V28Q10 12 26 10V54Z" fill="#24444a"/>
+        <path d="M28 9V54M9 32H47" stroke="#c17739" strokeWidth="2"/>
+      </>}
+      {!exit && [15, 28, 41].map(x =>
+        <g key={x} transform={`translate(${x} 0)`}>
+          <path d={`M-3 ${x===28 ? 7 : 14}V${raised ? 16 : 46}H3V${x===28 ? 7 : 14}Z`} fill="#a86027" stroke={trim}
+            strokeDasharray={warning ? '4 3' : undefined}/>
+          <path transform={`translate(0 ${raised ? 16 : 46})`} d="M-5 0H5L0 9Z" fill="url(#brass)"/>
+        </g>
+      )}
+      {exit && open && <path transform="translate(28 35)" d="M-5 -7L5 0L-5 7"
+        stroke="#fff6be" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>}
+      {glyph && <g transform={`translate(28 ${open ? 12 : 32})`}>
+        <circle r={open ? 9 : 12} fill="#62331e" stroke={trim} strokeWidth="2"/>
+        <GlyphShape glyph={glyph} cx={0} cy={0} size={open ? 4.5 : 7} stroke={trim} fill={trim}/>
+      </g>}
+    </g>
+  );
+}
+
 function ZoneDropletCluster({
   zone,
   maxDrops,
@@ -334,24 +393,10 @@ function ZoneDropletCluster({
 
   return (
     <g transform={`translate(${anchorX}, ${anchorY})`}>
-      {/* Mossy stone shelf carrying the droplets */}
-      <rect
-        x={-4}
-        y={-8}
-        width={totalWidth}
-        height={22}
-        rx={7}
-        fill={mossFill}
-        stroke={illuminated ? activeFill : 'rgba(255,255,255,0.12)'}
-        strokeWidth={illuminated ? 2 : 1}
-        style={{ transition: 'fill 220ms ease, stroke 180ms ease, width 200ms ease' }}
-      />
-      {/* Organic moss tufts */}
-      <path
-        d={`M 2 -8 Q 12 -13 22 -8 Q 34 -12 44 -8 Q ${totalWidth - 14} -12 ${totalWidth - 8} -8`}
-        fill={mossFill}
-        opacity={0.9}
-      />
+      <path d={`M-4 3 Q0 -11 13 -9 H${totalWidth-21} Q${totalWidth-6} -11 ${totalWidth-4} 3
+        Q${totalWidth-10} 16 ${totalWidth-22} 15H13Q2 15 -4 3Z`}
+        fill="#1c2e40" stroke={illuminated ? activeFill : mossFill} strokeWidth={illuminated ? 2.5 : 1.5}/>
+      <path d={`M1 9Q${totalWidth/2} 19 ${totalWidth-10} 9Q${totalWidth/2} 23 1 9Z`} fill={mossFill} />
       {Array.from({ length: maxDrops }).map((_, idx) => {
         const isFull = idx < remaining;
         const isRecoveringSlot = illuminated && idx === remaining;
@@ -362,9 +407,9 @@ function ZoneDropletCluster({
             {/* Teardrop shape */}
             <path
               className={beading && isFull ? 'drop-bead' : undefined}
-              d="M 0 -7 C 3.2 -2.8, 4.8 0.5, 4.8 3 A 4.8 4.8 0 1 1 -4.8 3 C -4.8 0.5, -3.2 -2.8, 0 -7 Z"
-              fill={isFull ? activeFill : isRecoveringSlot ? `${activeFill}66` : 'rgba(17,21,24,0.55)'}
-              stroke={isFull ? activeStroke : isRecoveringSlot ? activeFill : 'rgba(255,255,255,0.16)'}
+              d="M0 -9C1 -5 6 -2 6 2A6 6 0 1 1 -6 2C-6 -2 -1 -5 0 -9Z"
+              fill={isFull ? (water === WATER.emerald ? "url(#dew)" : activeFill) : isRecoveringSlot ? `${activeFill}66` : 'rgba(17,21,24,0.55)'}
+              stroke={isFull ? activeStroke : isRecoveringSlot ? activeFill : '#6fa5a4'}
               strokeWidth={1.2}
               style={{
                 transition: 'fill 180ms ease, stroke 180ms ease',
@@ -372,7 +417,10 @@ function ZoneDropletCluster({
               }}
             />
             {isFull && !beading && (
-              <circle cx={-1.3} cy={2.2} r={1.1} fill="#FFFFFF" opacity={0.65} />
+              <>
+                <path d="M-4 4Q0 7 4 3Q1 10 -4 4" fill={water.deep} opacity=".45"/>
+                <path d="M-4 2Q-4 0 -2 -2" stroke="#fffbea" strokeWidth="1.7" fill="none" strokeLinecap="round"/>
+              </>
             )}
           </g>
         );
@@ -382,6 +430,7 @@ function ZoneDropletCluster({
 }
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
+  season,
   level,
   state,
   mode,
@@ -555,55 +604,59 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   );
 
   return (
-    <div className="relative w-full flex items-center justify-center select-none">
+    <div className="relative w-full h-full overflow-hidden rounded-xl border border-white/8 shadow-[0_24px_60px_rgba(0,0,0,0.55)] select-none">
+      {/* The scene fills the frame while the grid fits inside it without cropping. */}
+      <div className="board-landscape absolute inset-0 pointer-events-none">
+        <Landscape width={800} height={450} progress={season} room={level.index} />
+      </div>
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className="w-full max-w-[780px] max-h-[68vh] h-auto rounded-xl bg-[#161B1E] border border-white/8 shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
+        preserveAspectRatio="xMidYMid meet"
+        className="absolute inset-0 w-full h-full"
         role="img"
         aria-label={`Salle ${level.index} : ${level.title}`}
         data-target={selectedTargetId ?? undefined}
       >
         <defs>
-          <radialGradient id="ruinAmbient" cx="50%" cy="42%" r="65%">
-            <stop offset="0%" stopColor="#22292E" />
-            <stop offset="100%" stopColor="#121619" />
-          </radialGradient>
-          <linearGradient id="exitMist" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#EDE7DC" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#FDE68A" stopOpacity="0.48" />
+          <linearGradient id="exitMist" x2="0" y2="1">
+            <stop stopColor="#593668" />
+            <stop offset=".65" stopColor="#ad5970" />
+            <stop offset="1" stopColor="#ffdb83" />
           </linearGradient>
-          <linearGradient id="voidAbyss" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0D1012" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#07090B" stopOpacity="0.98" />
-          </linearGradient>
-          <pattern id="dryCracks" width="28" height="28" patternUnits="userSpaceOnUse">
-            <path
-              d="M 4 6 L 11 12 L 9 19 M 18 3 L 23 11 L 19 22"
-              stroke="rgba(17,21,24,0.42)"
-              strokeWidth="1.1"
-              fill="none"
-            />
-          </pattern>
         </defs>
 
-        {/* Backdrop */}
-        <rect x={0} y={0} width={svgWidth} height={svgHeight} fill="url(#ruinAmbient)" rx={12} />
-
+        <Materials />
+        <Geology />
         {/* Subtle interior ruin grid */}
         {Array.from({ length: level.height }).map((_, y) =>
           Array.from({ length: level.width }).map((__, x) => {
             const cell = level.cells[y][x];
             const { left, top } = toPx(x, y, level.height);
             if (cell === 'void') {
+              if (level.cells[y][x - 1] === 'void') return null;
+              let end = x + 1;
+              while (level.cells[y][end] === 'void') end++;
+              const span = (end - x) * CELL;
+              const hint = 'Pieux · Une chute ramène Bruine au dernier endroit sûr.';
               return (
-                <rect
-                  key={`bg-${x}-${y}`}
-                  x={left}
-                  y={top}
-                  width={CELL}
-                  height={CELL}
-                  fill="url(#voidAbyss)"
-                />
+                <g key={`abyss-${x}-${y}`} transform={`translate(${left} ${top})`}
+                  onMouseEnter={() => onInspectMechanism?.(hint)} onMouseLeave={() => onInspectMechanism?.(null)}>
+                  <title>{hint}</title>
+                  <rect y="45" width={span} height="11" fill="#412a2e"/>
+                  {Array.from({ length: 2 * (end - x) }, (_, i) => {
+                    const tip = [6, 13, 3, 10][i % 4];
+                    return (
+                      <g key={i} transform={`translate(${(i + .5) * CELL / 2} 0)`}>
+                        <path d={`M-9 52V26L${i % 2 ? 3 : -3} ${tip}L9 26V52Z`} fill="#703628" stroke="#432537" strokeWidth="1.5"/>
+                        <path d="M-8 26L1 22V50H-8Z" fill="#be6041"/>
+                        <path d={`M-9 26L${i % 2 ? 3 : -3} ${tip}L9 26L0 31Z`} fill="#ff9166"/>
+                        <path d={`M-9 26L${i % 2 ? 3 : -3} ${tip}L0 31Z`} fill="#fff1bb"/>
+                        <path d="M-9 39L-13 32L-5 37L8 35L12 30L9 43L-9 46Z" fill="#753520" stroke="#52251b"/>
+                        <path d="M-3 32L-5 50L-1 40Z" fill="#f2ad58"/>
+                      </g>
+                    );
+                  })}
+                </g>
               );
             }
             if (cell !== 'stone') {
@@ -618,7 +671,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     width={CELL}
                     height={CELL}
                     fill={tint}
-                    stroke="rgba(255,255,255,0.025)"
+                    stroke="none"
                     strokeWidth={1}
                     onClick={() => {
                       if (x < state.creaturePos.x) onStepDirection(-1);
@@ -690,49 +743,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               showRetractPreview && retractionPreview?.zoneId === zoneId;
 
             const water = WATER[zone.palette];
-            const fill = isDry ? '#4A443D' : water.stone;
-            const edge = isDry ? '#5E564D' : water.stoneEdge;
-
             return (
-              <g key={`stone-${x}-${y}`}>
-                <rect
-                  x={left + 0.5}
-                  y={top + 0.5}
-                  width={CELL - 1}
-                  height={CELL - 1}
-                  rx={3}
-                  fill={fill}
-                  stroke={isIlluminated ? water.bright : edge}
-                  strokeWidth={isIlluminated ? 1.4 : 1}
-                  style={{ transition: `fill ${waking ? 420 : 240}ms ease ${wakeDelay}ms, stroke 180ms ease ${wakeDelay}ms` }}
-                />
-                {/* Bevel highlight on top edge of exposed stone */}
-                {y + 1 < level.height && level.cells[y + 1][x] !== 'stone' && (
-                  <rect
-                    x={left + 2}
-                    y={top + 1.5}
-                    width={CELL - 4}
-                    height={3.5}
-                    rx={1.5}
-                    fill={isDry ? '#786F63' : water.bevel}
-                    opacity={0.75}
-                    style={{ transition: `fill 240ms ease ${wakeDelay}ms` }}
-                  />
-                )}
-                {/* Dry stone crack pattern */}
-                {(isDry || phase !== 'eveillee') && (
-                  <rect
-                    x={left + 1}
-                    y={top + 1}
-                    width={CELL - 2}
-                    height={CELL - 2}
-                    fill="url(#dryCracks)"
-                    rx={3}
-                    opacity={isDry ? 1 : 0}
-                    style={{ transition: `opacity 420ms ease ${wakeDelay}ms` }}
-                  />
-                )}
-              </g>
+              <Cliff key={`rock-${x}-${y}`} level={level} x={x} y={y} left={left} top={top}
+                size={CELL} color={isDry ? '#615060' : water.stone}
+                rim={isDry ? '#ac8181' : water.bevel} highlight={isIlluminated ? water.bright : undefined}
+                dry={isDry} season={season} delay={wakeDelay} waking={waking} />
             );
           })
         )}
@@ -752,14 +767,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 }}
               >
                 <title>Dalle fendue : elle tombe dès qu’on la quitte</title>
-                <rect x={left + 1} y={top + 1} width={CELL - 2} height={CELL - 2} rx={3} fill="#8B7F70" stroke="#C9B99F" strokeWidth={1.4} />
-                <path
-                  d={`M ${left + 9} ${top + 1} L ${left + 21} ${top + 19} L ${left + 15} ${top + 33} L ${left + 27} ${top + CELL - 1} M ${left + 21} ${top + 19} L ${left + 39} ${top + 25} L ${left + CELL - 1} ${top + 17} M ${left + 39} ${top + 25} L ${left + 43} ${top + CELL - 1}`}
-                  fill="none"
-                  stroke="#2A251F"
-                  strokeWidth={2.4}
-                  strokeLinejoin="round"
-                />
+                <g transform={`translate(${left} ${top})`}>
+                  <Fracture/>
+                </g>
               </g>
             </g>
           );
@@ -799,8 +809,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               d={`M ${pPx.cx} ${pPx.cy} Q ${ctrlX} ${ctrlY} ${dPx.cx} ${dPx.cy}`}
               fill="none"
               stroke={strokeColor}
-              strokeOpacity={isHovered || isWarning ? 0.85 : open ? 0.36 : 0.14}
-              strokeWidth={isHovered || isWarning ? 2.4 : open ? 1.8 : 1.2}
+              strokeOpacity={isHovered || isWarning ? 0.85 : open ? 0.7 : 0.52}
+              strokeWidth={isHovered || isWarning ? 2.4 : open ? 2.5 : 1.9}
               strokeDasharray={open || isHovered || isWarning ? undefined : '3 5'}
               strokeLinecap="round"
               pointerEvents="none"
@@ -813,27 +823,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         {Array.from({ length: level.height }).map((_, y) =>
           Array.from({ length: level.width }).map((__, x) => {
             if (level.cells[y][x] !== 'exit') return null;
-            const { left, top, cx, cy } = toPx(x, y, level.height);
-            const archPath = `M ${left + 5} ${top + CELL - 3} L ${left + 5} ${top + 22} A 23 19 0 0 1 ${left + CELL - 5} ${top + 22} L ${left + CELL - 5} ${top + CELL - 3} Z`;
+            const { left, top } = toPx(x, y, level.height);
             return (
               <g key={`exit-${x}-${y}`}>
                 <title>Sortie ouverte — amener la lutine ici</title>
-                <path
-                  d={archPath}
-                  fill="url(#exitMist)"
-                  stroke="#FDE68A"
-                  strokeOpacity={0.7}
-                  strokeWidth={1.7}
-                  strokeLinejoin="round"
-                />
-                <path
-                  d={`M ${cx - 5} ${cy - 4} L ${cx + 5} ${cy + 3} L ${cx - 5} ${cy + 10}`}
-                  fill="none"
-                  stroke="#FDE68A"
-                  strokeWidth={2.4}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+                <Gateway season={season} left={left} top={top} exit open />
               </g>
             );
           })
@@ -844,19 +838,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const pts = [root.seedPos, ...root.path].map((p) =>
             toPx(p.x, p.y, level.height)
           );
-          const polyPoints = pts.map((p) => `${p.cx},${p.cy}`).join(' ');
+          // Courber les angles du sillon sans déplacer le centre des cases.
+          const track = pts.reduce((d, p, i) => {
+            if (!i) return `M${p.cx} ${p.cy}`;
+            const prev = pts[i-1];
+            const before = pts[i-2] ?? prev;
+            const next = pts[i+1] ?? p;
+            const x1 = prev.cx + (p.cx - before.cx) / 6;
+            const y1 = prev.cy + (p.cy - before.cy) / 6;
+            const x2 = p.cx - (next.cx - prev.cx) / 6;
+            const y2 = p.cy - (next.cy - prev.cy) / 6;
+            return d + `C${x1} ${y1} ${x2} ${y2} ${p.cx} ${p.cy}`;
+          }, '');
           return (
-            <g key={`track-${root.id}`}>
-              <polyline
-                points={polyPoints}
-                fill="none"
-                stroke="#EDE7DC"
-                strokeOpacity={0.22}
-                strokeWidth={5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeDasharray="3 7"
-              />
+            <g key={`track-${root.id}`} pointerEvents="none">
+              <path d={track} stroke="#fff1bc" opacity=".57" fill="none" strokeWidth="6" strokeLinecap="round"/>
+              <path d={track} stroke="#673326" opacity=".73" fill="none" strokeWidth="3.5" strokeLinecap="round"/>
               {root.path.map((p, idx) => {
                 const { cx, cy } = toPx(p.x, p.y, level.height);
                 return (
@@ -882,20 +879,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           if (j <= i) return null;
           const a = toPx(root.seedPos.x, root.seedPos.y, level.height);
           const b = toPx(level.roots[j].seedPos.x, level.roots[j].seedPos.y, level.height);
-          const lit = selectedTargetId === root.id;
+          const lit = selectedTargetId === root.id || selectedTargetId === root.twinId;
           return (
             <g key={`twin-${root.id}`} pointerEvents="none">
               <path
                 d={`M ${a.cx} ${a.cy} Q ${(a.cx + b.cx) / 2} ${(a.cy + b.cy) / 2 + 26} ${b.cx} ${b.cy}`}
                 fill="none"
-                stroke="#FB9FB1"
-                strokeOpacity={lit ? 0.9 : 0.55}
+                stroke="#ffca5a"
+                strokeOpacity={lit ? 1 : .88}
                 strokeWidth={lit ? 2.8 : 2.2}
-                strokeDasharray="1 6"
                 strokeLinecap="round"
               />
               {[a, b].map((p, k) => (
-                <circle key={k} cx={p.cx} cy={p.cy} r={16} fill="none" stroke="#FB9FB1" strokeOpacity={lit ? 0.95 : 0.6} strokeWidth={1.8} />
+                <circle key={k} cx={p.cx} cy={p.cy} r={16} fill="none" stroke="#ffca5a" strokeOpacity={lit ? 0.95 : 0.6} strokeWidth={1.8} />
               ))}
             </g>
           );
@@ -915,18 +911,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               className={reachable ? 'cursor-pointer' : undefined}
             >
               <title>Bouche de conduit : commande la graine à l’autre bout</title>
-              <path
-                d={`M ${a.cx} ${a.cy} L ${a.cx} ${b.cy} L ${b.cx} ${b.cy}`}
-                fill="none"
-                stroke="#A5B4FC"
-                strokeOpacity={lit ? 0.85 : 0.34}
-                strokeWidth={lit ? 4 : 3}
-                strokeLinejoin="round"
-                pointerEvents="none"
-              />
-              <rect x={a.cx - 13} y={a.cy - 13} width={26} height={26} rx={7} fill="#1E2233" stroke={lit ? '#FDE68A' : '#A5B4FC'} strokeWidth={lit ? 2.4 : 1.8} />
-              <path d={`M ${a.cx - 6} ${a.cy - 3} Q ${a.cx - 3} ${a.cy - 7} ${a.cx} ${a.cy - 3} T ${a.cx + 6} ${a.cy - 3} M ${a.cx - 6} ${a.cy + 4} Q ${a.cx - 3} ${a.cy} ${a.cx} ${a.cy + 4} T ${a.cx + 6} ${a.cy + 4}`} fill="none" stroke="#C7D2FE" strokeWidth={1.8} strokeLinecap="round" />
-              <circle cx={b.cx} cy={b.cy} r={16} fill="none" stroke="#A5B4FC" strokeOpacity={0.7} strokeWidth={1.8} strokeDasharray="4 3" pointerEvents="none" />
+              <path d={`M${a.cx} ${a.cy}C${a.cx} ${b.cy} ${b.cx} ${a.cy} ${b.cx} ${b.cy}`}
+                stroke="#6d331e" fill="none" pointerEvents="none" strokeWidth="6"/>
+              <path d={`M${a.cx} ${a.cy}C${a.cx} ${b.cy} ${b.cx} ${a.cy} ${b.cx} ${b.cy}`}
+                stroke={lit ? '#fff6b5' : '#ec954e'} fill="none" pointerEvents="none" strokeWidth="3"/>
+              <g transform={`translate(${a.cx} ${a.cy}) scale(${b.cx >= a.cx ? 1 : -1} 1)`}>
+                <path d="M-6 -16Q2 -5 14 -5V5Q2 5 -6 16Z" fill="url(#brass)" stroke="#773e23"/>
+                <ellipse cx="-6" rx="9" ry="16" fill="#542816" stroke={lit ? '#fff6b5' : '#ffb959'} strokeWidth="3"/>
+                <path d="M-8 -12Q-17 0 -7 12Q-12 0 -8 -12" fill="#d98135"/>
+              </g>
             </g>
           );
         })}
@@ -947,10 +940,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           const inspectText =
             plate.type === 'latch'
-              ? `Verrou à déclic (${glyphLabel}) · ${
+              ? `Interrupteur à déclic (${glyphLabel}) · ${
                   active
                     ? 'enclenché — reste actif même après rétraction'
-                    : 'toucher avec une racine pour le verrouiller définitivement'
+                    : 'un contact avec une racine ouvre la porte pour de bon'
                 }`
               : plate.type === 'dry'
               ? `Vanne à flotteur (${glyphLabel}) · ${
@@ -970,10 +963,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     ? 'enfoncée : porte ouverte tant qu’un poids y reste'
                     : 'se tenir dessus, ou y poser une pierre, pour ouvrir'
                 }`
-              : `Socle maintenu (${glyphLabel}) · ${
+              : `Interrupteur à maintenir (${glyphLabel}) · ${
                   active
                     ? 'maintenu par une racine — porte ouverte tant qu’elle y reste'
-                    : 'laisser une racine sur ce socle pour maintenir la porte ouverte'
+                    : 'laisser une racine sur ce bouton pour maintenir la porte ouverte'
                 }`;
 
           const handleEnter = () => {
@@ -985,89 +978,26 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             onInspectMechanism?.(null);
           };
 
-          if (plate.type === 'latch') {
-            // Mechanical Snap-Clasp / Padlock Latch ("verrou à déclic mémorisé")
+          if (plate.type === 'latch' || plate.type === 'held') {
+            const latch = plate.type === 'latch';
+            const ink = blinking ? '#ff786e' : latch ? '#ffd078' : '#86f5dd';
+            const mount = switchMount(level, plate);
             return (
-              <g
-                key={plate.id}
-                onMouseEnter={handleEnter}
-                onMouseLeave={handleLeave}
-                style={{ transition: 'opacity 160ms ease' }}
-              >
+              <g key={plate.id} transform={`translate(${cx} ${cy})`}
+                onMouseEnter={handleEnter} onMouseLeave={handleLeave}
+                onPointerDown={handleEnter} onPointerUp={handleLeave} onPointerCancel={handleLeave}>
                 <title>{inspectText}</title>
-                {isHovered && (
-                  <rect
-                    x={left + 2}
-                    y={top + 2}
-                    width={CELL - 4}
-                    height={CELL - 4}
-                    rx={10}
-                    fill="none"
-                    stroke="#FCD34D"
-                    strokeWidth={1.6}
-                    strokeOpacity={0.85}
-                  />
-                )}
-                {/* Padlock U-shackle at top: open/lifted when unlatched, snapped closed when latched */}
-                {active ? (
-                  <path
-                    d={`M ${cx - 8} ${top + 20} L ${cx - 8} ${top + 12} A 8 7 0 0 1 ${cx + 8} ${top + 12} L ${cx + 8} ${top + 20}`}
-                    fill="none"
-                    stroke="#FCD34D"
-                    strokeWidth={2.8}
-                    strokeLinecap="round"
-                  />
-                ) : (
-                  <path
-                    d={`M ${cx - 8} ${top + 20} L ${cx - 8} ${top + 10} A 8 7 0 0 1 ${cx + 8} ${top + 9}`}
-                    fill="none"
-                    stroke="#B09872"
-                    strokeWidth={2.5}
-                    strokeLinecap="round"
-                  />
-                )}
-                {/* Heavy mechanical lock housing */}
-                <rect
-                  x={left + 11}
-                  y={top + 19}
-                  width={CELL - 22}
-                  height={27}
-                  rx={6}
-                  fill={active ? '#3B2B13' : '#211D18'}
-                  stroke={active ? '#FCD34D' : '#8F7B5E'}
-                  strokeWidth={active ? 2 : 1.5}
-                  strokeDasharray={active ? undefined : '4 2.5'}
-                />
-                {/* Clamped mechanical ratchet side jaws */}
-                <path
-                  d={
-                    active
-                      ? `M ${left + 7} ${top + 26} L ${left + 11} ${top + 26} M ${left + 7} ${top + 38} L ${left + 11} ${top + 38} M ${left + CELL - 11} ${top + 26} L ${left + CELL - 7} ${top + 26} M ${left + CELL - 11} ${top + 38} L ${left + CELL - 7} ${top + 38}`
-                      : `M ${left + 5} ${top + 24} L ${left + 8} ${top + 28} L ${left + 5} ${top + 32} M ${left + CELL - 5} ${top + 24} L ${left + CELL - 8} ${top + 28} L ${left + CELL - 5} ${top + 32}`
-                  }
-                  fill="none"
-                  stroke={active ? '#FCD34D' : '#9C8767'}
-                  strokeWidth={1.8}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {/* Central Glyph Seal */}
-                <circle
-                  cx={cx}
-                  cy={top + 32.5}
-                  r={10}
-                  fill={active ? 'rgba(252,211,77,0.22)' : '#171410'}
-                  stroke={active ? '#FDE68A' : '#8F7B5E'}
-                  strokeWidth={1.2}
-                />
-                <GlyphShape
-                  glyph={plate.glyph}
-                  cx={cx}
-                  cy={top + 32.5}
-                  size={6}
-                  stroke={active ? '#FDE68A' : '#D6C6A5'}
-                  fill={active ? 'rgba(253,230,138,0.34)' : 'none'}
-                />
+                {/* Support fixé au rocher le plus proche, derrière le bouton. */}
+                <g transform={`rotate(${mount.angle})`}>
+                  <path d={`M-5 0V${mount.length}H5V0`} fill="#73472b" stroke="#282437" strokeWidth="2"/>
+                  <path d={`M0 0V${mount.length}`} stroke={ink} strokeWidth="2" opacity={active ? 1 : .55}/>
+                  <path transform={`translate(0 ${mount.length})`} d="M-14 3L-10 -5H10L14 3Z" fill="url(#brass)" stroke={ink} strokeWidth="1.6"/>
+                </g>
+                <circle r="18" fill="url(#brass)" stroke={isHovered ? '#fff' : ink} strokeWidth="2"/>
+                <circle r="14" cy={active ? 0 : -3} fill={active ? ink : latch ? '#6f371d' : '#185051'} stroke={ink} strokeWidth="1.6"/>
+                <GlyphShape glyph={plate.glyph} cx={0} cy={active ? 0 : -3} size={8}
+                  stroke={active ? '#242338' : '#fffadd'} fill={latch ? (active ? '#242338' : ink) : 'none'}/>
+                <path d="M-6 13H6" stroke={active ? '#fff' : '#141828'} strokeWidth="3" strokeLinecap="round"/>
               </g>
             );
           }
@@ -1083,20 +1013,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 {isHovered && (
                   <rect x={left + 2} y={top + 2} width={CELL - 4} height={CELL - 4} rx={8} fill="none" stroke="#FCA5A5" strokeWidth={1.6} strokeOpacity={0.85} />
                 )}
-                <rect x={left + 8} y={top + CELL - 6} width={CELL - 16} height={6} rx={1.5} fill="#1D1A16" stroke="#6B5F50" strokeWidth={1} />
-                <rect
-                  x={left + 5}
-                  y={padTop}
-                  width={CELL - 10}
-                  height={8}
-                  rx={2.5}
-                  fill={active ? '#F9A8A8' : '#A4706B'}
-                  stroke={active ? '#FEE2E2' : '#D9AAA4'}
-                  strokeWidth={1.4}
-                  style={{ transition: 'y 120ms ease, fill 160ms ease' }}
-                />
-                <circle cx={cx} cy={top + 20} r={10} fill="#171410" stroke={active ? '#FECACA' : '#A4706B'} strokeWidth={1.2} opacity={0.9} />
-                <GlyphShape glyph={plate.glyph} cx={cx} cy={top + 20} size={5.6} stroke={active ? '#FECACA' : '#D9AAA4'} fill={active ? 'rgba(254,202,202,0.34)' : 'none'} />
+                <path transform={`translate(${left} ${top})`} d="M2 56Q5 44 28 44T54 56Z" fill="#613520"/>
+                <g style={{ transform: `translate(${left}px, ${padTop}px)`, transition: 'transform 120ms ease' }}>
+                  <path d="M3 9Q6 -6 28 -6T53 9Z" fill="url(#brass)" stroke="#69321c" strokeWidth="2"/>
+                  <GlyphShape glyph={plate.glyph} cx={28} cy={2} size={5} stroke={active ? '#fff7bf' : '#592917'} fill={active ? '#fff49c' : '#673418'}/>
+                </g>
               </g>
             );
           }
@@ -1150,16 +1071,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                       />
                     );
                   })}
-                {/* Octagonal Stone Seal with Zone-Tinted Outer Bezel */}
-                <polygon
-                  points={`${cx - 8},${top + 6} ${cx + 8},${top + 6} ${left + CELL - 6},${cy - 8} ${left + CELL - 6},${cy + 8} ${cx + 8},${top + CELL - 6} ${cx - 8},${top + CELL - 6} ${left + 6},${cy + 8} ${left + 6},${cy - 8}`}
-                  fill={active ? 'rgba(252,211,77,0.18)' : 'rgba(18,22,25,0.84)'}
-                  stroke={strokeCol}
-                  strokeOpacity={active ? 1 : 0.72}
-                  strokeWidth={active ? 2 : 1.5}
-                />
+                <circle cx={cx} cy={cy} r="19" fill={active ? '#915325' : '#273937'} stroke={strokeCol} strokeWidth="3"/>
+                <circle cx={cx} cy={cy} r="16.5" fill="none" stroke="url(#brass)" strokeWidth="2"/>
                 {/* Top Droplet Gauge: filled in zone color while basin > 0; hollow & crossed when 0 */}
-                <g transform={`translate(${cx}, ${top + 17})`}>
+                <g transform={`translate(${cx}, ${top + 19}) scale(1.15)`}>
                   <path
                     d="M 0 -5.5 C 2.6 -2, 3.9 0.5, 3.9 2.4 A 3.9 3.9 0 1 1 -3.9 2.4 C -3.9 0.5, -2.6 -2, 0 -5.5 Z"
                     fill={active !== isFull ? 'rgba(17,21,24,0.65)' : zoneFill}
@@ -1209,110 +1124,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             );
           }
 
-          // Held Pressure Cradle ("socle maintenu")
-          const heldStroke = blinking
-            ? '#F87171'
-            : active
-            ? '#5EEAD4'
-            : '#809591';
-          const bracketInset = active ? 9 : 6;
-          return (
-            <g
-              key={plate.id}
-              opacity={blinking ? 0.42 : 1}
-              onMouseEnter={handleEnter}
-              onMouseLeave={handleLeave}
-              style={{ transition: 'opacity 160ms ease' }}
-            >
-              <title>{inspectText}</title>
-              {isHovered && (
-                <rect
-                  x={left + 3}
-                  y={top + 3}
-                  width={CELL - 6}
-                  height={CELL - 6}
-                  rx={11}
-                  fill="none"
-                  stroke={heldStroke}
-                  strokeWidth={1.6}
-                  strokeOpacity={0.85}
-                />
-              )}
-              <rect
-                x={left + 8}
-                y={top + 8}
-                width={CELL - 16}
-                height={CELL - 16}
-                rx={9}
-                fill={active ? 'rgba(94,234,212,0.2)' : 'rgba(20,30,29,0.68)'}
-                stroke={heldStroke}
-                strokeWidth={active ? 2 : 1.5}
-                strokeDasharray={active ? undefined : '4 3'}
-              />
-              {/* Spring pressure corner brackets (open when waiting, compressed inward when held) */}
-              <path
-                d={`M ${left + bracketInset} ${top + 14} L ${left + bracketInset} ${top + bracketInset} L ${left + 14} ${top + bracketInset}`}
-                fill="none"
-                stroke={heldStroke}
-                strokeWidth={1.8}
-                strokeLinecap="round"
-              />
-              <path
-                d={`M ${left + CELL - 14} ${top + bracketInset} L ${left + CELL - bracketInset} ${top + bracketInset} L ${left + CELL - bracketInset} ${top + 14}`}
-                fill="none"
-                stroke={heldStroke}
-                strokeWidth={1.8}
-                strokeLinecap="round"
-              />
-              <path
-                d={`M ${left + bracketInset} ${top + CELL - 14} L ${left + bracketInset} ${top + CELL - bracketInset} L ${left + 14} ${top + CELL - bracketInset}`}
-                fill="none"
-                stroke={heldStroke}
-                strokeWidth={1.8}
-                strokeLinecap="round"
-              />
-              <path
-                d={`M ${left + CELL - 14} ${top + CELL - bracketInset} L ${left + CELL - bracketInset} ${top + CELL - bracketInset} L ${left + CELL - bracketInset} ${top + CELL - 14}`}
-                fill="none"
-                stroke={heldStroke}
-                strokeWidth={1.8}
-                strokeLinecap="round"
-              />
-              {/* Bottom contact plinth bar */}
-              <line
-                x1={left + 16}
-                y1={top + CELL - 11}
-                x2={left + CELL - 16}
-                y2={top + CELL - 11}
-                stroke={heldStroke}
-                strokeWidth={2}
-                strokeLinecap="round"
-                opacity={active ? 0.95 : 0.45}
-              />
-              {/* Central Glyph Socket */}
-              <circle
-                cx={cx}
-                cy={cy - 1}
-                r={10.5}
-                fill="#13191B"
-                stroke={heldStroke}
-                strokeWidth={1.2}
-              />
-              <GlyphShape
-                glyph={plate.glyph}
-                cx={cx}
-                cy={cy - 1}
-                size={6.2}
-                stroke={active ? '#99F6E4' : '#C5D1CE'}
-                fill={active ? 'rgba(94,234,212,0.34)' : 'none'}
-              />
-            </g>
-          );
+          return null;
         })}
 
         {/* Doors (Portes intérieures à herse & Portails de sortie) */}
         {level.doors.map((door) => {
-          const { left, top, cx, cy } = toPx(door.pos.x, door.pos.y, level.height);
+          const { left, top } = toPx(door.pos.x, door.pos.y, level.height);
           const open = isDoorOpen(level, state, door.id);
           const isFinalExit = door.isExit !== false;
           const blinkingClose =
@@ -1323,7 +1140,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           const doorTitle = isFinalExit
             ? `Portail de sortie (${glyphLabel}) · ${
-                open ? 'ouvert — amener la lutine ici' : 'scellé par le socle correspondant'
+                open ? 'ouvert — amener la lutine ici' : 'active le bouton de même symbole'
               }`
             : `Porte de passage (${glyphLabel}) · ${
                 open ? 'herse levée — passage libre' : 'herse fermée — bloque le passage'
@@ -1340,284 +1157,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             onInspectMechanism?.(null);
           };
 
-          if (isFinalExit) {
-            // EXIT PORTAL ("Portail de sortie / Arche sanctuaire")
-            const archPath = `M ${left + 4} ${top + CELL - 2} L ${left + 4} ${top + 22} A 24 20 0 0 1 ${left + CELL - 4} ${top + 22} L ${left + CELL - 4} ${top + CELL - 2} Z`;
-            return (
-              <g
-                key={door.id}
-                onMouseEnter={handleEnter}
-                onMouseLeave={handleLeave}
-              >
-                <title>{doorTitle}</title>
-                {isHovered && (
-                  <path
-                    d={archPath}
-                    fill="none"
-                    stroke="#FDE68A"
-                    strokeWidth={4}
-                    strokeOpacity={0.35}
-                  />
-                )}
-                {open ? (
-                  <g opacity={blinkingClose ? 0.52 : 1}>
-                    {/* Illuminated Sanctuary Portal */}
-                    <path
-                      d={archPath}
-                      fill="url(#exitMist)"
-                      stroke={blinkingClose ? '#F87171' : '#FDE68A'}
-                      strokeWidth={blinkingClose ? 2.2 : 1.8}
-                      strokeLinejoin="round"
-                    />
-                    {/* Parted door leaves tucked at inner jambs */}
-                    <rect x={left + 5} y={top + 21} width={4} height={CELL - 24} rx={1.5} fill="#5C4D36" />
-                    <rect x={left + CELL - 9} y={top + 21} width={4} height={CELL - 24} rx={1.5} fill="#5C4D36" />
-                    {/* Unlocked Glyph in arch keystone */}
-                    <circle cx={cx} cy={top + 11.5} r={6.5} fill="#171A1C" stroke="#FDE68A" strokeWidth={1.1} />
-                    <GlyphShape
-                      glyph={door.glyph}
-                      cx={cx}
-                      cy={top + 11.5}
-                      size={3.8}
-                      stroke="#FDE68A"
-                      fill="rgba(253,230,138,0.28)"
-                    />
-                    {/* Clear Exit Chevron (>) */}
-                    <path
-                      d={`M ${cx - 5} ${cy - 2} L ${cx + 5} ${cy + 5} L ${cx - 5} ${cy + 12}`}
-                      fill="none"
-                      stroke={blinkingClose ? '#F87171' : '#FDE68A'}
-                      strokeWidth={2.5}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </g>
-                ) : (
-                  <g>
-                    {/* Sealed Exit Portal: stone double-doors + golden light seam + > hint */}
-                    <path
-                      d={archPath}
-                      fill="#2B251D"
-                      stroke={isHovered ? '#FDE68A' : '#A68E5C'}
-                      strokeWidth={1.8}
-                      strokeLinejoin="round"
-                    />
-                    {/* Subtle carved wing panels */}
-                    <rect x={left + 9} y={top + 22} width={16} height={CELL - 27} rx={2} fill="#362F25" stroke="#5A4D3B" strokeWidth={1} />
-                    <rect x={cx + 3} y={top + 22} width={16} height={CELL - 27} rx={2} fill="#362F25" stroke="#5A4D3B" strokeWidth={1} />
-                    {/* Golden light leaking through the vertical seam */}
-                    <line
-                      x1={cx}
-                      y1={top + 18}
-                      x2={cx}
-                      y2={top + CELL - 3}
-                      stroke="#FDE68A"
-                      strokeOpacity={0.38}
-                      strokeWidth={1.5}
-                    />
-                    {/* Small > exit crest in keystone */}
-                    <path
-                      d={`M ${cx - 3.5} ${top + 8.5} L ${cx + 3.5} ${top + 12} L ${cx - 3.5} ${top + 15.5}`}
-                      fill="none"
-                      stroke="#FDE68A"
-                      strokeOpacity={0.72}
-                      strokeWidth={1.8}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    {/* Central lock medallion with matching Glyph */}
-                    <circle cx={cx} cy={cy + 5} r={11.5} fill="#181410" stroke="#D6C6A5" strokeWidth={1.5} />
-                    <GlyphShape
-                      glyph={door.glyph}
-                      cx={cx}
-                      cy={cy + 5}
-                      size={6.2}
-                      stroke="#EDE7DC"
-                    />
-                  </g>
-                )}
-              </g>
-            );
-          }
-
-          // INTERIOR PASSAGE GATE ("Porte-grille à herse")
           return (
-            <g
-              key={door.id}
-              onMouseEnter={handleEnter}
-              onMouseLeave={handleLeave}
-            >
+            <g key={door.id} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
               <title>{doorTitle}</title>
-              {isHovered && (
-                <rect
-                  x={left + 1}
-                  y={top + 1}
-                  width={CELL - 2}
-                  height={CELL - 2}
-                  rx={6}
-                  fill="none"
-                  stroke="#FDE68A"
-                  strokeWidth={2}
-                  strokeOpacity={0.75}
-                />
-              )}
-              {open ? (
-                <g opacity={blinkingClose ? 0.72 : 1}>
-                  {/* Open archway: stone side jambs + top lintel with retracted bar tips */}
-                  <rect
-                    x={left + 2}
-                    y={top + 2}
-                    width={5}
-                    height={CELL - 4}
-                    rx={2}
-                    fill="#3E372F"
-                    stroke={blinkingClose ? '#F87171' : '#7C6E5B'}
-                    strokeWidth={1}
-                  />
-                  <rect
-                    x={left + CELL - 7}
-                    y={top + 2}
-                    width={5}
-                    height={CELL - 4}
-                    rx={2}
-                    fill="#3E372F"
-                    stroke={blinkingClose ? '#F87171' : '#7C6E5B'}
-                    strokeWidth={1}
-                  />
-                  <rect
-                    x={left + 2}
-                    y={top + 2}
-                    width={CELL - 4}
-                    height={12}
-                    rx={3}
-                    fill="#352F28"
-                    stroke={blinkingClose ? '#F87171' : '#8C7E6A'}
-                    strokeWidth={1.2}
-                  />
-                  {/* Retracted portcullis tips tucked under lintel */}
-                  {[14, 22, 34, 42].map((bx) => (
-                    <line
-                      key={bx}
-                      x1={left + bx}
-                      y1={top + 14}
-                      x2={left + bx}
-                      y2={top + 17.5}
-                      stroke={blinkingClose ? '#F87171' : '#A8987A'}
-                      strokeWidth={2.6}
-                      strokeLinecap="round"
-                    />
-                  ))}
-                  {/* If Shift preview predicts closing, show ghost falling bars */}
-                  {blinkingClose && (
-                    <g opacity={0.75}>
-                      {[14, 22, 34, 42].map((bx) => (
-                        <line
-                          key={`warn-${bx}`}
-                          x1={left + bx}
-                          y1={top + 18}
-                          x2={left + bx}
-                          y2={top + CELL - 6}
-                          stroke="#F87171"
-                          strokeWidth={2.2}
-                          strokeDasharray="4 4"
-                        />
-                      ))}
-                    </g>
-                  )}
-                  {/* Clear walkable passage tint */}
-                  <rect
-                    x={left + 8}
-                    y={top + 15}
-                    width={CELL - 16}
-                    height={CELL - 18}
-                    rx={4}
-                    fill="rgba(237, 231, 220, 0.035)"
-                  />
-                  {/* Illuminated Glyph badge cleanly housed in the top stone lintel */}
-                  <circle
-                    cx={cx}
-                    cy={top + 8}
-                    r={6}
-                    fill="#16191B"
-                    stroke={blinkingClose ? '#F87171' : '#5EEAD4'}
-                    strokeWidth={1.1}
-                  />
-                  <GlyphShape
-                    glyph={door.glyph}
-                    cx={cx}
-                    cy={top + 8}
-                    size={3.8}
-                    stroke={blinkingClose ? '#F87171' : '#99F6E4'}
-                    fill={blinkingClose ? 'none' : 'rgba(94,234,212,0.28)'}
-                  />
-                </g>
-              ) : (
-                <g>
-                  {/* Closed Portcullis Gate: dark archway + 4 heavy vertical bars + lock crossbar */}
-                  <rect
-                    x={left + 2}
-                    y={top + 2}
-                    width={CELL - 4}
-                    height={CELL - 4}
-                    rx={4}
-                    fill="#1D1A16"
-                    stroke={isHovered ? '#FDE68A' : '#8C7E6A'}
-                    strokeWidth={1.7}
-                  />
-                  {/* Stone jambs & lintel */}
-                  <rect x={left + 2} y={top + 2} width={5.5} height={CELL - 4} rx={2} fill="#463E35" />
-                  <rect x={left + CELL - 7.5} y={top + 2} width={5.5} height={CELL - 4} rx={2} fill="#463E35" />
-                  <rect x={left + 2} y={top + 2} width={CELL - 4} height={8} rx={2} fill="#4E453B" />
-                  {/* 4 Vertical Iron Portcullis Bars */}
-                  {[14, 22, 34, 42].map((bx) => (
-                    <g key={bx}>
-                      <line
-                        x1={left + bx}
-                        y1={top + 10}
-                        x2={left + bx}
-                        y2={top + CELL - 4}
-                        stroke="#7D6F5E"
-                        strokeWidth={3.8}
-                      />
-                      <line
-                        x1={left + bx - 0.8}
-                        y1={top + 10}
-                        x2={left + bx - 0.8}
-                        y2={top + CELL - 4}
-                        stroke="#B8A78F"
-                        strokeWidth={1}
-                      />
-                    </g>
-                  ))}
-                  {/* Horizontal Locking Crossbar */}
-                  <rect
-                    x={left + 6}
-                    y={cy - 4.5}
-                    width={CELL - 12}
-                    height={9}
-                    rx={2}
-                    fill="#2D261F"
-                    stroke="#A8987A"
-                    strokeWidth={1.3}
-                  />
-                  {/* Central Lock Medallion */}
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={11.5}
-                    fill="#161411"
-                    stroke="#D6C6A5"
-                    strokeWidth={1.5}
-                  />
-                  <GlyphShape
-                    glyph={door.glyph}
-                    cx={cx}
-                    cy={cy}
-                    size={6.2}
-                    stroke="#EDE7DC"
-                  />
-                </g>
-              )}
+              <Gateway season={season} left={left} top={top} exit={isFinalExit} open={open} glyph={door.glyph}
+                hovered={isHovered} warning={blinkingClose} />
             </g>
           );
         })}
@@ -1653,9 +1197,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   transform={`translate(${seedPx.left + CELL - 11}, ${seedPx.top + CELL - 7})`}
                   pointerEvents="none"
                 >
-                  <path d="M 0 0 Q -1.5 -7 1 -13" fill="none" stroke="#C084FC" strokeWidth={1.8} strokeLinecap="round" />
-                  <path d="M 0 -6 Q -8 -7 -9 -13 Q -2 -13 0 -6 Z" fill="#A855F7" />
-                  <path d="M 0.5 -9 Q 6 -10 7.5 -16 Q 1 -16 0.5 -9 Z" fill="#D8B4FE" />
+                  <path d="M 0 0 Q -1.5 -7 1 -13" fill="none" stroke="#9bca7d" strokeWidth={1.8} strokeLinecap="round" />
+                  <path d="M 0 -6 Q -8 -7 -9 -13 Q -2 -13 0 -6 Z" fill="#6baa75" />
+                  <path d="M 0.5 -9 Q 6 -10 7.5 -16 Q 1 -16 0.5 -9 Z" fill="#bbed95" />
                 </g>
               )}
               {/* Seed Bulb inside stone (or floating Graft Bud when root.isGraft) */}
@@ -1663,62 +1207,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 onClick={() => isTargetable && onSelectTarget(unitId)}
                 className={isTargetable ? 'cursor-pointer' : undefined}
               >
-                {root.isGraft ? (
-                  <>
-                    {/* Graft socket ring (dashed when dormant, living glow when fed) */}
-                    <circle
-                      cx={seedPx.cx}
-                      cy={seedPx.cy}
-                      r={13}
-                      fill={
-                        graftFed
-                          ? seedWater.halo
-                          : 'rgba(17, 21, 24, 0.45)'
-                      }
-                      stroke={
-                        isSelected && len === 0
-                          ? '#FDE68A'
-                          : graftFed
-                          ? seedWater.bright
-                          : '#85968E'
-                      }
-                      strokeWidth={isSelected && len === 0 ? 2.2 : graftFed ? 1.8 : 1.3}
-                      strokeDasharray={graftFed ? undefined : '3 3'}
-                    />
-                    <circle
-                      cx={seedPx.cx}
-                      cy={seedPx.cy}
-                      r={8.5}
-                      fill={graftFed ? '#1C2624' : '#181D1F'}
-                      stroke={graftFed ? seedWater.mid : '#5E6B66'}
-                      strokeWidth={1.1}
-                    />
-                    <path
-                      d={`M ${seedPx.cx} ${seedPx.cy - 5.5} C ${seedPx.cx + 4.5} ${seedPx.cy - 1}, ${seedPx.cx + 3.5} ${seedPx.cy + 4.5}, ${seedPx.cx} ${seedPx.cy + 5.5} C ${seedPx.cx - 3.5} ${seedPx.cy + 4.5}, ${seedPx.cx - 4.5} ${seedPx.cy - 1}, ${seedPx.cx} ${seedPx.cy - 5.5} Z`}
-                      fill={
-                        graftFed
-                          ? seedWater.bright
-                          : '#74857E'
-                      }
-                      opacity={graftFed ? 1 : 0.65}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <circle
-                      cx={seedPx.cx}
-                      cy={seedPx.cy}
-                      r={11}
-                      fill="#1C2221"
-                      stroke={isSelected && len === 0 ? '#FDE68A' : '#85968E'}
-                      strokeWidth={isSelected && len === 0 ? 2.2 : 1.4}
-                    />
-                    <path
-                      d={`M ${seedPx.cx} ${seedPx.cy - 6} C ${seedPx.cx + 5} ${seedPx.cy - 1}, ${seedPx.cx + 4} ${seedPx.cy + 5}, ${seedPx.cx} ${seedPx.cy + 6} C ${seedPx.cx - 4} ${seedPx.cy + 5}, ${seedPx.cx - 5} ${seedPx.cy - 1}, ${seedPx.cx} ${seedPx.cy - 6} Z`}
-                      fill="#B7D9C6"
-                    />
-                  </>
-                )}
+                <title>{sprouts.has(root.id)
+                  ? 'Petite pousse après rétraction complète · Décor sans effet sur le jeu'
+                  : root.twinId ? 'Graines jumelles · Elles poussent et se rétractent ensemble'
+                  : 'Graine · Une goutte par case de pousse'}</title>
+                <g transform={`translate(${seedPx.cx} ${seedPx.cy})`}>
+                  <Kernel graft={root.isGraft} fed={graftFed} twin={Boolean(root.twinId)}
+                    selected={isSelected && len === 0} accent={seedWater.bright}/>
+                </g>
                 {showSeedLabels && (
                   <g pointerEvents="none">
                     <rect
@@ -1863,42 +1359,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 transition: 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
               }}
             >
-              <rect
-                x={3}
-                y={3}
-                width={CELL - 6}
-                height={CELL - 6}
-                rx={isWater ? 7 : 5}
-                fill={isWater ? '#265352' : '#A8987A'}
-                stroke={willFall ? '#F87171' : isWater ? '#5EEAD4' : '#EDE7DC'}
-                strokeOpacity={willFall ? 0.95 : isWater ? 0.85 : 0.55}
-                strokeWidth={willFall ? 2.2 : isWater ? 1.8 : 1.5}
-              />
-              {/* Carved inner stone / water frame */}
-              <rect
-                x={9}
-                y={9}
-                width={CELL - 18}
-                height={CELL - 18}
-                rx={isWater ? 5 : 2}
-                fill={isWater ? '#163536' : '#8C7B60'}
-                stroke={isWater ? '#2DD4BF' : '#655844'}
-                strokeOpacity={isWater ? 0.5 : 1}
-                strokeWidth={1.2}
-              />
-              {isWater ? (
-                <g transform={`translate(${CELL / 2}, ${CELL / 2})`}>
-                  <path
-                    d="M 0 -8.5 C 4 -3.2, 6.2 0.8, 6.2 3.8 A 6.2 6.2 0 1 1 -6.2 3.8 C -6.2 0.8, -4 -3.2, 0 -8.5 Z"
-                    fill="#5EEAD4"
-                    stroke="#0F766E"
-                    strokeWidth={1.2}
-                  />
-                  <circle cx={-1.8} cy={2.6} r={1.4} fill="#FFFFFF" opacity={0.7} />
-                </g>
-              ) : (
-                <line x1={12} y1={7} x2={CELL - 12} y2={7} stroke="#D6C6A5" strokeWidth={1.8} opacity={0.65} />
-              )}
+              <MovableStone water={isWater} warning={Boolean(willFall)}/>
               {willFall && (
                 <path
                   d={`M ${CELL / 2} ${CELL - 15} L ${CELL / 2} ${CELL - 5} M ${CELL / 2 - 4} ${CELL - 9} L ${CELL / 2} ${CELL - 5} L ${CELL / 2 + 4} ${CELL - 9}`}

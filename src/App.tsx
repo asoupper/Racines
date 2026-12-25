@@ -40,16 +40,49 @@ export default function App() {
     Math.max(0, LEVELS.findIndex((l) => l.id === savedProgress.levelId))
   );
   const level = LEVELS[levelIdx];
+  const season = levelIdx / Math.max(1, LEVELS.length - 1);
+  React.useEffect(() => {
+    soundEngine.setProgress(season);
+  }, [season]);
+
+  React.useEffect(() => {
+    const start = () => soundEngine.unlock();
+    window.addEventListener('pointerdown', start, true);
+    window.addEventListener('keydown', start, true);
+    return () => {
+      window.removeEventListener('pointerdown', start, true);
+      window.removeEventListener('keydown', start, true);
+      soundEngine.stopScene();
+    };
+  }, []);
 
   const [mode, setMode] = React.useState<ControlMode>('halo');
   const [state, setState] = React.useState<GameState>(() =>
     createInitialState(level)
   );
+  const switchOn = level.plates.length === 1 && isPlateActive(level, state, level.plates[0].id);
+  const roomHints: Record<number, string> = {
+    2: 'Maintiens une racine sur le bouton pour ouvrir la porte de même symbole.',
+    3: switchOn ? 'Porte ouverte tant que la racine reste sur le losange.' : 'Fais pousser une racine sur le losange et laisse-la en place.',
+    4: 'Si Bruine tombe sur les pieux, elle revient au dernier endroit sûr.',
+    5: switchOn ? 'Déclic ! La porte reste ouverte, même si tu rétractes la racine.' : 'Touche le croissant avec une racine. La porte restera ouverte.',
+  };
   const [undoStack, setUndoStack] = React.useState<GameState[]>([]);
   const [selectedTargetId, setSelectedTargetId] = React.useState<string | null>(
     () => pickPreferredTarget(level, createInitialState(level), 'halo', null)
   );
+  const [volume, setVolume] = React.useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('racines.volume') ?? 70);
+      if (Number.isInteger(saved) && saved >= 0 && saved <= 100) return saved;
+    } catch { /* Private browsing may disable storage. */ }
+    return 70;
+  });
   const [muted, setMuted] = React.useState(false);
+  React.useEffect(() => {
+    soundEngine.setVolume(volume / 100);
+    try { localStorage.setItem('racines.volume', String(volume)); } catch { /* Session only */ }
+  }, [volume]);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [showRetractPreview, setShowRetractPreview] = React.useState(false);
   const [dryPulse, setDryPulse] = React.useState<{
@@ -124,7 +157,7 @@ export default function App() {
       (p) => p.type === 'held' && isPlateActive(level, state, p.id)
     );
     soundEngine.setHeldPlateActive(anyHeldActive);
-  }, [level, state, won]);
+  }, [level, state, won, muted]);
 
   // Victory detection & timing
   React.useEffect(() => {
@@ -371,6 +404,8 @@ export default function App() {
   // Keyboard bindings
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement && e.target.type === 'range' &&
+          (e.key.startsWith('Arrow') || ['Tab', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key))) return;
       if (drawerOpen) return;
       if (e.key === 'Shift') {
         setShowRetractPreview(true);
@@ -470,7 +505,8 @@ export default function App() {
   ]);
 
   const toggleMute = () => {
-    const next = !muted;
+    if (volume === 0) setVolume(70);
+    const next = volume > 0 && !muted;
     setMuted(next);
     soundEngine.setMuted(next);
   };
@@ -509,9 +545,10 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#111518] text-[#EDE7DC]">
+    <div className="min-h-screen flex flex-col bg-[#111518] text-[#EDE7DC]"
+      style={{ backgroundImage: `radial-gradient(ellipse at 50% 38%, hsl(${12 + 162 * season} 29% 23%), transparent 72%)` }}>
       {/* Top Bar (3-zone contract) */}
-      <header className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/8">
+      <header className="game-header flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/8">
         <a
           href="#top"
           onClick={(e) => {
@@ -533,11 +570,11 @@ export default function App() {
               (id) => roomStats[id]?.solved
             );
             const firstIdx = LEVELS.findIndex((l) => l.id === chap.levelIds[0]);
-            const shortTitle = chap.title.replace(/^(Les?|La)\s+|^L[’']/i, '');
             return (
               <button
                 key={chap.id}
                 ref={active ? activeChapterRef : undefined}
+                aria-current={active ? "step" : undefined}
                 type="button"
                 onClick={() => firstIdx !== -1 && loadLevel(firstIdx)}
                 title={`Chapitre ${chap.roman} · ${chap.title} — ${chap.newElement}`}
@@ -549,7 +586,7 @@ export default function App() {
                     : 'text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
                 }`}
               >
-                {active ? `${chap.roman}. ${shortTitle}` : chap.roman}
+                {chap.roman}
               </button>
             );
           })}
@@ -560,45 +597,57 @@ export default function App() {
             type="button"
             onClick={toggleMute}
             className="p-2 rounded-lg text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6 transition-colors cursor-pointer"
-            aria-label={muted ? 'Activer le son' : 'Couper le son'}
-            title={muted ? 'Activer le son' : 'Couper le son'}
+            aria-label={muted || !volume ? 'Activer le son' : 'Couper le son'}
+            title={muted || !volume ? 'Activer le son' : 'Couper le son'}
           >
-            {muted ? (
+            {muted || !volume ? (
               <VolumeX className="w-4 h-4" />
             ) : (
               <Volume2 className="w-4 h-4" />
             )}
           </button>
 
+          <input
+            type="range" min="0" max="100" step="1"
+            aria-label="Volume général" aria-valuetext={`${muted ? 0 : volume} %`}
+            title={`Volume général · ${muted ? 0 : volume} %`}
+            className="w-24 h-8 cursor-pointer accent-[#5EEAD4] max-[480px]:w-20"
+            value={muted ? 0 : volume}
+            onChange={event => {
+              setVolume(event.currentTarget.valueAsNumber);
+              if (muted) toggleMute();
+            }}
+          />
           <button
             type="button"
+            aria-label="Test & Solveur"
+            title="Test & Solveur"
             onClick={() => setDrawerOpen(true)}
             className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-white/12 text-[#EDE7DC] hover:bg-white/6 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FlaskConical className="w-3.5 h-3.5 text-[#5EEAD4]" />
-            Test & Solveur
+            <span className="max-[480px]:hidden">Test & Solveur</span>
           </button>
         </div>
       </header>
 
       {/* Main Centered Playfield */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-5 gap-4 max-w-[960px] w-full mx-auto">
-        {/* Chapter Context Strip & 4-Room Switcher */}
-        <div className="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/8">
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs">
+      <main className="playfield flex-1 flex flex-col items-center justify-center px-4 py-4 gap-3 max-w-[960px] w-full mx-auto">
+        {/* Chapter and room selection */}
+        <div className="w-full max-w-[780px] chapter-strip flex items-center justify-between gap-2 pb-2 border-b border-white/8">
+          <div className="flex flex-col gap-0.5 text-xs min-h-[50px]">
             <span className="font-medium text-[#5EEAD4] whitespace-nowrap">
               Chapitre {currentChapter.roman} · {currentChapter.title}
             </span>
-            <span className="text-white/25 hidden sm:inline" aria-hidden="true">·</span>
             <span className="text-[#9CA3AF]">
-              {currentChapter.newElement}
+              {roomHints[level.index] ?? currentChapter.newElement}
             </span>
           </div>
 
           <div
             role="group"
             aria-label={`Salles du chapitre ${currentChapter.roman}`}
-            className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8"
+            className="flex shrink-0 items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8"
           >
             {currentChapter.levelIds.map((lvlId) => {
               const idx = LEVELS.findIndex((l) => l.id === lvlId);
@@ -612,7 +661,7 @@ export default function App() {
                   type="button"
                   onClick={() => loadLevel(idx)}
                   title={`Salle ${lvl.index} · ${lvl.title}`}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                  className={`w-8 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                     active
                       ? 'bg-[#EDE7DC] text-[#111518]'
                       : solved
@@ -628,7 +677,7 @@ export default function App() {
         </div>
 
         {/* Room Header */}
-        <div className="w-full max-w-[780px] flex items-baseline justify-between gap-4">
+        <div className="w-full max-w-[780px] room-title flex items-baseline justify-between gap-4">
           <div className="flex items-baseline gap-3">
             <h1 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-medium text-[#EDE7DC] text-balance">
               {level.index}. {level.title}
@@ -640,13 +689,14 @@ export default function App() {
           </div>
         </div>
 
-        <p className="w-full max-w-[780px] -mt-2 text-sm leading-relaxed text-[#C9BFAE] italic">
+        <p className="w-full max-w-[780px] room-story -mt-2 text-sm leading-5 text-[#C9BFAE] italic">
           {getStoryLine(level.index)}
         </p>
 
         {/* Game Board */}
-        <div className="relative w-full max-w-[780px]">
+        <div className="board-frame relative w-full max-w-[780px]">
           <GameCanvas
+            season={season}
             level={level}
             state={state}
             mode={mode}
@@ -724,7 +774,7 @@ export default function App() {
         </div>
 
         {/* Tactile Controls & Action Bar */}
-        <div className="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="w-full max-w-[780px] game-controls flex items-center justify-between gap-2 pt-1">
           {/* Movement + Root Growth Controls */}
           <div className="flex items-center gap-2">
             <button
@@ -794,17 +844,16 @@ export default function App() {
               Rétracter
             </button>
 
-            {targetableIds.length > 1 && (
-              <button
-                type="button"
-                onClick={handleSwitchTarget}
-                className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg text-xs font-medium bg-[#171C20] border border-white/10 text-[#D6C6A5] hover:bg-white/8 transition-colors whitespace-nowrap cursor-pointer"
-                title="Changer de graine ciblée (Tab / E)"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Cible
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={targetableIds.length <= 1}
+              onClick={handleSwitchTarget}
+              className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg text-xs font-medium bg-[#171C20] border border-white/10 text-[#D6C6A5] hover:bg-white/8 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-default"
+              title="Changer de graine ciblée (Tab / E)"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Cible
+            </button>
           </div>
 
           {/* Preview, Undo (pulses on soft-lock!), Reset */}
