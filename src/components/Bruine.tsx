@@ -23,6 +23,7 @@ interface BruineProps {
   fallCells: number;
   warning: boolean;
   paper?: boolean;
+  compact?: boolean;
 }
 
 const INK = '#142934';
@@ -46,6 +47,7 @@ export const Bruine: React.FC<BruineProps> = ({
   fallCells,
   warning,
   paper = false,
+  compact = false,
 }) => {
   const falling = pose === 'chute';
   const waking = pose === 'reveil';
@@ -105,8 +107,10 @@ export const Bruine: React.FC<BruineProps> = ({
         } : undefined}
       >
         {paper ? (
+          <g transform={compact ? "scale(.58)" : undefined}>
           <PaperFigure direction={look ?? facing} pose={pose} body={body} head={head} tilt={tilt}
             crouching={crouching} hurried={hurried} warning={warning} sapColor={sapColor}/>
+          </g>
         ) : <>
         <ellipse cx={0} cy={0} rx={falling ? 8 : 14} ry={3} fill="rgba(0,0,0,0.45)" />
 
