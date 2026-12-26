@@ -864,7 +864,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             return (
               <g key={`exit-${x}-${y}`}>
                 <title>Sortie ouverte — amener la lutine ici</title>
-                {paper ? <PaperExit left={left} top={top}/> :
+                {paper ? <PaperExit left={left} top={top} lit={state.creaturePos.y === y}/> :
                   <Gateway season={season} left={left} top={top} exit open />}
               </g>
             );
