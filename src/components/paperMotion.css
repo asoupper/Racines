@@ -1,0 +1,93 @@
+/* L’Éveil · Toutes les pièces pivotent dans leur repère SVG local.
+   Une pression maintenue envoie une commande toutes les 200 ms. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes eveil-wind {
+    0% { transform: translate(45px, 4px); opacity: 0 }
+    24% { opacity: .8 }
+    55% { transform: translate(-8px, -4px); opacity: .5 }
+    100% { transform: translate(-71px, 2px); opacity: 0 }
+  }
+  .eveil-dust { animation: eveil-wind 6.7s linear infinite }
+
+  @keyframes eveil-stride {
+    0%, 100% { transform: rotate(0) }
+    21% { transform: rotate(-20deg) translateY(-4px) }
+    50% { transform: rotate(0) }
+    78% { transform: rotate(20deg) translateY(-4px) }
+  }
+  .eveil-walk .eveil-near { transform-origin: 294px 451px; animation: eveil-stride 210ms linear infinite }
+  .eveil-walk .eveil-far { transform-origin: 284px 451px; animation: eveil-stride 210ms linear reverse infinite }
+  .eveil-walk .eveil-arm { transform-origin: 292px 355px; animation: eveil-stride 210ms ease-in-out reverse infinite }
+
+  @keyframes eveil-settle {
+    0% { translate: 0 0 }
+    34% { translate: 0 2.8px }
+    100% { translate: 0 0 }
+  }
+  .eveil-land { animation: eveil-settle 195ms ease-out }
+
+  @keyframes eveil-plait {
+    0%, 100% { transform: rotate(-1deg) }
+    42% { transform: rotate(5deg) }
+    75% { transform: rotate(.5deg) }
+  }
+  .eveil-plait { transform-origin: 282px 338px; animation: eveil-plait 3.8s ease-in-out infinite }
+  @keyframes eveil-cloth {
+    0%, 100% { transform: skewX(0) }
+    46% { transform: skewX(-3deg) }
+  }
+  .eveil-cloth { transform-origin: 290px 386px; animation: eveil-cloth 3.6s ease-in-out infinite }
+
+  @keyframes eveil-shell {
+    0% { transform: rotate(-14deg) scale(.86) }
+    52% { transform: rotate(5deg) scale(1.13) }
+    100% { transform: rotate(0) scale(1) }
+  }
+  .eveil-sprouting { animation: eveil-shell 340ms ease-out }
+  @keyframes eveil-root { from { transform: scaleY(.02) } to { transform: scaleY(1) } }
+  .eveil-radicles { transform-origin: 0 6px; animation: eveil-root 290ms ease-out both }
+
+  @keyframes eveil-flux {
+    from { stroke-dashoffset: .18; opacity: .15 }
+    28%, 76% { opacity: .96 }
+    to { stroke-dashoffset: -1; opacity: 0 }
+  }
+  .eveil-sap { stroke-dasharray: .18 1.2; animation: eveil-flux 220ms ease-out both }
+  .plant-close .eveil-sap { animation-direction: reverse }
+  @keyframes eveil-unfold {
+    0% { transform: rotate(-40deg) scale(.06, .14); opacity: 0 }
+    23% { opacity: 1 }
+    78% { transform: rotate(3deg) scale(1.02, .94) }
+    100% { transform: rotate(0) scale(1) }
+  }
+  .eveil-shoot.plant-open .plant-leaf { animation: eveil-unfold 245ms ease-out both }
+  .eveil-shoot.plant-close .plant-leaf { animation: eveil-unfold 172ms ease-in reverse both }
+  @keyframes eveil-sway {
+    0%, 100% { transform: rotate(-1deg) }
+    45% { transform: rotate(4deg) }
+  }
+  .eveil-blade { animation: eveil-sway 3.4s ease-in-out infinite }
+  @keyframes eveil-lift {
+    from { transform: translateY(56px) scaleX(.14); opacity: 0 }
+    25% { opacity: 1 }
+    to { transform: translateY(0) scaleX(1) }
+  }
+  .eveil-shoot.plant-open .plant-pad { animation: eveil-lift 180ms ease-in-out both }
+  .eveil-shoot.plant-close .plant-pad { animation: eveil-lift 180ms ease-in-out reverse both }
+  .eveil-shoot.plant-open .plant-stem { animation-duration: 180ms; animation-timing-function: ease-in-out }
+  .eveil-shoot.plant-close .plant-stem { animation-duration: 235ms }
+
+  @keyframes eveil-ray {
+    0%, 100% { opacity: .13 }
+    46% { opacity: .66 }
+  }
+  .eveil-ray { animation: eveil-ray 3.6s ease-in-out infinite }
+  .eveil-exit-lit .eveil-ray { animation-duration: 1.9s }
+  .eveil-exit-lit .eveil-inlay { fill: #fff4ac; transition: fill 450ms }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puzzle[data-art="papier"] [data-pose],
+  .puzzle[data-art="papier"] [data-pose] * { animation: none !important; transition: none !important }
+  .eveil-shoot.plant-close, .eveil-sap, .eveil-dust { display: none }
+}
