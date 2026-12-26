@@ -38,6 +38,8 @@ interface GameCanvasProps {
   retractionPreview: RetractionPreview | null;
   showRetractPreview: boolean;
   dryPulse: { tipPos: Point; key: number } | null;
+  grid?: boolean;
+  coords?: boolean;
   showSeedLabels?: boolean;
   onSelectTarget: (rootId: string) => void;
   onStepDirection: (dx: -1 | 1) => void;
@@ -438,7 +440,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   retractionPreview,
   showRetractPreview,
   dryPulse,
-  showSeedLabels = false,
+  grid, coords, showSeedLabels = false,
   onSelectTarget,
   onStepDirection,
   onInspectMechanism,
@@ -604,7 +606,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   );
 
   return (
-    <div className="relative w-full h-full overflow-hidden rounded-xl border border-white/8 shadow-[0_24px_60px_rgba(0,0,0,0.55)] select-none">
+    <div className="relative w-full h-full overflow-hidden select-none">
       {/* The scene fills the frame while the grid fits inside it without cropping. */}
       <div className="board-landscape absolute inset-0 pointer-events-none">
         <Landscape width={800} height={450} progress={season} room={level.index} />
@@ -612,7 +614,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
         preserveAspectRatio="xMidYMid meet"
-        className="absolute inset-0 w-full h-full"
+        className="puzzle"
         role="img"
         aria-label={`Salle ${level.index} : ${level.title}`}
         data-target={selectedTargetId ?? undefined}
@@ -1477,8 +1479,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           warning={Boolean(showRetractPreview && retractionPreview?.affectedCreature)}
         />
 
+        {(grid || coords) && <g pointerEvents="none">
+          {level.cells.map((row,y) => row.map((_,x) => {
+            const {left,top} = toPx(x,y,level.height);
+            return <g key={x + ',' + y} transform={`translate(${left} ${top})`}>
+              {grid && <rect width={CELL} height={CELL} fill="none" stroke="white" strokeOpacity=".5"/>}
+              {coords && <text x="3" y="13" fontSize="11" fill="white" stroke="#152330" strokeWidth="3" paintOrder="stroke">{x},{y}</text>}
+            </g>;
+          }))}
+        </g>}
         {/* Diegetic Water Droplets on Moss Fringes per Zone (no numeric counters!) */}
-        {!asleep && level.zones.map((z) => {
+        {!asleep && level.zones.length > 1 && level.zones.map((z) => {
           const anchor = zoneAnchors[z.id];
           const status = waterStatus[z.id];
           const illuminated =
@@ -1503,6 +1514,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           );
         })}
       </svg>
+      {!asleep && level.zones.length === 1 && level.zones.map(zone => {
+        const {remainingDrops, maxDrops} = waterStatus[zone.id];
+        const width = maxDrops * 16 + 22;
+        return <svg key={zone.id} className="reserve" width={width * 1.35} viewBox={`0 0 ${width} 36`}
+          role="img" aria-label={`Eau : ${remainingDrops} sur ${maxDrops}`}>
+          <ZoneDropletCluster zone={zone} maxDrops={maxDrops} remaining={remainingDrops}
+            anchorX={8} anchorY={14} illuminated={showRetractPreview && !!retractionPreview} beading={waking ? timing : null}/>
+        </svg>;
+      })}
     </div>
   );
 };

@@ -8,6 +8,7 @@ import {
 import { ControlMode, GameState, LevelDef } from './types';
 
 export interface SolverStep {
+  segments?: number;
   action: 'left' | 'right' | `grow:${string}` | `retract:${string}`;
   label: string;
 }
@@ -112,6 +113,7 @@ export function solveFromState(
           visited.add(key);
           const step: SolverStep = {
             action: `grow:${rootId}`,
+            segments: count,
             label: count === 1 ? `+${rootId}` : `+${rootId}×${count}`,
           };
           if (isGoalReached(level, growState)) {
@@ -137,6 +139,7 @@ export function solveFromState(
           visited.add(key);
           const step: SolverStep = {
             action: `retract:${rootId}`,
+            segments: count,
             label: count === 1 ? `-${rootId}` : `-${rootId}×${count}`,
           };
           if (isGoalReached(level, retState)) {
