@@ -5,17 +5,16 @@ import {
   ArrowRight,
   ArrowUp,
   Eye,
-  FlaskConical,
-  RefreshCw,
+  CircleHelp, Maximize, Minimize, Pause, X,
   RotateCcw,
   Undo2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { GameCanvas } from './components/GameCanvas';
-import { PlaytestDrawer } from './components/PlaytestDrawer';
+import { PlaytestDrawer, RoomSelect } from './components/PlaytestDrawer';
 import { soundEngine } from './engine/audio';
-import { CHAPTERS, getChapterForLevel, LEVELS } from './engine/levels';
+import { getChapterForLevel, LEVELS } from './engine/levels';
 import {
   createInitialState,
   getRetractionPreview,
@@ -27,17 +26,19 @@ import {
   pickPreferredTarget,
   retractRoot,
 } from './engine/rules';
-import { isSoftLocked } from './engine/solver';
+import { isSoftLocked, SolverStep } from './engine/solver';
 import { ActionLogEntry, ControlMode, GameState, Point } from './engine/types';
 import { EPILOGUE, getStoryLine } from './story';
 import { loadProgress, RoomStats, saveProgress } from './progress';
 
+
 export default function App() {
-  const [savedProgress] = React.useState(() =>
-    loadProgress(LEVELS.map((l) => l.id))
-  );
+  const [savedProgress] = React.useState(() => loadProgress(LEVELS.map((l) => l.id)));
   const [levelIdx, setLevelIdx] = React.useState(() =>
-    Math.max(0, LEVELS.findIndex((l) => l.id === savedProgress.levelId))
+    Math.max(
+      0,
+      LEVELS.findIndex((l) => l.id === savedProgress.levelId)
+    )
   );
   const level = LEVELS[levelIdx];
   const season = levelIdx / Math.max(1, LEVELS.length - 1);
@@ -56,34 +57,53 @@ export default function App() {
     };
   }, []);
 
-  const [mode, setMode] = React.useState<ControlMode>('halo');
-  const [state, setState] = React.useState<GameState>(() =>
-    createInitialState(level)
+  const [drawerOpen, setDrawerOpen] = React.useState(
+    () => new URLSearchParams(location.search).get('debug') === '1'
   );
+  const [debugMode, setMode] = React.useState<ControlMode>('halo');
+  const mode = drawerOpen ? debugMode : 'halo';
+  const [state, setState] = React.useState<GameState>(() => createInitialState(level));
   const switchOn = level.plates.length === 1 && isPlateActive(level, state, level.plates[0].id);
   const roomHints: Record<number, string> = {
     2: 'Maintiens une racine sur le bouton pour ouvrir la porte de même symbole.',
-    3: switchOn ? 'Porte ouverte tant que la racine reste sur le losange.' : 'Fais pousser une racine sur le losange et laisse-la en place.',
+    3: switchOn
+      ? 'Porte ouverte tant que la racine reste sur le losange.'
+      : 'Fais pousser une racine sur le losange et laisse-la en place.',
     4: 'Si Bruine tombe sur les pieux, elle revient au dernier endroit sûr.',
-    5: switchOn ? 'Déclic ! La porte reste ouverte, même si tu rétractes la racine.' : 'Touche le croissant avec une racine. La porte restera ouverte.',
+    5: switchOn
+      ? 'Déclic ! La porte reste ouverte, même si tu rétractes la racine.'
+      : 'Touche le croissant avec une racine. La porte restera ouverte.',
   };
   const [undoStack, setUndoStack] = React.useState<GameState[]>([]);
-  const [selectedTargetId, setSelectedTargetId] = React.useState<string | null>(
-    () => pickPreferredTarget(level, createInitialState(level), 'halo', null)
+  const [selectedTargetId, setSelectedTargetId] = React.useState<string | null>(() =>
+    pickPreferredTarget(level, createInitialState(level), 'halo', null)
   );
   const [volume, setVolume] = React.useState(() => {
     try {
       const saved = Number(localStorage.getItem('racines.volume') ?? 70);
       if (Number.isInteger(saved) && saved >= 0 && saved <= 100) return saved;
-    } catch { /* Private browsing may disable storage. */ }
+    } catch {
+      /* Private browsing may disable storage. */
+    }
     return 70;
   });
   const [muted, setMuted] = React.useState(false);
   React.useEffect(() => {
     soundEngine.setVolume(volume / 100);
-    try { localStorage.setItem('racines.volume', String(volume)); } catch { /* Session only */ }
+    try {
+      localStorage.setItem('racines.volume', String(volume));
+    } catch {
+      /* Session only */
+    }
   }, [volume]);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [grid, setGrid] = React.useState(false);
+  const [coords, setCoords] = React.useState(false);
+  const [menu, setMenu] = React.useState<'pause' | 'help' | null>(null);
+  const [fullscreen, setFullscreen] = React.useState(Boolean(document.fullscreenElement));
+  const [notice, setNotice] = React.useState('');
+  const [destination, setDestination] = React.useState(levelIdx);
+  const stage = React.useRef<HTMLDivElement>(null);
+  const dialog = React.useRef<HTMLDialogElement>(null);
   const [showRetractPreview, setShowRetractPreview] = React.useState(false);
   const [dryPulse, setDryPulse] = React.useState<{
     tipPos: Point;
@@ -92,9 +112,7 @@ export default function App() {
   const [inspectedMechanism, setInspectedMechanism] = React.useState<string | null>(null);
 
   const [logs, setLogs] = React.useState<ActionLogEntry[]>([]);
-  const [roomStats, setRoomStats] = React.useState<Record<string, RoomStats>>(
-    savedProgress.roomStats
-  );
+  const [roomStats, setRoomStats] = React.useState<Record<string, RoomStats>>(savedProgress.roomStats);
 
   React.useEffect(() => {
     saveProgress({ levelId: level.id, roomStats });
@@ -118,30 +136,22 @@ export default function App() {
 
   const won = isGoalReached(level, state);
 
-  const appendLog = React.useCallback(
-    (action: ActionLogEntry['action'], detail?: string) => {
-      setLogs((prev) => [
-        ...prev.slice(-240),
-        {
-          timestamp: Date.now(),
-          levelId: levelRef.current.id,
-          mode: modeRef.current,
-          action,
-          detail,
-        },
-      ]);
-    },
-    []
-  );
+  const appendLog = React.useCallback((action: ActionLogEntry['action'], detail?: string) => {
+    setLogs((prev) => [
+      ...prev.slice(-240),
+      {
+        timestamp: Date.now(),
+        levelId: levelRef.current.id,
+        mode: modeRef.current,
+        action,
+        detail,
+      },
+    ]);
+  }, []);
 
   // Keep selectedTargetId valid whenever creature/roots/mode change
   React.useEffect(() => {
-    const preferred = pickPreferredTarget(
-      level,
-      state,
-      mode,
-      selectedTargetId
-    );
+    const preferred = pickPreferredTarget(level, state, mode, selectedTargetId);
     if (preferred !== selectedTargetId) {
       setSelectedTargetId(preferred);
     }
@@ -262,11 +272,7 @@ export default function App() {
   );
 
   const handleSwitchTarget = React.useCallback(() => {
-    const ids = getTargetableRootIds(
-      levelRef.current,
-      stateRef.current,
-      modeRef.current
-    );
+    const ids = getTargetableRootIds(levelRef.current, stateRef.current, modeRef.current);
     if (ids.length <= 1) return;
     const currIdx = targetRef.current ? ids.indexOf(targetRef.current) : -1;
     const nextId = ids[(currIdx + 1) % ids.length];
@@ -278,12 +284,7 @@ export default function App() {
     (rootId: string, isContinuation: boolean): boolean => {
       const curr = stateRef.current;
       if (isGoalReached(levelRef.current, curr)) return false;
-      const { state: next, outcome } = growRoot(
-        levelRef.current,
-        curr,
-        rootId,
-        modeRef.current
-      );
+      const { state: next, outcome } = growRoot(levelRef.current, curr, rootId, modeRef.current);
 
       if (outcome.status === 'ok') {
         if (!isContinuation) {
@@ -321,12 +322,7 @@ export default function App() {
       const curr = stateRef.current;
       if (isGoalReached(levelRef.current, curr)) return false;
       const prevLen = curr.rootLengths[rootId] ?? 0;
-      const { state: next, outcome } = retractRoot(
-        levelRef.current,
-        curr,
-        rootId,
-        modeRef.current
-      );
+      const { state: next, outcome } = retractRoot(levelRef.current, curr, rootId, modeRef.current);
 
       if (outcome.status === 'ok') {
         if (!isContinuation) {
@@ -347,12 +343,7 @@ export default function App() {
     stopHold();
     const rootId =
       targetRef.current ??
-      pickPreferredTarget(
-        levelRef.current,
-        stateRef.current,
-        modeRef.current,
-        null
-      );
+      pickPreferredTarget(levelRef.current, stateRef.current, modeRef.current, null);
     if (!rootId) return;
 
     holdActiveRef.current = 'grow';
@@ -376,12 +367,7 @@ export default function App() {
     stopHold();
     const rootId =
       targetRef.current ??
-      pickPreferredTarget(
-        levelRef.current,
-        stateRef.current,
-        modeRef.current,
-        null
-      );
+      pickPreferredTarget(levelRef.current, stateRef.current, modeRef.current, null);
     if (!rootId) return;
 
     holdActiveRef.current = 'retract';
@@ -404,17 +390,27 @@ export default function App() {
   // Keyboard bindings
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement && e.target.type === 'range' &&
-          (e.key.startsWith('Arrow') || ['Tab', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key))) return;
-      if (drawerOpen) return;
+      if (menu) return; // Native modal handles Escape and focus.
+      if (e.key === 'F2' || e.key === 'Escape') {
+        e.preventDefault();
+        if (!e.repeat) {
+          stopHold();
+          setShowRetractPreview(false);
+          if (e.key === 'F2') setDrawerOpen((open) => !open);
+          else setMenu('pause');
+        }
+        return;
+      }
+      if (e.target instanceof HTMLElement && e.target.closest('select, input, [role="separator"]'))
+        return;
+      if (e.key === 'Tab' && (e.shiftKey || e.target instanceof HTMLButtonElement)) return;
       if (e.key === 'Shift') {
         setShowRetractPreview(true);
         return;
       }
       // Laisser au navigateur ses raccourcis (Cmd/Ctrl+R, Ctrl+W, Alt+←…), sauf l'annulation.
       const withModifier = e.ctrlKey || e.metaKey || e.altKey;
-      const isUndoShortcut =
-        (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z';
+      const isUndoShortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z';
       if (withModifier && !isUndoShortcut) return;
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
@@ -441,12 +437,7 @@ export default function App() {
         handleSwitchTarget();
         return;
       }
-      if (
-        e.key === 'Backspace' ||
-        e.key === 'u' ||
-        e.key === 'U' ||
-        isUndoShortcut
-      ) {
+      if (e.key === 'Backspace' || e.key === 'u' || e.key === 'U' || isUndoShortcut) {
         e.preventDefault();
         handleUndo();
         return;
@@ -456,7 +447,11 @@ export default function App() {
         handleReset();
         return;
       }
-      if (e.key === 'Enter' && isGoalReached(levelRef.current, stateRef.current)) {
+      if (
+        e.key === 'Enter' &&
+        !(e.target instanceof HTMLElement && e.target.closest('.dock, .stage button')) &&
+        isGoalReached(levelRef.current, stateRef.current)
+      ) {
         e.preventDefault();
         if (levelIdx < LEVELS.length - 1) {
           loadLevel(levelIdx + 1);
@@ -492,7 +487,7 @@ export default function App() {
       window.removeEventListener('blur', onBlur);
     };
   }, [
-    drawerOpen,
+    menu,
     handleMove,
     handleReset,
     handleSwitchTarget,
@@ -513,12 +508,10 @@ export default function App() {
 
   const targetableIds = getTargetableRootIds(level, state, mode);
   const activeTarget = selectedTargetId
-    ? level.roots.find((r) => r.id === selectedTargetId) ?? null
+    ? (level.roots.find((r) => r.id === selectedTargetId) ?? null)
     : null;
-  const activeLen = activeTarget ? state.rootLengths[activeTarget.id] ?? 0 : 0;
-  const canGrowTarget = Boolean(
-    activeTarget && activeLen < activeTarget.path.length
-  );
+  const activeLen = activeTarget ? (state.rootLengths[activeTarget.id] ?? 0) : 0;
+  const canGrowTarget = Boolean(activeTarget && activeLen < activeTarget.path.length);
   const canRetractTarget = Boolean(activeTarget && activeLen > 0);
 
   const retractionPreview = React.useMemo(
@@ -526,175 +519,75 @@ export default function App() {
     [level, state, selectedTargetId]
   );
 
-  const softLocked = React.useMemo(
-    () => isSoftLocked(level, state, mode),
-    [level, state, mode]
-  );
+  const softLocked = React.useMemo(() => isSoftLocked(level, state, mode), [level, state, mode]);
 
-  const currentChapter = React.useMemo(
-    () => getChapterForLevel(level.id),
-    [level.id]
-  );
-  const activeChapterRef = React.useRef<HTMLButtonElement>(null);
-  React.useEffect(() => {
-    activeChapterRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [currentChapter.id]);
+  const currentChapter = React.useMemo(() => getChapterForLevel(level.id), [level.id]);
   const nextLevel = levelIdx < LEVELS.length - 1 ? LEVELS[levelIdx + 1] : null;
-  const isChapterEnd = Boolean(
-    nextLevel && getChapterForLevel(nextLevel.id).id !== currentChapter.id
-  );
+  const isChapterEnd = Boolean(nextLevel && getChapterForLevel(nextLevel.id).id !== currentChapter.id);
 
+  const paused = !!menu;
+  React.useEffect(() => {
+    if (!paused) return;
+    stopHold();
+    setShowRetractPreview(false);
+    const started = Date.now();
+    const originalStart = roomStartTimeRef.current;
+    setDestination(LEVELS.indexOf(levelRef.current));
+    const modal = dialog.current!;
+    modal.showModal();
+    return () => {
+      modal.close();
+      if (roomStartTimeRef.current === originalStart) roomStartTimeRef.current += Date.now() - started;
+    };
+  }, [paused, stopHold]);
+
+  React.useEffect(() => {
+    const sync = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setNotice('Plein écran indisponible dans cette fenêtre.');
+    }
+  }
+
+  React.useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 3200);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  function playStep(step: SolverStep) {
+    stopHold();
+    if (step.action === 'left' || step.action === 'right') {
+      handleMove(step.action === 'left' ? -1 : 1);
+      return;
+    }
+    const growing = step.action.startsWith('grow:');
+    const id = step.action.slice(step.action.indexOf(':') + 1);
+    const apply = growing ? growRoot : retractRoot;
+    let next = state;
+    for (let i = 0; i < (step.segments ?? 1); i++) {
+      const result = apply(level, next, id, mode);
+      if (result.outcome.status !== 'ok') return;
+      next = result.state;
+    }
+    setUndoStack((stack) => [...stack, state]);
+    setSelectedTargetId(id);
+    setState(next);
+    appendLog(growing ? 'grow' : 'retract', step.label);
+  }
+
+  const story = getStoryLine(level.index);
   return (
-    <div className="min-h-screen flex flex-col bg-[#111518] text-[#EDE7DC]"
-      style={{ backgroundImage: `radial-gradient(ellipse at 50% 38%, hsl(${12 + 162 * season} 29% 23%), transparent 72%)` }}>
-      {/* Top Bar (3-zone contract) */}
-      <header className="game-header flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/8">
-        <a
-          href="#top"
-          onClick={(e) => {
-            e.preventDefault();
-            loadLevel(0);
-          }}
-          className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-tight text-[#EDE7DC] whitespace-nowrap shrink-0"
-        >
-          Racines
-        </a>
-
-        <nav
-          aria-label="Sélection des chapitres"
-          className="flex items-center gap-0.5 p-1 rounded-lg bg-[#171C20] border border-white/8 overflow-x-auto min-w-0"
-        >
-          {CHAPTERS.map((chap) => {
-            const active = chap.id === currentChapter.id;
-            const chapSolved = chap.levelIds.every(
-              (id) => roomStats[id]?.solved
-            );
-            const firstIdx = LEVELS.findIndex((l) => l.id === chap.levelIds[0]);
-            return (
-              <button
-                key={chap.id}
-                ref={active ? activeChapterRef : undefined}
-                aria-current={active ? "step" : undefined}
-                type="button"
-                onClick={() => firstIdx !== -1 && loadLevel(firstIdx)}
-                title={`Chapitre ${chap.roman} · ${chap.title} — ${chap.newElement}`}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#EDE7DC] text-[#111518]'
-                    : chapSolved
-                    ? 'text-[#5EEAD4] hover:bg-white/6'
-                    : 'text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
-                }`}
-              >
-                {chap.roman}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={toggleMute}
-            className="p-2 rounded-lg text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6 transition-colors cursor-pointer"
-            aria-label={muted || !volume ? 'Activer le son' : 'Couper le son'}
-            title={muted || !volume ? 'Activer le son' : 'Couper le son'}
-          >
-            {muted || !volume ? (
-              <VolumeX className="w-4 h-4" />
-            ) : (
-              <Volume2 className="w-4 h-4" />
-            )}
-          </button>
-
-          <input
-            type="range" min="0" max="100" step="1"
-            aria-label="Volume général" aria-valuetext={`${muted ? 0 : volume} %`}
-            title={`Volume général · ${muted ? 0 : volume} %`}
-            className="w-24 h-8 cursor-pointer accent-[#5EEAD4] max-[480px]:w-20"
-            value={muted ? 0 : volume}
-            onChange={event => {
-              setVolume(event.currentTarget.valueAsNumber);
-              if (muted) toggleMute();
-            }}
-          />
-          <button
-            type="button"
-            aria-label="Test & Solveur"
-            title="Test & Solveur"
-            onClick={() => setDrawerOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-white/12 text-[#EDE7DC] hover:bg-white/6 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FlaskConical className="w-3.5 h-3.5 text-[#5EEAD4]" />
-            <span className="max-[480px]:hidden">Test & Solveur</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Main Centered Playfield */}
-      <main className="playfield flex-1 flex flex-col items-center justify-center px-4 py-4 gap-3 max-w-[960px] w-full mx-auto">
-        {/* Chapter and room selection */}
-        <div className="w-full max-w-[780px] chapter-strip flex items-center justify-between gap-2 pb-2 border-b border-white/8">
-          <div className="flex flex-col gap-0.5 text-xs min-h-[50px]">
-            <span className="font-medium text-[#5EEAD4] whitespace-nowrap">
-              Chapitre {currentChapter.roman} · {currentChapter.title}
-            </span>
-            <span className="text-[#9CA3AF]">
-              {roomHints[level.index] ?? currentChapter.newElement}
-            </span>
-          </div>
-
-          <div
-            role="group"
-            aria-label={`Salles du chapitre ${currentChapter.roman}`}
-            className="flex shrink-0 items-center gap-1 p-1 rounded-lg bg-[#171C20] border border-white/8"
-          >
-            {currentChapter.levelIds.map((lvlId) => {
-              const idx = LEVELS.findIndex((l) => l.id === lvlId);
-              if (idx === -1) return null;
-              const lvl = LEVELS[idx];
-              const active = idx === levelIdx;
-              const solved = roomStats[lvl.id]?.solved;
-              return (
-                <button
-                  key={lvl.id}
-                  type="button"
-                  onClick={() => loadLevel(idx)}
-                  title={`Salle ${lvl.index} · ${lvl.title}`}
-                  className={`w-8 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
-                    active
-                      ? 'bg-[#EDE7DC] text-[#111518]'
-                      : solved
-                      ? 'text-[#5EEAD4] hover:bg-white/6'
-                      : 'text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
-                  }`}
-                >
-                  {lvl.index}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Room Header */}
-        <div className="w-full max-w-[780px] room-title flex items-baseline justify-between gap-4">
-          <div className="flex items-baseline gap-3">
-            <h1 className="font-[family-name:var(--font-display)] text-xl sm:text-2xl font-medium text-[#EDE7DC] text-balance">
-              {level.index}. {level.title}
-            </h1>
-          </div>
-
-          <div className="text-xs text-[#9CA3AF] whitespace-nowrap">
-            {mode === 'global' ? 'Commande globale' : 'Portée : halo 2 cases'}
-          </div>
-        </div>
-
-        <p className="w-full max-w-[780px] room-story -mt-2 text-sm leading-5 text-[#C9BFAE] italic">
-          {getStoryLine(level.index)}
-        </p>
-
-        {/* Game Board */}
-        <div className="board-frame relative w-full max-w-[780px]">
+    <div className="racines">
+      <main className="player">
+        <div className="stage" ref={stage} tabIndex={-1}>
           <GameCanvas
             season={season}
             level={level}
@@ -705,6 +598,8 @@ export default function App() {
             showRetractPreview={showRetractPreview}
             dryPulse={dryPulse}
             showSeedLabels={drawerOpen}
+            grid={drawerOpen && grid}
+            coords={drawerOpen && coords}
             onSelectTarget={(id) => setSelectedTargetId(id)}
             onStepDirection={handleMove}
             onInspectMechanism={setInspectedMechanism}
@@ -719,9 +614,7 @@ export default function App() {
             >
               <div className="w-full max-w-md max-h-full overflow-y-auto rounded-xl bg-[#171C20] border border-white/12 p-6 text-center shadow-2xl flex flex-col gap-4">
                 <div>
-                  <p className="text-xs text-[#5EEAD4]">
-                    {nextLevel ? 'Salle franchie' : 'Fin'}
-                  </p>
+                  <p className="text-xs text-[#5EEAD4]">{nextLevel ? 'Salle franchie' : 'Fin'}</p>
                   <h2 className="font-[family-name:var(--font-display)] text-2xl font-medium text-[#EDE7DC] mt-1">
                     {level.title}
                   </h2>
@@ -735,9 +628,7 @@ export default function App() {
                 )}
                 {nextLevel && (
                   <div className="flex items-center justify-center gap-4 text-xs text-[#9CA3AF] tabular-nums">
-                    <span>
-                      {((roomStats[level.id]?.elapsedMs ?? 0) / 1000).toFixed(1)} s
-                    </span>
+                    <span>{((roomStats[level.id]?.elapsedMs ?? 0) / 1000).toFixed(1)} s</span>
                     <span aria-hidden="true">·</span>
                     <span>{roomStats[level.id]?.undos ?? 0} retours</span>
                   </div>
@@ -773,160 +664,249 @@ export default function App() {
           )}
         </div>
 
-        {/* Tactile Controls & Action Bar */}
-        <div className="w-full max-w-[780px] game-controls flex items-center justify-between gap-2 pt-1">
-          {/* Movement + Root Growth Controls */}
-          <div className="flex items-center gap-2">
+        <div className="hud">
+          {document.fullscreenEnabled && (
             <button
-              type="button"
-              onClick={() => handleMove(-1)}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#171C20] border border-white/10 text-[#EDE7DC] hover:bg-white/8 active:scale-95 transition-all cursor-pointer"
-              aria-label="Marcher à gauche"
-              title="Marcher à gauche (← / A)"
+              aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+              onClick={toggleFullscreen}
             >
-              <ArrowLeft className="w-4 h-4" />
+              {fullscreen ? <Minimize /> : <Maximize />}
             </button>
-            <button
-              type="button"
-              onClick={() => handleMove(1)}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#171C20] border border-white/10 text-[#EDE7DC] hover:bg-white/8 active:scale-95 transition-all cursor-pointer"
-              aria-label="Marcher à droite"
-              title="Marcher à droite (→ / D)"
-            >
-              <ArrowRight className="w-4 h-4" />
-            </button>
-
-            <div className="w-px h-6 bg-white/10 mx-1" aria-hidden="true" />
-
-            <button
-              type="button"
-              disabled={!canGrowTarget}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                startHoldGrow();
-              }}
-              onPointerUp={stopHold}
-              onPointerLeave={stopHold}
-              onPointerCancel={stopHold}
-              className={`inline-flex items-center gap-1.5 px-3.5 h-10 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
-                canGrowTarget
-                  ? 'bg-[#264645] text-[#EDE7DC] border border-[#5EEAD4]/35 hover:bg-[#2E5554] active:scale-[0.98]'
-                  : 'bg-[#171C20] text-[#6B7280] border border-white/6 cursor-not-allowed'
-              }`}
-              title="Maintenir pour faire pousser (↑ / W)"
-            >
-              <ArrowUp className="w-3.5 h-3.5" />
-              Pousser
-            </button>
-
-            <button
-              type="button"
-              disabled={!canRetractTarget}
-              onMouseEnter={() => canRetractTarget && setShowRetractPreview(true)}
-              onMouseLeave={() => {
-                if (holdActiveRef.current !== 'retract') setShowRetractPreview(false);
-              }}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                startHoldRetract();
-              }}
-              onPointerUp={stopHold}
-              onPointerLeave={stopHold}
-              onPointerCancel={stopHold}
-              className={`inline-flex items-center gap-1.5 px-3.5 h-10 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
-                canRetractTarget
-                  ? 'bg-[#171C20] text-[#EDE7DC] border border-white/15 hover:bg-white/8 active:scale-[0.98]'
-                  : 'bg-[#171C20] text-[#6B7280] border border-white/6 cursor-not-allowed'
-              }`}
-              title="Maintenir pour rétracter (↓ / S)"
-            >
-              <ArrowDown className="w-3.5 h-3.5" />
-              Rétracter
-            </button>
-
-            <button
-              type="button"
-              disabled={targetableIds.length <= 1}
-              onClick={handleSwitchTarget}
-              className="inline-flex items-center gap-1.5 px-3 h-10 rounded-lg text-xs font-medium bg-[#171C20] border border-white/10 text-[#D6C6A5] hover:bg-white/8 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-default"
-              title="Changer de graine ciblée (Tab / E)"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Cible
-            </button>
-          </div>
-
-          {/* Preview, Undo (pulses on soft-lock!), Reset */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={!canRetractTarget}
-              onPointerDown={() => canRetractTarget && setShowRetractPreview(true)}
-              onPointerUp={() => setShowRetractPreview(false)}
-              onPointerLeave={() => setShowRetractPreview(false)}
-              className={`inline-flex items-center gap-1.5 px-3 h-10 rounded-lg text-xs transition-colors whitespace-nowrap cursor-pointer ${
-                canRetractTarget
-                  ? 'bg-[#171C20] border border-white/10 text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6'
-                  : 'bg-[#171C20] border border-white/5 text-[#4B5563] cursor-not-allowed'
-              }`}
-              title="Aperçu de rétraction (Shift)"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              Aperçu
-            </button>
-
-            <button
-              type="button"
-              disabled={undoStack.length === 0}
-              onClick={handleUndo}
-              className={`inline-flex items-center gap-1.5 px-3.5 h-10 rounded-lg text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
-                undoStack.length === 0
-                  ? 'bg-[#171C20] border border-white/6 text-[#4B5563] cursor-not-allowed'
-                  : softLocked
-                  ? 'bg-[#F59E0B] text-[#111518] border border-[#FCD34D] animate-undo-urgent'
-                  : 'bg-[#171C20] border border-white/12 text-[#EDE7DC] hover:bg-white/8'
-              }`}
-              title="Retour arrière (U / Retour / Ctrl+Z)"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-              Annuler
-            </button>
-
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-lg text-xs font-medium bg-[#171C20] border border-white/10 text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/8 transition-colors whitespace-nowrap cursor-pointer"
-              title="Remise à zéro de la salle (R)"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Recommencer
-            </button>
-          </div>
-        </div>
-
-        {/* Concise Keyboard / Mechanism Legend */}
-        <div className="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A828C] pt-1 min-h-[20px]">
-          {inspectedMechanism ? (
-            <span className="text-[#D6C6A5]">{inspectedMechanism}</span>
-          ) : (
-            <span>
-              Déplacement : ← → ou A D · Racine : ↑ ↓ ou W S (graine ou pointe à ≤ 2 cases) · Cible : Tab · Retour : U / ⌫ · Zéro : R · Aperçu : Shift
-            </span>
           )}
+          <button aria-label="Pause" title="Pause (Échap)" onClick={() => setMenu('pause')}>
+            <Pause />
+          </button>
         </div>
+        {!won && (
+          <div key={level.id} className="story">
+            {story}
+          </div>
+        )}
+        {(notice || inspectedMechanism) && (
+          <div className="hint" role="status">
+            {notice || inspectedMechanism}
+          </div>
+        )}
+        <nav
+          className="bar"
+          aria-label="Commandes"
+          onPointerDownCapture={(event) => {
+            // Keep Tab bound to the game after a pointer click, without trapping keyboard focus.
+            if (event.button !== 0) return;
+            event.preventDefault();
+            stage.current?.focus({ preventScroll: true });
+          }}
+        >
+          <h1>
+            {String(level.index).padStart(2, '0')} · {level.title}
+          </h1>
+          <button aria-label="Marcher à gauche" title="Gauche (← / A)" onClick={() => handleMove(-1)}>
+            <ArrowLeft />
+          </button>
+          <button aria-label="Marcher à droite" title="Droite (→ / D)" onClick={() => handleMove(1)}>
+            <ArrowRight />
+          </button>
+          <button
+            disabled={!canGrowTarget || won}
+            className="mint"
+            aria-label="Faire pousser"
+            title="Maintenir pour faire pousser (↑ / W)"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              startHoldGrow();
+            }}
+            onPointerUp={stopHold}
+            onPointerCancel={stopHold}
+            onPointerLeave={stopHold}
+            onClick={(e) => {
+              if (!e.detail) {
+                startHoldGrow();
+                stopHold();
+              }
+            }}
+          >
+            <ArrowUp />
+            <span>Faire pousser</span>
+          </button>
+          <button
+            disabled={!canRetractTarget || won}
+            aria-label="Rétracter"
+            title="Maintenir pour rétracter (↓ / S)"
+            onMouseEnter={() => canRetractTarget && setShowRetractPreview(true)}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              startHoldRetract();
+            }}
+            onPointerUp={stopHold}
+            onPointerCancel={stopHold}
+            onPointerLeave={() => {
+              stopHold();
+              setShowRetractPreview(false);
+            }}
+            onClick={(e) => {
+              if (!e.detail) {
+                startHoldRetract();
+                stopHold();
+              }
+            }}
+          >
+            <ArrowDown />
+            <span>Rétracter</span>
+          </button>
+          <button
+            disabled={targetableIds.length <= 1}
+            title="Changer de cible (Tab / E)"
+            aria-label="Cible"
+            onClick={handleSwitchTarget}
+          >
+            <kbd>Tab</kbd>
+            <span>Cible</span>
+          </button>
+          <button
+            aria-label="Aperçu"
+            title="Aperçu de rétraction (Maj)"
+            disabled={!canRetractTarget}
+            onPointerDown={() => setShowRetractPreview(true)}
+            onPointerUp={() => setShowRetractPreview(false)}
+            onPointerCancel={() => setShowRetractPreview(false)}
+            onPointerLeave={() => setShowRetractPreview(false)}
+            onClick={(e) => {
+              if (!e.detail) setShowRetractPreview((v) => !v);
+            }}
+            onBlur={() => setShowRetractPreview(false)}
+          >
+            <Eye />
+            <span>Aperçu</span>
+          </button>
+          <button
+            aria-label="Annuler"
+            title="Annuler (U / ⌫)"
+            disabled={!undoStack.length}
+            className={softLocked ? 'animate-undo-urgent' : ''}
+            onClick={handleUndo}
+          >
+            <Undo2 />
+            <span>Annuler</span>
+          </button>
+          <button aria-label="Recommencer" title="Recommencer la salle (R)" onClick={handleReset}>
+            <RotateCcw />
+            <span>Recommencer</span>
+          </button>
+          <button aria-label="Aide" title="Aide" onClick={() => setMenu('help')}>
+            <CircleHelp />
+          </button>
+        </nav>
       </main>
-
-      {/* Playtest & Solver Drawer */}
       <PlaytestDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         level={level}
+        state={state}
         mode={mode}
-        onChangeMode={(nextMode) => setMode(nextMode)}
-        roomStats={roomStats}
+        onChangeMode={setMode}
         logs={logs}
+        roomStats={roomStats}
         onClearLogs={() => setLogs([])}
+        loadLevel={loadLevel}
+        playStep={playStep}
+        grid={grid}
+        coords={coords}
+        setGrid={setGrid}
+        setCoords={setCoords}
       />
+      <dialog
+        className="pause-box"
+        ref={dialog}
+        aria-label={menu === 'help' ? 'Aide' : 'Pause'}
+        onCancel={(e) => {
+          e.preventDefault();
+          setMenu(null);
+        }}
+      >
+        <button className="close" aria-label="Fermer" onClick={() => setMenu(null)}>
+          <X />
+        </button>
+        <small>
+          {currentChapter.roman} · {currentChapter.title}
+        </small>
+        <h2>
+          {level.index} · {level.title}
+        </h2>
+        <p>
+          <i>{story}</i>
+        </p>
+        {menu === 'help' ? (
+          <>
+            <p>{roomHints[level.index] ?? currentChapter.newElement}</p>
+            <p>
+              Déplacement · ← → ou A D<br />
+              Faire pousser · ↑ ou W<br />
+              Rétracter pour récupérer l’eau · ↓ ou S<br />
+              Maintiens la touche pour continuer.
+              <br />
+              Changer de cible · E ou Tab depuis le plateau
+              <br />
+              Aperçu de rétraction · Maj
+              <br />
+              Annuler · U ou ⌫<br />
+              Recommencer · R<br />
+              Pause · Échap
+            </p>
+            <button onClick={() => setMenu('pause')}>Menu de pause</button>
+          </>
+        ) : (
+          <>
+            <RoomSelect level={LEVELS[destination]} roomStats={roomStats} loadLevel={setDestination} />
+            {destination !== levelIdx && (
+              <button
+                className="mint"
+                onClick={() => {
+                  setMenu(null);
+                  loadLevel(destination);
+                }}
+              >
+                Aller à la salle {LEVELS[destination].index}
+              </button>
+            )}
+            <div className="sound">
+              <button
+                onClick={toggleMute}
+                aria-label={muted || !volume ? 'Activer le son' : 'Couper le son'}
+              >
+                {muted || !volume ? <VolumeX /> : <Volume2 />}
+              </button>
+              <input
+                type="range"
+                aria-label="Volume général"
+                min="0"
+                max="100"
+                value={muted ? 0 : volume}
+                onChange={(e) => {
+                  if (muted) {
+                    setMuted(false);
+                    soundEngine.setMuted(false);
+                  }
+                  setVolume(e.currentTarget.valueAsNumber);
+                }}
+              />
+              {muted ? 0 : volume} %
+            </div>
+            <button onClick={() => setMenu('help')}>Aide et commandes</button>
+            <button
+              onClick={() => {
+                setMenu(null);
+                handleReset();
+              }}
+            >
+              <RotateCcw />
+              Recommencer
+            </button>
+          </>
+        )}
+        <button className="mint" onClick={() => setMenu(null)}>
+          Reprendre
+        </button>
+      </dialog>
     </div>
   );
 }
