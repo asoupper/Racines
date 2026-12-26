@@ -1,5 +1,5 @@
 import React from 'react';
-import type { LevelDef } from '../engine/types';
+import type { LevelDef, ZonePalette } from '../engine/types';
 
 // Coordinates stay in board space so the strata continue across adjacent cells.
 export function Geology() {
@@ -22,6 +22,17 @@ export function Geology() {
   );
 }
 
+/**
+ * Dans une salle à plusieurs eaux, la roche elle-même porte la couleur de sa zone, du désert
+ * à la forêt. La clarté diffère aussi (ambre clair, vert moyen, bleu sombre), pour ne pas
+ * dépendre de la seule teinte. À sec, la roche ternit mais reste de sa zone.
+ */
+const ZONE_ROCK: Record<ZonePalette, { sand: string; sandDry: string; wood: string; woodDry: string; ledge: string; ledgeDry: string }> = {
+  emerald: { sand: '#7b9a80', sandDry: '#7c7c68', wood: '#31625a', woodDry: '#424d47', ledge: '#ccd09a', ledgeDry: '#a3a883' },
+  amber: { sand: '#dc8052', sandDry: '#a9654b', wood: '#875d44', woodDry: '#5f473d', ledge: '#ffb46d', ledgeDry: '#df9562' },
+  azure: { sand: '#6a719c', sandDry: '#676478', wood: '#374a78', woodDry: '#3c4157', ledge: '#b4bbdc', ledgeDry: '#9a98b4' },
+};
+
 interface CliffProps {
   level: LevelDef;
   x: number;
@@ -29,6 +40,7 @@ interface CliffProps {
   left: number;
   top: number;
   size: number;
+  palette: ZonePalette;
   color: string;
   rim: string;
   highlight?: string;
@@ -39,7 +51,7 @@ interface CliffProps {
 }
 
 export const Cliff = React.memo(function Cliff({
-  level, x, y, left: l, top: t, size, color, rim, highlight, dry, season, delay, waking,
+  level, x, y, left: l, top: t, size, palette, color, rim, highlight, dry, season, delay, waking,
 }: CliffProps) {
   const exposed = (dx: number, dy: number) => level.cells[y + dy]?.[x + dx] !== 'stone';
   const up = exposed(0, 1), down = exposed(0, -1);
@@ -55,17 +67,21 @@ export const Cliff = React.memo(function Cliff({
     V${b-e} Q${r} ${b} ${r-e} ${b} H${l+d} Q${l} ${b} ${l} ${b-d}
     V${t+a} Q${l} ${t} ${l+a} ${t}Z`;
   const forest = Math.min(1, Math.max(0, (season - .18) / .64));
+  const zoned = level.zones.length > 1;
+  const zone = ZONE_ROCK[palette];
+  const sand = zoned ? (dry ? zone.sandDry : zone.sand) : dry ? '#a55b47' : '#d9754e';
+  const wood = zoned ? (dry ? zone.woodDry : zone.wood) : dry ? '#483f40' : '#344f53';
   const lush = !dry && forest > .12;
   return (
     <g pointerEvents="none">
-      <path d={rock} fill={dry ? "#a55b47" : "#d9754e"} stroke="none"
+      <path d={rock} fill={sand} stroke="none"
         style={{transition: `fill ${waking ? 420 : 240}ms ease ${delay}ms, stroke 240ms ease ${delay}ms`}} />
       <path d={rock} fill="url(#strata)" />
       <g opacity={forest}>
-        <path d={rock} fill={dry ? '#483f40' : '#344f53'} stroke="none"/>
+        <path d={rock} fill={wood} stroke="none"/>
         <path d={rock} fill="url(#basalt)"/>
       </g>
-      <path d={rock} fill={color} opacity={level.zones.length > 1 ? .32 : .06}/>
+      {!zoned && <path d={rock} fill={color} opacity=".06"/>}
       {dry && <path d={rock} fill="url(#fissures)" />}
       {highlight && <path d={rock} fill={highlight} opacity=".22" />}
       <g transform={`translate(${l} ${t}) scale(${size/56})`}>
@@ -81,8 +97,8 @@ export const Cliff = React.memo(function Cliff({
           </g>}
         </>}
         {up && <>
-          <path d={`M${a ? 0 : -1} ${a}Q0 0 ${a} 0H${56-c}Q56 0 56 ${c}V${Math.max(c,edge(x+1))}Q${14+seed} ${5+seed%9} ${a ? 0 : -1} ${Math.max(a,edge(x))}Z`} fill={dry ? '#df9562' : lush ? '#758669' : '#ffb46d'}/>
-          <path d="M5 3Q20 6 49 3" fill="none" stroke={rim} strokeWidth="2" opacity={level.zones.length > 1 ? .7 : .12}/>
+          <path d={`M${a ? 0 : -1} ${a}Q0 0 ${a} 0H${56-c}Q56 0 56 ${c}V${Math.max(c,edge(x+1))}Q${14+seed} ${5+seed%9} ${a ? 0 : -1} ${Math.max(a,edge(x))}Z`} fill={zoned && !lush ? (dry ? zone.ledgeDry : zone.ledge) : dry ? '#df9562' : lush ? '#758669' : '#ffb46d'}/>
+          <path d="M5 3Q20 6 49 3" fill="none" stroke={rim} strokeWidth="2" opacity={zoned ? .7 : .12}/>
           {lush && <g opacity={Math.sqrt(forest)} transform={`translate(${seed%8} 0) scale(${.7+seed%4*.1} 1)`}>
             <path d="M0 5Q4 -2 11 1Q20 -4 29 0Q41 -2 47 4Q37 4 35 11Q31 4 25 7Q22 19 18 9Q15 5 12 12Q10 5 0 5" fill="#708729"/>
             <path d="M0 5Q5 -3 12 1Q22 -5 29 0Q38 -2 45 3Q34 1 29 5Q19 0 13 5Q8 2 0 5" fill="#c5cd55"/>
