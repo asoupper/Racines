@@ -4,8 +4,8 @@ import type { PlantSegment } from './PlantSegment';
 // Décor de L’Éveil, en unités de la grille de 9 × 6 cases (56 px par case).
 // La corniche commence en (224,168), le sol en y=280. Les marges
 // débordent du plateau pour que le papier couvre aussi les écrans larges.
-const ceiling = 'M-400 -180H930V112H448L437 71L355 57L331 53L282 56L190 42L141 55L116 51L56 56L54 115L33 151L50 193L56 280H-400Z';
-const shelf = 'M224 168H930V280H448L443 219L378 225L346 216L290 224L276 217L247 220L233 200Z';
+const ceiling = 'M-400 -180H268L190 6L128 40L65 113L45 160L55 280H-400Z';
+const shelf = 'M224 168H930V280H448L448 185L378 188L318 181L264 188L236 185Z';
 const ground = 'M-400 280H930V520H-400Z';
 
 function PaperDefs() {
@@ -21,14 +21,20 @@ function PaperDefs() {
       <feDropShadow dx="1.8" dy="4" stdDeviation="2.4" floodColor="#341811" floodOpacity=".42"/>
     </filter>
     <filter id="eveil-grain" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency=".86 1.12" numOctaves="3" stitchTiles="stitch" seed="8"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.4 1.7" numOctaves="3" stitchTiles="stitch" seed="8"/>
       <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="2.4" intercept="-.7"/>
+        <feFuncG type="linear" slope="2.4" intercept="-.7"/>
+        <feFuncB type="linear" slope="2.4" intercept="-.7"/>
+        <feFuncA type="linear" slope="0" intercept="1"/>
+      </feComponentTransfer>
     </filter>
     <pattern id="eveil-fibres" width="78" height="78" patternUnits="userSpaceOnUse">
       <rect width="78" height="78" filter="url(#eveil-grain)"/>
     </pattern>
     <linearGradient id="eveil-sky" x2="0" y2="100%">
-      <stop stopColor="#eb9865"/><stop offset=".64" stopColor="#ffe4bd"/><stop offset="1" stopColor="#fff3da"/>
+      <stop stopColor="#fbe4c5"/><stop offset=".64" stopColor="#fff1d9"/><stop offset="1" stopColor="#ffebcf"/>
     </linearGradient>
     <linearGradient id="eveil-light">
       <stop stopColor="#efa34c"/><stop offset=".52" stopColor="#ffe8a5"/><stop offset="1" stopColor="#fffbe1"/>
@@ -39,12 +45,14 @@ function PaperDefs() {
 const Landscape = React.memo(function Landscape() {
   return <>
     <rect x="-400" y="-60" width="1330" height="430" fill="url(#eveil-sky)"/>
-    <circle cx="150" cy="117" r="22" fill="#fff6d9" filter="url(#eveil-shadow)"/>
-    <path fill="#f2bb91" d="M0 183L83 169 94 155 116 155 123 163 144 165 156 174 231 180 295 159 309 137 314 151 322 148 331 130 354 129 363 147 398 155 504 169V306H0Z"/>
-    <path fill="#e6a175" d="M0 147L69 154 95 184 159 201 257 185 338 197 504 165V306H0Z"/>
-    <path fill="#fac796" d="M0 209Q122 184 230 220T504 197V301H0Z"/>
-    <path fill="#ffdfaf" d="M0 249Q115 258 286 218T504 231V302H0Z"/>
-    <path fill="#efb57d" d="M0 247Q130 232 256 264T504 240V297H0Z"/>
+    <circle cx="202" cy="72" r="36" fill="#f2a378" filter="url(#eveil-shadow)"/>
+    <g stroke="#ffebce" strokeWidth=".65">
+      <path fill="#eabf99" fillRule="evenodd" d="M-400 168L87 148 114 137 123 119 139 118 145 136 165 139 182 148 232 158 302 139 319 119 326 116 337 103 367 106 379 124 404 132 485 154H930V340H-400Z M333 132L338 119Q346 111 354 117L357 132Z"/>
+      <path fill="#f5d5b1" d="M-400 152L62 141 147 160 218 148 309 164 398 144 540 161H930V340H-400Z"/>
+      <path fill="#f9ddbb" d="M-400 183L83 180 136 173 198 175 265 165 339 177 482 147H930V340H-400Z"/>
+      <path fill="#ffebcc" d="M-400 226Q115 158 231 183T560 204H930V340H-400Z"/>
+      <path fill="#f6d7b4" d="M-400 257Q56 201 226 232T593 209H930V340H-400Z"/>
+    </g>
     <g fill="#fff8ca" style={{opacity:.82}}>
       {Array.from({length: 14}, (_, i) =>
         <path key={i} className="eveil-dust" style={{animationDelay: -i * 1.37 + 's'}}
@@ -74,36 +82,57 @@ export const PaperEveil = React.memo(function PaperEveil({ dry, warning }: {
       <path d={shelf} fill="#27374a"/>
       <path d={ground} fill="#29384a"/>
     </g>
-    <g filter="url(#eveil-relief)" fill="#4e6171">
-      <path d="M-400 -120H930V97L560 115 450 102 442 63 355 55 435 -12 323 43 279 48 301 21 206 43 178 37 105 49 163 -17 47 48 40 116 9 158 51 206 56 280H-400Z"/>
-      <path d="M224 168H930V280H459L444 214 381 224 420 181 341 216 286 224 310 192 244 215Z"/>
+    <g filter="url(#eveil-relief)" fill="#324858">
+      <path d="M-400 -120H241L177 7L107 53L40 165L51 277H-400Z"/>
+      <path d="M224 168H930V280H452L474 193L438 178L366 187L407 173L262 187L295 176L235 184Z"/>
       <path d="M-400 280H930V336L515 370 563 298 387 367 298 375 365 297 215 350 116 348 168 291 35 341H-400Z"/>
     </g>
-    <g fill="#36475b" filter="url(#eveil-relief)">
-      <path d="M-400 -165H930V75L480 82 438 43 504 -22 370 37 325 42 355 -12 257 24 188 31 220 -28 36 37 10 114 -59 201 49 251 52 282H-400Z"/>
-      <path d="M250 169H389L324 195 285 205 304 183 248 202ZM405 168H930V259L491 278 532 207 450 217 466 183 359 210Z"/>
+    <g fill="#1c3443" filter="url(#eveil-relief)">
+      <path d="M-400 -165H143L183 -13 57 19 -56 125 71 65 5 185 48 279H-400Z"/>
+      <path d="M260 169H399L305 183 322 175 247 181ZM405 168H930V259L491 278 586 190 451 231 466 179 368 186Z"/>
       <path d="M-400 298L62 287 24 319 184 281 101 339 329 284 271 329 449 283 379 338 613 289 930 287V560H-400Z"/>
     </g>
-    <g fill="#da8b40">
-      <path d="M52 58L120 42 106 49 148 48 119 54ZM265 55L316 40 305 50 344 55 313 53ZM409 57L442 63 449 97 436 73Z"/>
-      <path d="M226 169H930V182L441 178 394 189 407 178 276 175 230 189Z"/>
+    <g fill="#dca260">
+      <path d="M-90 -10L174 -12L99 5 62 26 18 26 -48 87ZM-24 157L54 84 11 161 14 136Z"/>
+      <path d="M224 168H930V173L510 182 535 172 462 177 398 174 298 184 320 174 232 178Z"/>
       <path d="M-400 279H930V291L442 286 340 304 378 285 240 291 134 285 79 300 91 284H-400Z"/>
+      <path d="M449 249L552 208 474 248 494 231ZM79 365L186 311 134 349 142 339Z"/>
     </g>
-    <g fill={warning ? '#aaffed' : dry ? '#cf987b' : '#ffd48a'} style={{transition:'fill 450ms'}}>
-      <path d="M224 168H930V172L443 175 407 171 352 175 300 172 224 177Z"/>
+    <g fill={warning ? '#aaffed' : dry ? '#cc9a72' : '#ffdb9b'} style={{transition:'fill 450ms'}}>
+      <path d="M224 168H930V172L443 175 407 171 352 175 300 172 224 175Z"/>
       <path d="M-400 280H930V285L413 283 356 287 308 283 205 286 169 282 129 287 89 284H-400Z"/>
     </g>
-    <path fill="#22354b" d="M448 112L470 74H930V168H448Z"/>
-    <rect x="-400" y="-180" width="1330" height="700" fill="url(#eveil-fibres)" opacity=".32" style={{mixBlendMode:'soft-light'}}/>
+    <path fill="#203543" d="M503 112L520 97 528 84 550 90 616 38 930 15V168H503Z"/>
+    <path fill="#435764" d="M509 147L600 67 575 112 715 42 930 65V168H545L603 113Z"/>
+    <path fill="#edb16a" d="M513 126L616 53 577 92 582 79Z"/>
+    <g transform="translate(127 40) rotate(-16)" filter="url(#eveil-cast)">
+      <path d="M0 0Q2 -22 -13 -39Q-12 -18 0 0" fill="#6c7233"/>
+      <path d="M0 0Q1 -22 16 -29Q16 -14 0 0" fill="#929548"/>
+      <path d="M0 0L-13 -39Q-12 -18 0 0M0 0L16 -29Q16 -14 0 0" fill="#4a5727"/>
+    </g>
+    <rect x="-400" y="-180" width="1330" height="700" fill="url(#eveil-fibres)" opacity=".19" style={{mixBlendMode:'overlay'}}/>
   </g>;
 });
 
 export function PaperExit({left, top}: {left: number; top: number}) {
-  return <g transform={`translate(${left} ${top})`}>
-    <path d="M-2 56V-4L59 -10 57 56Z" fill="#b26b32"/>
-    <path d="M5 56V1L52 -2V56Z" fill="url(#eveil-light)"/>
-    <path d="M-6 -7L61 -14 57 -5 0 0ZM-3 0L7 1 6 56H-3ZM51 -2L60 -5 62 56H50Z" fill="#f6ca81" filter="url(#eveil-shadow)"/>
-    <path d="M22 18L32 28 22 38" stroke="#a95f24" strokeWidth="2" fill="none"/>
+  return <g pointerEvents="none" transform={`translate(${left} ${top})`}>
+    <path d="M-7 56V-46L65 -51V56Z" fill="#213c47"/>
+    <path d="M9 56V-39L46 -41V56Z" fill="url(#eveil-light)"/>
+    <g filter="url(#eveil-shadow)">
+      {[-1,1].map(side => <g key={side} transform={`translate(${side < 0 ? 56 : 0} 0) scale(${side} 1)`}>
+        <path d="M-12 56L-9 -43H3V56Z" fill="#c3854c"/>
+        <path d="M-10 56L-7 -42L1 -44L-2 -14L2 1L-1 37L-3 56Z" fill="#f4c68b"/>
+        <path d="M2 -40L13 -37V54L2 56Z" fill="#203743"/>
+        <path d="M7 47Q13 32 7 13T7 -27" stroke="#efc47d" fill="none" strokeWidth="1"/>
+        <path d="M7 14Q0 10 3 3Q8 7 7 14M7 3Q14 -1 11 -8Q7 -6 7 3M5 -9Q0 -13 4 -21Q8 -15 5 -9" fill="#ffe0a6"/>
+        <path d="M-15 56L-8 42L3 40L7 56Z" fill="#d6975e"/>
+        <path d="M-15 56L-8 42L-4 51L7 56Z" fill="#ffdda1"/>
+      </g>)}
+      <path d="M-18 -40L-8 -55L72 -62L76 -45L14 -40Z" fill="#b57845"/>
+      <path d="M-18 -40L-6 -57L72 -62L49 -50L37 -52L23 -46Z" fill="#ffda9c"/>
+      <path d="M-8 56L17 50H43L57 56Z" fill="#fff1ba"/>
+    </g>
+    <path d="M24 0L32 8 24 16" stroke="#96501f" strokeWidth="2" fill="none"/>
   </g>;
 }
 
