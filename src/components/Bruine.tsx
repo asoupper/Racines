@@ -89,7 +89,7 @@ export const Bruine: React.FC<BruineProps> = ({
     >
       <g
         style={{
-          transform: `translateY(${top + cell - 4}px)`,
+          transform: `translateY(${top + cell - (paper ? 0 : 4)}px)`,
           transition: falling
             ? `transform ${fallMs}ms cubic-bezier(0.45, 0, 0.75, 0.7) 70ms`
             : 'transform 130ms cubic-bezier(0.16, 1, 0.3, 1)',
@@ -206,8 +206,10 @@ export const Bruine: React.FC<BruineProps> = ({
   );
 };
 
-// Patron à taille réelle. Le sommet du crâne et les pieds tiennent dans une case.
-// Les plis, la tresse et les bras pivotent avec le buste, les pieds restent au sol.
+// Patron du profil sur la planche 1672 × 941. Les pieds sont en (290, 532),
+// le sommet du crâne en y=318. La mise à l'échelle reste uniforme.
+const figureScale = 392 / 941;
+
 function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, warning, sapColor }: {
   direction: -1 | 1; pose: BruinePose; body: string; head: string; tilt: number;
   crouching: boolean; hurried: boolean; warning: boolean; sapColor: string;
@@ -215,68 +217,77 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
   const walking = pose === 'marche';
   const falling = pose === 'chute';
   const waking = pose === 'reveil';
-  const reaching = crouching || waking;
-  const breeze = falling ? 56 : walking ? 12 : 0;
-  const crease = warning ? '#ff8761' : '#8d281b';
+  const arm = crouching ? -53 : falling ? -26 : walking ? 14 : 0;
+  const breeze = falling ? 55 : walking ? 11 : 0;
   return <g transform={`scale(${direction} 1)`}>
-    <ellipse rx={falling ? 4 : 8} ry="1.1" fill="#4c2a29" opacity=".42"/>
+    <ellipse rx={falling ? 5 : 10} ry="1.1" fill="#47291d" opacity=".37"/>
     <g filter="url(#eveil-cast)">
-      {[-1, 1].map(side => (
-        <g key={side} transform={`translate(${side * 1.8} -20) rotate(${falling ? -26 + side * 14 : walking ? side * 21 : -side * 2})`}>
-          <g className={walking ? (side > 0 ? 'bruine-step' : 'bruine-step bruine-step-alt')
-            : hurried && side > 0 ? 'bruine-tap' : undefined}>
-            <path d={crouching
-              ? 'M-2 -3H2L5 7L1 18L5 20H-1L2 7Z'
-              : 'M-1.7 -4H2L1.2 6L.6 18.1Q1.5 19 4.3 19.6L4.1 20H-1L-1.5 18L-1 15Q-2 10 -1.7 6Z'}
-              fill={side > 0 ? '#f6bd87' : '#b86c48'}/>
-          </g>
-        </g>
-      ))}
-      <g style={{transform: body, transition: 'transform 160ms ease-out'}}>
-        <g className={pose === 'repos' ? 'bruine-breath' : undefined}>
-          {/* Dos, jupe et pans découpés en biais. */}
-          <path fill="#842c21" d="M-3 -38L3 -38L2 -29L6 -14L-11 -10L-5 -22Z"/>
-          <path fill="#c64321" d="M-3 -38Q3 -41 4 -35L2 -30L8 -15Q0 -13 -10 -12Q-7 -14 -6 -21L-2 -30Z"/>
-          <path fill="#ed652c" d="M2 -30L7 -15L1 -14L3 -17Z"/>
-          <path fill={crease} d="M0 -29Q-1 -20 -9 -12L-3 -13Z"/>
-          <path fill="#ff9852" d="M-2 -37L2 -39L4 -35L1 -36Z"/>
-          <path fill="#70422d" d="M2 -38L3 -37L-6 -26L-7 -27Z"/>
-          <path d="M-4 -31C-14 -31 -15 -20 -6 -19Z" fill="#ac5e23"/>
-          <path d="M-4 -31Q-12 -31 -11 -24Q-9 -21 -6 -22Z" fill="#efab38"/>
-          <path d="M-9 -25Q-10 -28 -7 -29Q-7 -26 -9 -25M-9 -24Q-9 -26 -6 -26Q-6 -24 -9 -24" fill="#596134"/>
-          {/* Le cou relie le menton au col même quand elle incline la tête. */}
-          <path d="M-1.7 -44L1.5 -44L2 -38H-2Z" fill="#c37a50"/>
-          <g style={{transformOrigin:'0px -40px', transform:head, transition:'transform 200ms'}}>
-            <g transform={`rotate(${tilt} 0 -40)`}>
-              <path fill="#f2b580" d="M-3 -48L3 -49L4 -46L5.2 -44.4L4 -44L3.6 -42L2 -41.5L-2 -43Z"/>
-              <path fill="#132639" d="M-4 -42C-8 -47 -4 -52 .1 -51.8Q4 -52 4.3 -48L1 -47L-2 -44Z"/>
-              <path d="M-5 -47Q-3 -52 3 -50Q-1 -50 -5 -47" fill="#385064"/>
-              <path d="M-1 -46L-8 -47L-2 -43Z" fill={FAR_SKIN}/>
-              <path d="M-1 -46L-8 -47L-2 -44.8Z" fill={SKIN}/>
-              <path d={pose === 'joie' ? 'M2 -45.5q.65 -.7 1.2 0' : 'M2 -45.8l1 .25'} stroke="#372632" strokeWidth=".65"/>
+      <g transform={`scale(${figureScale}) translate(-290 -532)`}>
+        {[-1, 1].map(side => (
+          <g key={side} transform={`translate(${289 + side * 5} 460) rotate(${falling ? -26 + side * 14 : walking ? side * 19 : 0})`}>
+            <g className={walking ? (side > 0 ? 'bruine-step' : 'bruine-step bruine-step-alt')
+              : hurried && side > 0 ? 'bruine-tap' : undefined}>
+              <path d={crouching
+                ? 'M-6 -14H5L17 29L3 65L14 71L-3 72L8 31Z'
+                : 'M-6 -12H6L4 23Q5 37 2 60L3 65L13 70Q16 72 10 72H-2Q-5 71 -4 67L-3 61C-3 48 -8 34 -6 25Z'}
+                fill={side > 0 ? '#e9ae7a' : '#b47350'}/>
             </g>
           </g>
-          <g style={{transformOrigin:'-4px -44px', transform:`rotate(${falling ? 97 : walking ? 28 : 0}deg)`, transition:'transform 200ms'}}>
-            <path d="M-4 -45Q-8 -39 -9 -34T-15 -23" fill="none" stroke="#152b3b" strokeWidth="1.25"/>
-            {[0,1,2,3,4,5,6].map(i => <path key={i}
-              transform={`translate(${-5 - i * 1.45} ${-42 + i * 3}) rotate(24) scale(${1.1 - i*.068} 1)`}
-              d="M0 -2.2Q2.6 -.5 .2 2.2Q-2.6 .1 0 -2.2" fill={i%2 ? '#283946' : '#122332'}/>)}
-            <path d="M-14 -23Q-14 -20 -19 -17L-18 -20L-19 -19L-16 -23Z" fill={waking ? sapColor : INK}/>
-          </g>
-          <g style={{transformOrigin:'0px -38px', transform:`rotate(${breeze}deg)`, transition:'transform 180ms'}}>
-            <g transform="translate(-1 -15)">
-              <g className="bruine-scarf">
-                <path d="M1 -23C-14 -30 -18 -16 -37 -23C-24 -23 -19 -32 1 -23" fill="#dc7717"/>
-                <path d="M1 -23C-17 -29 -18 -14 -33 -15C-22 -17 -21 -30 1 -23" fill="#f8b62c"/>
-                <path d="M1 -23Q-11 -29 -22 -23Q-12 -27 1 -23" fill="#ffd767"/>
+        ))}
+      </g>
+      <g style={{transform: body, transition:'transform 160ms ease-out'}}>
+        <g className={pose === 'repos' ? 'bruine-breath' : undefined}>
+          <g transform={`scale(${figureScale}) translate(-290 -532)`}>
+            {/* Les pans partent de la taille et se soulèvent vers l'arrière. */}
+            <path d="M282 383L298 381L300 468L286 477L260 466L242 470Q276 433 282 383" fill="#7b2c21"/>
+            <path d="M282 348Q294 341 300 353L304 367L297 386L303 459L286 477L278 460L251 462Q274 435 277 409L282 384Z" fill="#b44021"/>
+            <path d="M297 386L303 459L286 477Q294 445 297 386" fill="#dc572a"/>
+            <path d="M293 391L286 477L278 460Z" fill="#952d1e"/>
+            <path d="M291 390L278 460L251 462Q278 437 291 390" fill="#cb4820"/>
+            <path d="M285 397L251 462L269 430Z" fill="#e76c36"/>
+            <path d="M283 350L295 348L283 384L277 407Z" fill="#872e23"/>
+            <path d="M295 347L300 349L273 410L270 409Z" fill="#633621"/>
+            <path d="M276 396C245 400 242 440 273 432L279 408Z" fill="#a5591c"/>
+            <path d="M276 396Q251 401 254 422Q259 431 272 425Z" fill="#df942b"/>
+            <path d="M253 416Q256 401 275 397Q259 404 253 416" fill="#ffd378"/>
+            <path d="M262 419Q257 410 267 406Q268 414 262 419M264 420Q265 413 272 413Q271 420 264 420" fill="#66622d"/>
+            <path fill="#bd7e55" d="M288 337L296 338L295 350L285 349Z"/>
+            <g style={{transformOrigin:'291px 345px', transform:head, transition:'transform 200ms'}}>
+              <g transform={`rotate(${tilt} 291 345)`}>
+                <path d="M284 330L301 325L303 331L307 335L304 336L303 343L296 343L286 338Z" fill="#e9ae7c"/>
+                <path d="M278 339C275 318 297 311 302 326L295 332L289 342Z" fill="#172c3c"/>
+                <path d="M279 334Q280 318 296 319Q286 322 279 334" fill="#425264"/>
+                <path d="M288 335L268 329L283 339Z" fill="#b37451"/>
+                <path d="M288 335L268 329L282 336Z" fill="#ffc692"/>
+                <path d={pose === 'joie' ? 'M298 333q1 -2 3 0' : 'M298 332l3 1'} fill="none" stroke="#372632" strokeWidth="1.3"/>
               </g>
             </g>
-          </g>
-          <path d="M-4 -40L3 -39L3 -37L-5 -38Z" fill="#ffb32c"/>
-          <g style={{transformOrigin:'1px -36px', transform:`rotate(${reaching ? -48 : falling ? -24 : walking ? 18 : 0}deg)`, transition:'transform 160ms'}}>
-            <path d="M.5 -37L3 -36L3 -28L4 -22L4.5 -19L3 -19.7L2 -22L.6 -28Z" fill={SKIN}/>
-            <path d="M-1 -36Q1 -39 3 -36L3.6 -28L.2 -27Z" fill="#a73321"/>
-            <path d="M1 -36L2 -36L3.6 -28L2 -28Z" fill="#e55b2e"/>
+            <g style={{transformOrigin:'282px 338px', transform:`rotate(${falling ? 92 : walking ? 18 : 0}deg)`, transition:'transform 200ms'}}>
+              <path d="M282 337C260 355 263 390 244 421" fill="none" stroke="#132633" strokeWidth="4"/>
+              {[0,1,2,3,4,5,6,7,8].map(i => <path key={i}
+                transform={`translate(${278 - i * 4} ${344 + i * 9}) rotate(24) scale(${1.17 - i*.054} 1)`}
+                d="M0 -6Q8 0 0 6Q-8 0 0 -6" fill={i%2 ? '#273949' : '#142432'}/>)}
+              <path d="M244 419Q235 426 237 440L241 433L241 437L248 421Z" fill={waking ? sapColor : INK}/>
+            </g>
+            <g style={{transformOrigin:'292px 355px', transform:`rotate(${arm}deg)`, transition:'transform 160ms'}}>
+              <path d="M290 376L296 376L296 399L299 409L297 412L293 409L290 394Z" fill="#efb982"/>
+              <path d="M285 354Q292 345 298 355L297 380L287 382Z" fill="#9f341e"/>
+              <path d="M291 352L297 355L297 380L294 380Z" fill="#dc5829"/>
+            </g>
+            <g style={{transformOrigin:'287px 349px', transform:`rotate(${breeze}deg)`, transition:'transform 180ms'}}>
+              <g transform="translate(286 372)">
+                <g className="bruine-scarf">
+                  <path d="M2 -22C-54 -3 -102 -56 -178 -19C-101 -34 -76 5 2 -22" fill="#db8210"/>
+                  <path d="M2 -22C-57 -5 -102 -55 -178 -19C-120 -43 -48 -3 2 -22" fill="#ffcd54"/>
+                  <path d="M2 -22C-58 -19 -54 23 -114 25C-62 17 -67 -28 2 -22" fill="#efa527"/>
+                  <path d="M2 -22C-58 -19 -54 23 -114 25C-55 28 -47 -17 2 -22" fill="#c8730e"/>
+                </g>
+              </g>
+            </g>
+            <path d="M282 348L298 348L297 386L303 459L286 477L278 460L251 462L277 409Z"
+              fill="url(#eveil-fibres)" opacity=".15" style={{mixBlendMode:'overlay'}}/>
+            <path d="M281 344L298 345L297 352L278 355Z" fill="#f0a722"/>
+            {warning && <path d="M253 462L278 460L286 477L303 459" fill="none" stroke="#ff9471" strokeWidth="3"/>}
           </g>
         </g>
       </g>
