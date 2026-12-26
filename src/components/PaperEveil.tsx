@@ -10,6 +10,10 @@ const ground = 'M-400 280H930V520H-400Z';
 
 function PaperDefs() {
   return <defs>
+    {/* Les strates dépassent du cadre. Limiter le tampon de flou à la scène visible. */}
+    <filter id="eveil-relief" filterUnits="userSpaceOnUse" x="-180" y="-35" width="864" height="406" colorInterpolationFilters="sRGB">
+      <feDropShadow dx="2" dy="5" stdDeviation="3" floodColor="#221717" floodOpacity=".46"/>
+    </filter>
     <filter id="eveil-shadow" x="-30%" y="-40%" width="170%" height="190%" colorInterpolationFilters="sRGB">
       <feDropShadow dx="1.8" dy="4" stdDeviation="2.4" floodColor="#341811" floodOpacity=".42"/>
     </filter>
@@ -62,17 +66,17 @@ export const PaperEveil = React.memo(function PaperEveil({ dry, warning }: {
       }
     `}</style>
     <Landscape/>
-    <g filter="url(#eveil-shadow)">
+    <g filter="url(#eveil-relief)">
       <path d={ceiling} fill="#253244"/>
       <path d={shelf} fill="#27374a"/>
       <path d={ground} fill="#29384a"/>
     </g>
-    <g filter="url(#eveil-shadow)" fill="#4e6171">
+    <g filter="url(#eveil-relief)" fill="#4e6171">
       <path d="M-400 -120H930V97L560 115 450 102 442 63 355 55 435 -12 323 43 279 48 301 21 206 43 178 37 105 49 163 -17 47 48 40 116 9 158 51 206 56 280H-400Z"/>
       <path d="M224 168H930V280H459L444 214 381 224 420 181 341 216 286 224 310 192 244 215Z"/>
       <path d="M-400 280H930V336L515 370 563 298 387 367 298 375 365 297 215 350 116 348 168 291 35 341H-400Z"/>
     </g>
-    <g fill="#36475b" filter="url(#eveil-shadow)">
+    <g fill="#36475b" filter="url(#eveil-relief)">
       <path d="M-400 -165H930V75L480 82 438 43 504 -22 370 37 325 42 355 -12 257 24 188 31 220 -28 36 37 10 114 -59 201 49 251 52 282H-400Z"/>
       <path d="M250 169H389L324 195 285 205 304 183 248 202ZM405 168H930V259L491 278 532 207 450 217 466 183 359 210Z"/>
       <path d="M-400 298L62 287 24 319 184 281 101 339 329 284 271 329 449 283 379 338 613 289 930 287V560H-400Z"/>
@@ -103,7 +107,8 @@ export function PaperExit({left, top}: {left: number; top: number}) {
 // Dans cette salle les deux segments montent, chacun depuis le précédent.
 // Les points de contact restent sur le bord supérieur de la case.
 export function PaperShoot({ at, from, cell, fading, closing, isTip }: React.ComponentProps<typeof PlantSegment>) {
-  const hand = isTip ? 1 : -1;
+  // Une feuille conserve son orientation lorsqu’une autre pousse au-dessus.
+  const hand = Math.floor(at.top / cell) % 2 === 0 ? 1 : -1;
   const stem = `M0 ${from.cy-at.cy} C${-12*hand} 33 ${10*hand} 26 0 0 Q-3 -14 0 -25`;
   return <g transform={`translate(${at.cx} ${at.cy})`} className={closing ? 'plant-close' : 'plant-open'}>
     <rect x={-cell/2} y={-cell/2} width={cell} height={cell} fill="transparent"/>
