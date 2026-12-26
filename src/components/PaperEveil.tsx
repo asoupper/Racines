@@ -1,3 +1,4 @@
+import { paperGrain } from './paperGrain';
 import React from 'react';
 import type { PlantSegment } from './PlantSegment';
 
@@ -10,34 +11,85 @@ const ground = 'M-400 280H930V520H-400Z';
 
 function PaperDefs() {
   return <defs>
-    {/* Les strates dépassent du cadre. Limiter le tampon de flou à la scène visible. */}
+    {/* Lumière rasante en haut à gauche. Deux ombres indépendantes par épaisseur. */}
     <filter id="eveil-relief" filterUnits="userSpaceOnUse" x="-180" y="-35" width="864" height="406" colorInterpolationFilters="sRGB">
-      <feDropShadow dx="2" dy="5" stdDeviation="3" floodColor="#221717" floodOpacity=".46"/>
+      <feDropShadow in="SourceGraphic" dx="4.5" dy="7" stdDeviation="4.2" floodColor="#1d1513" floodOpacity=".48" result="lift"/>
+      <feDropShadow in="SourceGraphic" dx=".6" dy="1.4" stdDeviation=".82" floodColor="#120f0c" floodOpacity=".65" result="contact"/>
+      <feMerge><feMergeNode in="lift"/><feMergeNode in="contact"/></feMerge>
     </filter>
-    <filter id="eveil-cast" x="-25%" y="-30%" width="165%" height="180%" colorInterpolationFilters="sRGB">
-      <feDropShadow dx=".9" dy="1.45" stdDeviation=".85" floodColor="#281626" floodOpacity=".43"/>
+    <filter id="eveil-cast" x="-40%" y="-40%" width="200%" height="210%" colorInterpolationFilters="sRGB">
+      <feDropShadow dx="1.7" dy="2.6" stdDeviation="1.24" floodColor="#24170e" floodOpacity=".46"/>
     </filter>
-    <filter id="eveil-shadow" x="-30%" y="-40%" width="170%" height="190%" colorInterpolationFilters="sRGB">
-      <feDropShadow dx="1.8" dy="4" stdDeviation="2.4" floodColor="#341811" floodOpacity=".42"/>
+    <filter id="eveil-shadow" x="-45%" y="-45%" width="210%" height="220%" colorInterpolationFilters="sRGB">
+      <feDropShadow dx="2.8" dy="5" stdDeviation="2.8" floodColor="#5f3117" floodOpacity=".42"/>
     </filter>
-    <filter id="eveil-grain" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="1.4 1.7" numOctaves="3" stitchTiles="stitch" seed="8"/>
-      <feColorMatrix type="saturate" values="0"/>
-      <feComponentTransfer>
-        <feFuncR type="linear" slope="2.4" intercept="-.7"/>
-        <feFuncG type="linear" slope="2.4" intercept="-.7"/>
-        <feFuncB type="linear" slope="2.4" intercept="-.7"/>
-        <feFuncA type="linear" slope="0" intercept="1"/>
-      </feComponentTransfer>
+    <filter id="eveil-edge" filterUnits="userSpaceOnUse" x="-180" y="-35" width="864" height="406" colorInterpolationFilters="sRGB">
+      <feDropShadow dx=".55" dy="1.1" stdDeviation=".72" floodColor="#472914" floodOpacity=".48"/>
     </filter>
-    <pattern id="eveil-fibres" width="78" height="78" patternUnits="userSpaceOnUse">
-      <rect width="78" height="78" filter="url(#eveil-grain)"/>
+    {/* Relief précalculé, partagé par le plateau et les pièces mobiles. */}
+    <image id="eveil-sheet" href={paperGrain} width="108" height="108"/>
+    <pattern id="eveil-fibres" width="108" height="108" patternUnits="userSpaceOnUse">
+      <use href="#eveil-sheet"/>
     </pattern>
-    <linearGradient id="eveil-sky" x2="0" y2="100%">
-      <stop stopColor="#fbe4c5"/><stop offset=".64" stopColor="#fff1d9"/><stop offset="1" stopColor="#ffebcf"/>
-    </linearGradient>
+    <pattern id="eveil-pulp" width="173" height="173" patternUnits="userSpaceOnUse" patternTransform="rotate(21)">
+      <use href="#eveil-sheet" transform="scale(1.601852)"/>
+    </pattern>
+    <radialGradient id="eveil-sky" cx="48%" cy="47%" r="61%" gradientTransform="translate(0 .08) scale(1 .8)">
+      <stop stopColor="#fff6df"/><stop offset=".43" stopColor="#ffe8c9"/><stop offset="1" stopColor="#e5b989"/>
+    </radialGradient>
+    <radialGradient id="eveil-sun" cx=".27" cy=".18" r=".94">
+      <stop stopColor="#ffc095"/><stop offset=".75" stopColor="#efa177"/><stop offset="1" stopColor="#db8455"/>
+    </radialGradient>
     <linearGradient id="eveil-light">
-      <stop stopColor="#efa34c"/><stop offset=".52" stopColor="#ffe8a5"/><stop offset="1" stopColor="#fffbe1"/>
+      <stop stopColor="#bc723c"/><stop offset=".27" stopColor="#ffd583"/><stop offset="1" stopColor="#fff7cb"/>
+    </linearGradient>
+    <linearGradient id="eveil-sand" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#ffe2ac"/><stop offset=".53" stopColor="#d8a361"/><stop offset="1" stopColor="#966235"/>
+    </linearGradient>
+    <linearGradient id="eveil-lip" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#fff1bf"/><stop offset=".53" stopColor="#ffcf8f"/><stop offset="1" stopColor="#d68a45"/>
+    </linearGradient>
+    <linearGradient id="eveil-slate" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#446373"/><stop offset=".53" stopColor="#243b4a"/><stop offset="1" stopColor="#142636"/>
+    </linearGradient>
+    <linearGradient id="eveil-deep" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#334a58"/><stop offset=".53" stopColor="#142739"/><stop offset="1" stopColor="#0a1927"/>
+    </linearGradient>
+    <linearGradient id="eveil-ridge" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#607783"/><stop offset=".53" stopColor="#364f5c"/><stop offset="1" stopColor="#1e3543"/>
+    </linearGradient>
+    <linearGradient id="eveil-door" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#ffdfaa"/><stop offset=".53" stopColor="#e5b77e"/><stop offset="1" stopColor="#ae7643"/>
+    </linearGradient>
+    <linearGradient id="eveil-sunset" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#ffdbaf"/><stop offset=".53" stopColor="#ecc199"/><stop offset="1" stopColor="#dfab7c"/>
+    </linearGradient>
+    <linearGradient id="eveil-dune" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#ffe8c6"/><stop offset=".53" stopColor="#f8d7b1"/><stop offset="1" stopColor="#edbc91"/>
+    </linearGradient>
+    <linearGradient id="eveil-blade" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#b4b96b"/><stop offset=".53" stopColor="#797e38"/><stop offset="1" stopColor="#464d22"/>
+    </linearGradient>
+    <linearGradient id="eveil-fold" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#e8d577"/><stop offset=".53" stopColor="#abb84c"/><stop offset="1" stopColor="#69812b"/>
+    </linearGradient>
+    <linearGradient id="eveil-kernel" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#ffd462"/><stop offset=".53" stopColor="#e59c32"/><stop offset="1" stopColor="#9d4f18"/>
+    </linearGradient>
+    <linearGradient id="eveil-gourd" x1="0" y1="0" x2="30%" y2="100%">
+      <stop stopColor="#ffc659"/><stop offset=".53" stopColor="#d68b29"/><stop offset="1" stopColor="#8d4918"/>
+    </linearGradient>
+    <linearGradient id="eveil-dress" x1="0" y1="0" x2="95%" y2="25%">
+      <stop stopColor="#f48640"/><stop offset=".53" stopColor="#c24721"/><stop offset="1" stopColor="#872b1b"/>
+    </linearGradient>
+    <linearGradient id="eveil-hem" x1="0" y1="0" x2="95%" y2="25%">
+      <stop stopColor="#c64e28"/><stop offset=".53" stopColor="#9b3321"/><stop offset="1" stopColor="#632116"/>
+    </linearGradient>
+    <linearGradient id="eveil-silk" x1="0" y1="0" x2="95%" y2="25%">
+      <stop stopColor="#ffce58"/><stop offset=".53" stopColor="#f5a417"/><stop offset="1" stopColor="#bc6415"/>
+    </linearGradient>
+    <linearGradient id="eveil-skin" x1="0" y1="0" x2="95%" y2="25%">
+      <stop stopColor="#ffcf9e"/><stop offset=".53" stopColor="#edae73"/><stop offset="1" stopColor="#bc764b"/>
     </linearGradient>
   </defs>;
 }
@@ -45,13 +97,13 @@ function PaperDefs() {
 const Landscape = React.memo(function Landscape() {
   return <>
     <rect x="-400" y="-60" width="1330" height="430" fill="url(#eveil-sky)"/>
-    <circle cx="202" cy="72" r="36" fill="#f2a378" filter="url(#eveil-shadow)"/>
+    <circle cx="202" cy="72" r="36" fill="url(#eveil-sun)" stroke="#ffd5ac" strokeWidth=".46" filter="url(#eveil-shadow)"/>
     <g stroke="#ffebce" strokeWidth=".65">
-      <path fill="#eabf99" fillRule="evenodd" d="M-400 168L87 148 114 137 123 119 139 118 145 136 165 139 182 148 232 158 302 139 319 119 326 116 337 103 367 106 379 124 404 132 485 154H930V340H-400Z M333 132L338 119Q346 111 354 117L357 132Z"/>
-      <path fill="#f5d5b1" d="M-400 152L62 141 147 160 218 148 309 164 398 144 540 161H930V340H-400Z"/>
-      <path fill="#f9ddbb" d="M-400 183L83 180 136 173 198 175 265 165 339 177 482 147H930V340H-400Z"/>
-      <path fill="#ffebcc" d="M-400 226Q115 158 231 183T560 204H930V340H-400Z"/>
-      <path fill="#f6d7b4" d="M-400 257Q56 201 226 232T593 209H930V340H-400Z"/>
+      <path fill="url(#eveil-sunset)" fillRule="evenodd" d="M-400 168L87 148 114 137 123 119 139 118 145 136 165 139 182 148 232 158 302 139 319 119 326 116 337 103 367 106 379 124 404 132 485 154H930V340H-400Z M333 132L338 119Q346 111 354 117L357 132Z"/>
+      <path filter="url(#eveil-edge)" fill="url(#eveil-dune)" d="M-400 152L62 141 147 160 218 148 309 164 398 144 540 161H930V340H-400Z"/>
+      <path fill="url(#eveil-dune)" d="M-400 183L83 180 136 173 198 175 265 165 339 177 482 147H930V340H-400Z"/>
+      <path filter="url(#eveil-edge)" fill="#ffebcc" d="M-400 226Q115 158 231 183T560 204H930V340H-400Z"/>
+      <path fill="url(#eveil-dune)" d="M-400 257Q56 201 226 232T593 209H930V340H-400Z"/>
     </g>
     <g fill="#fff8ca" style={{opacity:.82}}>
       {Array.from({length: 14}, (_, i) =>
@@ -78,60 +130,66 @@ export const PaperEveil = React.memo(function PaperEveil({ dry, warning }: {
     `}</style>
     <Landscape/>
     <g filter="url(#eveil-relief)">
-      <path d={ceiling} fill="#253244"/>
-      <path d={shelf} fill="#27374a"/>
-      <path d={ground} fill="#29384a"/>
+      <path d={ceiling} fill="url(#eveil-deep)"/>
+      <path d={shelf} fill="url(#eveil-deep)"/>
+      <path d={ground} fill="url(#eveil-deep)"/>
     </g>
-    <g filter="url(#eveil-relief)" fill="#324858">
+    <g filter="url(#eveil-relief)" fill="url(#eveil-ridge)">
       <path d="M-400 -120H241L177 7L107 53L40 165L51 277H-400Z"/>
       <path d="M224 168H930V280H452L474 193L438 178L366 187L407 173L262 187L295 176L235 184Z"/>
       <path d="M-400 280H930V336L515 370 563 298 387 367 298 375 365 297 215 350 116 348 168 291 35 341H-400Z"/>
     </g>
-    <g fill="#1c3443" filter="url(#eveil-relief)">
+    <g fill="url(#eveil-slate)" filter="url(#eveil-relief)">
       <path d="M-400 -165H143L183 -13 57 19 -56 125 71 65 5 185 48 279H-400Z"/>
       <path d="M260 169H399L305 183 322 175 247 181ZM405 168H930V259L491 278 586 190 451 231 466 179 368 186Z"/>
       <path d="M-400 298L62 287 24 319 184 281 101 339 329 284 271 329 449 283 379 338 613 289 930 287V560H-400Z"/>
     </g>
-    <g fill="#dca260">
+    <path d="M-56 125L71 65L5 185L48 279M-18 312L62 287L24 319L184 281L101 339L329 284L271 329L449 283L379 338L613 289M451 231L586 190L491 278"
+      fill="none" stroke="#b3bec0" strokeOpacity=".62" strokeWidth=".55" strokeLinejoin="round"/>
+    <g fill="url(#eveil-sand)" filter="url(#eveil-edge)">
       <path d="M-90 -10L174 -12L99 5 62 26 18 26 -48 87ZM-24 157L54 84 11 161 14 136Z"/>
       <path d="M224 168H930V173L510 182 535 172 462 177 398 174 298 184 320 174 232 178Z"/>
       <path d="M-400 279H930V291L442 286 340 304 378 285 240 291 134 285 79 300 91 284H-400Z"/>
       <path d="M449 249L552 208 474 248 494 231ZM79 365L186 311 134 349 142 339Z"/>
     </g>
-    <g fill={warning ? '#aaffed' : dry ? '#cc9a72' : '#ffdb9b'} style={{transition:'fill 450ms'}}>
+    <g fill={warning ? '#aaffed' : dry ? '#cc9a72' : 'url(#eveil-lip)'} style={{transition:'fill 450ms'}}>
       <path d="M224 168H930V172L443 175 407 171 352 175 300 172 224 175Z"/>
       <path d="M-400 280H930V285L413 283 356 287 308 283 205 286 169 282 129 287 89 284H-400Z"/>
     </g>
-    <path fill="#203543" d="M503 112L520 97 528 84 550 90 616 38 930 15V168H503Z"/>
-    <path fill="#435764" d="M509 147L600 67 575 112 715 42 930 65V168H545L603 113Z"/>
-    <path fill="#edb16a" d="M513 126L616 53 577 92 582 79Z"/>
+    <path d="M224 168H930M-400 280H930" stroke="#fff4c8" strokeOpacity=".83" strokeWidth=".72"/>
+    <path fill="url(#eveil-slate)" d="M503 112L520 97 528 84 550 90 616 38 930 15V168H503Z"/>
+    <path fill="url(#eveil-ridge)" d="M509 147L600 67 575 112 715 42 930 65V168H545L603 113Z"/>
+    <path fill="url(#eveil-sand)" d="M513 126L616 53 577 92 582 79Z"/>
     <g transform="translate(127 40) rotate(-16)" filter="url(#eveil-cast)">
-      <path d="M0 0Q2 -22 -13 -39Q-12 -18 0 0" fill="#6c7233"/>
-      <path d="M0 0Q1 -22 16 -29Q16 -14 0 0" fill="#929548"/>
+      <path d="M0 0Q2 -22 -13 -39Q-12 -18 0 0" fill="url(#eveil-blade)"/>
+      <path d="M0 0Q1 -22 16 -29Q16 -14 0 0" fill="url(#eveil-blade)"/>
       <path d="M0 0L-13 -39Q-12 -18 0 0M0 0L16 -29Q16 -14 0 0" fill="#4a5727"/>
     </g>
-    <rect x="-400" y="-180" width="1330" height="700" fill="url(#eveil-fibres)" opacity=".19" style={{mixBlendMode:'overlay'}}/>
+    <rect x="-400" y="-180" width="1330" height="700" fill="url(#eveil-pulp)" opacity=".52"/>
+    <rect x="-400" y="-180" width="1330" height="700" fill="url(#eveil-fibres)" opacity=".86"/>
   </g>;
 });
 
 export function PaperExit({left, top}: {left: number; top: number}) {
   return <g pointerEvents="none" transform={`translate(${left} ${top})`}>
-    <path d="M-7 56V-46L65 -51V56Z" fill="#213c47"/>
+    <path d="M-7 56V-46L65 -51V56Z" fill="url(#eveil-deep)"/>
     <path d="M9 56V-39L46 -41V56Z" fill="url(#eveil-light)"/>
     <g filter="url(#eveil-shadow)">
       {[-1,1].map(side => <g key={side} transform={`translate(${side < 0 ? 56 : 0} 0) scale(${side} 1)`}>
         <path d="M-12 56L-9 -43H3V56Z" fill="#c3854c"/>
-        <path d="M-10 56L-7 -42L1 -44L-2 -14L2 1L-1 37L-3 56Z" fill="#f4c68b"/>
-        <path d="M2 -40L13 -37V54L2 56Z" fill="#203743"/>
+        <path d="M-10 56L-7 -42L1 -44L-2 -14L2 1L-1 37L-3 56Z" fill="url(#eveil-door)"/>
+        <path d="M2 -40L13 -37V54L2 56Z" fill="url(#eveil-slate)"/>
         <path d="M7 47Q13 32 7 13T7 -27" stroke="#efc47d" fill="none" strokeWidth="1"/>
         <path d="M7 14Q0 10 3 3Q8 7 7 14M7 3Q14 -1 11 -8Q7 -6 7 3M5 -9Q0 -13 4 -21Q8 -15 5 -9" fill="#ffe0a6"/>
-        <path d="M-15 56L-8 42L3 40L7 56Z" fill="#d6975e"/>
-        <path d="M-15 56L-8 42L-4 51L7 56Z" fill="#ffdda1"/>
+        <path d="M-15 56L-8 42L3 40L7 56Z" fill="url(#eveil-sand)"/>
+        <path d="M-15 56L-8 42L-4 51L7 56Z" fill="url(#eveil-lip)"/>
       </g>)}
       <path d="M-18 -40L-8 -55L72 -62L76 -45L14 -40Z" fill="#b57845"/>
-      <path d="M-18 -40L-6 -57L72 -62L49 -50L37 -52L23 -46Z" fill="#ffda9c"/>
+      <path d="M-18 -40L-6 -57L72 -62L49 -50L37 -52L23 -46Z" fill="url(#eveil-door)"/>
       <path d="M-8 56L17 50H43L57 56Z" fill="#fff1ba"/>
     </g>
+    <path d="M-18 -40L-6 -57L72 -62L76 -45L65 -44L68 42L72 56H-16L-9 -41Z" fill="url(#eveil-fibres)" opacity=".88"/>
+    <path d="M-18 -40L-6 -57L72 -62M-10 39L-7 -39M46 -37V49" fill="none" stroke="#fff0bd" strokeWidth=".7"/>
     <path d="M24 0L32 8 24 16" stroke="#96501f" strokeWidth="2" fill="none"/>
   </g>;
 }
@@ -150,7 +208,8 @@ export function PaperSeed({ selected, awake, accent }: {
       </g>
       <path d="M-14 0Q-4 6 -1 11Q-12 9 -14 0M1 11Q5 4 14 -2Q12 8 1 11" fill="#929743"/>
       <path d="M-14 0L-1 11Q-12 9 -14 0M1 11L14 -2Q12 8 1 11" fill="#576333"/>
-      <path d="M-1 9Q-13 0 3 -13Q11 4 -1 9Z" fill="#c27722" stroke={selected ? '#fff5b4' : '#edb644'} strokeWidth=".9"/>
+      <path d="M-1 9Q-13 0 3 -13Q11 4 -1 9Z" fill="url(#eveil-kernel)" stroke={selected ? '#fff5b4' : '#edb644'} strokeWidth=".9"/>
+      <path d="M-1 9Q-13 0 3 -13Q11 4 -1 9Z" fill="url(#eveil-fibres)"/>
       <path d="M-1 9Q-12 0 3 -13Q-2 -5 -1 9" fill="#ffe28b"/>
       <path d="M0 5Q-3 0 2 -6Q5 1 0 5" fill={awake ? accent : '#f6bc50'}/>
     </g>
@@ -189,18 +248,18 @@ export function PaperShoot({ at, from, cell, fading, closing, isTip }: React.Com
           <g className="plant-leaf" style={{animationDelay: closing ? undefined : 45 + i*44 + 'ms'}}>
             <g style={{transform: fading ? 'scale(.55)' : 'scale(1)', transition:'transform 160ms'}}>
               <path d="M0 0Q4 -6 12 -9" stroke="#576126" strokeWidth="1" fill="none"/>
-              <path d="M3 -4Q11 -18 27 -12C17 -12 16 -3 3 -4" fill="#697b2c"/>
-              <path d="M3 -4Q11 -18 27 -12Q14 -13 3 -4" fill="#b5c84e"/>
+              <path d="M3 -4Q11 -18 27 -12C17 -12 16 -3 3 -4" fill="url(#eveil-blade)"/>
+              <path d="M3 -4Q11 -18 27 -12Q14 -13 3 -4" fill="url(#eveil-fold)"/>
               <path d="M3 -4Q14 -13 25 -12Q14 -12 3 -4" fill="#f8dc78"/>
-              <path d="M3 -4Q11 -18 27 -12C17 -12 16 -3 3 -4" fill="url(#eveil-fibres)" opacity=".27"/>
+              <path d="M3 -4Q11 -18 27 -12C17 -12 16 -3 3 -4" fill="url(#eveil-fibres)" opacity=".85"/>
             </g>
           </g>
         </g>
       ))}
       <g transform="translate(0 -26)">
         <g className="plant-pad">
-          <path d="M-27 0Q-9 -4 0 1Q12 -3 27 -1Q11 0 0 5Q-10 0 -27 0" fill="#69742b"/>
-          <path d="M-27 0Q-9 -4 0 1Q12 -3 27 -1L0 2.5Z" fill="#ccce62"/>
+          <path d="M-27 0Q-9 -4 0 1Q12 -3 27 -1Q11 0 0 5Q-10 0 -27 0" fill="url(#eveil-blade)"/>
+          <path d="M-27 0Q-9 -4 0 1Q12 -3 27 -1L0 2.5Z" fill="url(#eveil-fold)"/>
         </g>
       </g>
       {isTip && <path className="plant-leaf" d="M0 4Q-6 -4 1 -12Q5 -6 0 4" fill="#e6e783" stroke="#6e7927" strokeWidth=".7"/>}
