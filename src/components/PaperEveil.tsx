@@ -13,7 +13,7 @@ const ground = 'M-400 280H930V520H-400Z';
 export function PaperDefs({ wide = false }: { wide?: boolean }) {
   return <defs>
     {/* Lumière rasante en haut à gauche. Deux ombres indépendantes par épaisseur. */}
-    <filter id="eveil-relief" filterUnits="userSpaceOnUse" x="-180" y="-35" width={wide ? 1160 : 864} height={wide ? 620 : 406} colorInterpolationFilters="sRGB">
+    <filter id="eveil-relief" filterUnits="userSpaceOnUse" x="-180" y="-35" width={wide ? 1380 : 864} height={wide ? 760 : 406} colorInterpolationFilters="sRGB">
       <feDropShadow in="SourceGraphic" dx="4.5" dy="7" stdDeviation="4.2" floodColor="#1d1513" floodOpacity=".48" result="lift"/>
       <feDropShadow in="SourceGraphic" dx=".6" dy="1.4" stdDeviation=".82" floodColor="#120f0c" floodOpacity=".65" result="contact"/>
       <feMerge><feMergeNode in="lift"/><feMergeNode in="contact"/></feMerge>
@@ -24,7 +24,7 @@ export function PaperDefs({ wide = false }: { wide?: boolean }) {
     <filter id="eveil-shadow" x="-45%" y="-45%" width="210%" height="220%" colorInterpolationFilters="sRGB">
       <feDropShadow dx="2.8" dy="5" stdDeviation="2.8" floodColor="#5f3117" floodOpacity=".42"/>
     </filter>
-    <filter id="eveil-edge" filterUnits="userSpaceOnUse" x="-180" y="-35" width={wide ? 1160 : 864} height={wide ? 620 : 406} colorInterpolationFilters="sRGB">
+    <filter id="eveil-edge" filterUnits="userSpaceOnUse" x="-180" y="-35" width={wide ? 1380 : 864} height={wide ? 760 : 406} colorInterpolationFilters="sRGB">
       <feDropShadow dx=".55" dy="1.1" stdDeviation=".72" floodColor="#472914" floodOpacity=".48"/>
     </filter>
     {/* Relief précalculé, partagé par le plateau et les pièces mobiles. */}
