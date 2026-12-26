@@ -46,11 +46,17 @@ export function Kernel({ graft, fed, twin, selected, accent }: {
   );
 }
 
-export function MovableStone({ water, warning }: { water: boolean; warning: boolean }) {
+export function MovableStone({ water, warning, paper }: { paper?: boolean; water: boolean; warning: boolean }) {
   return (
     <g>
-      <rect x="2" y="3" width="52" height="51" rx="10" fill={water ? '#27464d' : 'url(#sandstone)'}
-        stroke={warning ? '#ff675c' : water ? '#9fae92' : '#703220'} strokeWidth={warning ? 3 : 1.7}/>
+      {paper ? <g filter="url(#eveil-cast)">
+        <path d="M2 12L8 2H47L54 10V42L47 54H9L2 47Z" fill={water ? '#215065' : 'url(#eveil-sand)'}
+          stroke={warning ? '#ff675c' : '#62361f'} strokeWidth={warning ? 3 : 1.5}/>
+        <path d="M2 12L8 2H47L38 7Z" fill="#ffe098"/>
+        <path d="M4 46L46 40L54 10V42L47 54H9Z" fill="#352635" opacity=".38"/>
+        <path d="M2 12L8 2H47L54 10V42L47 54H9L2 47Z" fill="url(#eveil-fibres)"/>
+      </g> : <rect x="2" y="3" width="52" height="51" rx="10" fill={water ? '#27464d' : 'url(#sandstone)'}
+        stroke={warning ? '#ff675c' : water ? '#9fae92' : '#703220'} strokeWidth={warning ? 3 : 1.7}/>}
       {water ? <>
         <rect x="9" y="9" width="38" height="38" rx="8" fill="#093743" stroke="#a2dfcb" strokeWidth="1.6"/>
         <path d="M10 31C24 26 30 39 46 28V39Q46 46 39 46H17Q10 46 10 39Z" fill="#0da5ae"/>
@@ -71,7 +77,12 @@ export function MovableStone({ water, warning }: { water: boolean; warning: bool
   );
 }
 
-export function Fracture() {
+export function Fracture({paper}: {paper?: boolean}) {
+  if (paper) return <g filter="url(#eveil-cast)">
+    <path d="M0 0H29L21 9L28 15L19 25L3 20ZM33 0H56L51 22L25 25L34 14L27 9Z" fill="url(#eveil-sand)" stroke="#683523"/>
+    <path d="M0 0H29L23 5L3 7ZM33 0H56L31 5Z" fill="#ffdf94"/>
+    <path d="M24 29L31 30L27 36L21 32ZM33 41L38 42L34 46Z" fill="#813f27"/>
+  </g>;
   return (
     <g>
       <path d="M0 10Q0 1 8 1H49Q56 1 56 10L50 22L34 25L28 21L20 25L5 23Z" fill="url(#sandstone)" stroke="#72321e"/>
