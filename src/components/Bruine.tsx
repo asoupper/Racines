@@ -230,7 +230,7 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
               <path d={crouching
                 ? 'M-6 -14H5L17 29L3 65L14 71L-3 72L8 31Z'
                 : 'M-6 -12H6L4 23Q5 37 2 60L3 65L13 70Q16 72 10 72H-2Q-5 71 -4 67L-3 61C-3 48 -8 34 -6 25Z'}
-                fill={side > 0 ? '#e9ae7a' : '#b47350'}/>
+                fill={side > 0 ? 'url(#eveil-skin)' : '#b47350'}/>
             </g>
           </g>
         ))}
@@ -240,15 +240,15 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
           <g transform={`scale(${figureScale}) translate(-290 -532)`}>
             {/* Les pans partent de la taille et se soulèvent vers l'arrière. */}
             <path d="M282 383L298 381L300 468L286 477L260 466L242 470Q276 433 282 383" fill="#7b2c21"/>
-            <path d="M282 348Q294 341 300 353L304 367L297 386L303 459L286 477L278 460L251 462Q274 435 277 409L282 384Z" fill="#b44021"/>
+            <path d="M282 348Q294 341 300 353L304 367L297 386L303 459L286 477L278 460L251 462Q274 435 277 409L282 384Z" fill="url(#eveil-dress)"/>
             <path d="M297 386L303 459L286 477Q294 445 297 386" fill="#dc572a"/>
-            <path d="M293 391L286 477L278 460Z" fill="#952d1e"/>
-            <path d="M291 390L278 460L251 462Q278 437 291 390" fill="#cb4820"/>
+            <path d="M293 391L286 477L278 460Z" fill="url(#eveil-hem)"/>
+            <path d="M291 390L278 460L251 462Q278 437 291 390" fill="url(#eveil-dress)"/>
             <path d="M285 397L251 462L269 430Z" fill="#e76c36"/>
             <path d="M283 350L295 348L283 384L277 407Z" fill="#872e23"/>
             <path d="M295 347L300 349L273 410L270 409Z" fill="#633621"/>
-            <path d="M276 396C245 400 242 440 273 432L279 408Z" fill="#a5591c"/>
-            <path d="M276 396Q251 401 254 422Q259 431 272 425Z" fill="#df942b"/>
+            <path filter="url(#eveil-shadow)" d="M276 396C245 400 242 440 273 432L279 408Z" fill="#a5591c"/>
+            <path d="M276 396Q251 401 254 422Q259 431 272 425Z" fill="url(#eveil-gourd)"/>
             <path d="M253 416Q256 401 275 397Q259 404 253 416" fill="#ffd378"/>
             <path d="M262 419Q257 410 267 406Q268 414 262 419M264 420Q265 413 272 413Q271 420 264 420" fill="#66622d"/>
             <path fill="#bd7e55" d="M288 337L296 338L295 350L285 349Z"/>
@@ -270,23 +270,24 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
               <path d="M244 419Q235 426 237 440L241 433L241 437L248 421Z" fill={waking ? sapColor : INK}/>
             </g>
             <g style={{transformOrigin:'292px 355px', transform:`rotate(${arm}deg)`, transition:'transform 160ms'}}>
-              <path d="M290 376L296 376L296 399L299 409L297 412L293 409L290 394Z" fill="#efb982"/>
-              <path d="M285 354Q292 345 298 355L297 380L287 382Z" fill="#9f341e"/>
+              <path d="M290 376L296 376L296 399L299 409L297 412L293 409L290 394Z" fill="url(#eveil-skin)"/>
+              <path filter="url(#eveil-shadow)" d="M285 354Q292 345 298 355L297 380L287 382Z" fill="url(#eveil-hem)"/>
               <path d="M291 352L297 355L297 380L294 380Z" fill="#dc5829"/>
             </g>
             <g style={{transformOrigin:'287px 349px', transform:`rotate(${breeze}deg)`, transition:'transform 180ms'}}>
               <g transform="translate(286 372)">
                 <g className="bruine-scarf">
-                  <path d="M2 -22C-54 -3 -102 -56 -178 -19C-101 -34 -76 5 2 -22" fill="#db8210"/>
+                  <path d="M2 -22C-54 -3 -102 -56 -178 -19C-101 -34 -76 5 2 -22" fill="url(#eveil-silk)"/>
                   <path d="M2 -22C-57 -5 -102 -55 -178 -19C-120 -43 -48 -3 2 -22" fill="#ffcd54"/>
-                  <path d="M2 -22C-58 -19 -54 23 -114 25C-62 17 -67 -28 2 -22" fill="#efa527"/>
+                  <path d="M2 -22C-58 -19 -54 23 -114 25C-62 17 -67 -28 2 -22" fill="url(#eveil-silk)"/>
                   <path d="M2 -22C-58 -19 -54 23 -114 25C-55 28 -47 -17 2 -22" fill="#c8730e"/>
                 </g>
               </g>
             </g>
             <path d="M282 348L298 348L297 386L303 459L286 477L278 460L251 462L277 409Z"
-              fill="url(#eveil-fibres)" opacity=".15" style={{mixBlendMode:'overlay'}}/>
-            <path d="M281 344L298 345L297 352L278 355Z" fill="#f0a722"/>
+              fill="url(#eveil-pulp)" opacity=".72"/>
+            <path d="M251 462L278 460L286 477L303 459M282 348L275 401" stroke="#ffb477" strokeOpacity=".65" strokeWidth="1.15" fill="none"/>
+            <path d="M281 344L298 345L297 352L278 355Z" fill="url(#eveil-silk)"/>
             {warning && <path d="M253 462L278 460L286 477L303 459" fill="none" stroke="#ff9471" strokeWidth="3"/>}
           </g>
         </g>
