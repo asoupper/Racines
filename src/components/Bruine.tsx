@@ -17,7 +17,7 @@ interface BruineProps {
   look: -1 | 1 | null;
   /** La plante qui se referme est sous ses pieds. */
   beneath: boolean;
-  /** Couleur de la veine réveillée, pour le reflet dans la main. */
+  /** Couleur de la veine réveillée, pour la pointe de la tresse. */
   sapColor: string;
   /** Cases parcourues pendant la chute en cours. */
   fallCells: number;
@@ -26,8 +26,12 @@ interface BruineProps {
 
 const INK = '#142934';
 const SKIN = '#ffca8c';
+const FAR_SKIN = '#e69765';
+const HAIR = '#193644';
+/** Liseré clair : sans lui, les cheveux se perdent sur un décor sombre. */
+const RIM = { stroke: '#ffe6ad', strokeOpacity: 0.38 };
 
-/** Profil droit de Bruine, origine au sol entre les bottines. */
+/** Profil droit de Bruine, origine au sol entre les pieds. */
 export const Bruine: React.FC<BruineProps> = ({
   left,
   top,
@@ -96,47 +100,87 @@ export const Bruine: React.FC<BruineProps> = ({
             <g key={side} transform={`translate(${side * 4} -9) rotate(${falling ? -40 - side * 13 : walking ? -side * 28 : -side * 7})`}>
               <g className={walking ? (side === 1 ? 'bruine-step' : 'bruine-step bruine-step-alt')
                 : side === 1 && hurried ? 'bruine-tap' : undefined}>
-                <path d="M-1.55 -2H1.55V6H-1.55Z" fill={side === 1 ? SKIN : '#e69765'}/>
-                <path d="M-2 4H1.8Q1.2 8 5.6 7Q5 10 -2 9Z" fill={INK}/>
+                <path d="M-1.7 -2H1.7L1.4 5.5Q6.3 5.5 6.3 8Q6.3 9 4.9 9H-1Q-2.4 9 -2.2 7Z"
+                  fill={side === 1 ? SKIN : FAR_SKIN}/>
               </g>
             </g>
           ))}
           <g style={{ transform: body, transition: `transform ${closing ? 220 : 130}ms ease-out` }}>
             <g className={pose === 'repos' ? 'bruine-breath' : undefined}>
-              {/* Tunique et pèlerine */}
-              <path d="M1 -25C-4 -20 -13 -18 -11 -11C-9 -4 6 -4 9 -10Q11 -15 6 -24Z"
-                fill="#b84123" stroke={warning ? '#ff7968' : '#87301e'} strokeWidth={warning ? 2 : .7}/>
-              <path d="M-10 -15Q-6 -6 8 -10Q4 -4 -6 -7Q-12 -9 -10 -15" fill="#942f20"/>
-              <path d="M5 -24Q-9 -25 -15 -15Q-5 -13 5 -24" fill={INK}/>
-              <path d="M4 -24Q-10 -24 -15 -15Q-7 -18 4 -24" fill="#214451"/>
+              {/* Dos plat contre la tunique, coque bombée vers l’extérieur. */}
+              <path d="M-6 -25C-25 -25 -25 -6 -7 -6Z" fill="#efa625"/>
+              <path d="M-19.7 -15Q-18 -8 -7 -9L-7 -6Q-19 -7 -19.7 -15" fill="#ce761e"/>
+              <path fill="#426d25" d="M-17 -17Q-17 -22 -12 -22Q-12 -18 -17 -17
+                M-19 -14Q-16 -18 -12 -15Q-15 -12 -19 -14
+                M-17 -12Q-12 -12 -12 -8Q-16 -8 -17 -12"/>
+
+              {/* Tunique et sangle */}
+              <path d="M-5 -24Q-10 -15 -8 -10C-6 -4 8 -4 10 -10Q12 -15 6 -24Z"
+                fill="#b84123"/>
+              <path d="M-8 -15Q-5 -6 10 -10C8 -4 -6 -4 -8 -10Z" fill="#942f20"/>
+              <path d="M-8 -16Q0 -18 5 -24L7 -22Q1 -16 -8 -13Z" fill="#64311e"/>
+              {warning && (
+                <path d="M-5 -24Q-10 -15 -8 -10C-6 -4 8 -4 10 -10Q12 -15 6 -24"
+                  fill="none" stroke="#ff7968" strokeWidth={2} strokeLinecap="round"/>
+              )}
 
               {/* Le foulard pivote autour du nœud pendant la chute. */}
               <g style={{ transformOrigin: '1px -23px', transform: `rotate(${falling ? 42 : walking ? -17 : 0}deg)`, transition: 'transform 160ms ease-out' }}>
                 <g className="bruine-scarf">
-                  <path d="M3 -22C-10 -27 -27 -24 -23 -36Q-22 -40 -24 -45C-11 -35 -26 -35 3 -24Z" fill="#f79d16"/>
-                  <path d="M3 -22C-10 -27 -27 -24 -23 -36Q-24 -29 -11 -28L3 -23Z" fill="#c6650f"/>
+                  <g transform={falling ? "rotate(-29 1 -23)" : undefined}>
+                    <path d="M2 -23C-10 -29 -12 -37 -22 -34C-15 -33 -21 -24 2 -23" fill="#f79d16"/>
+                      <path d="M2 -23Q-13 -24 -16 -29Q-12 -27 2 -25Z" fill="#d6760e"/>
+                  </g>
                 </g>
+              </g>
+              <path d="M-6 -26Q0 -24 7 -25L6 -21Q-1 -21 -6 -23Z" fill="#f79d16"/>
+
+              {/* La tresse reste solidaire du torse, même pendant la chute. */}
+              <g style={{
+                transformOrigin: '-6px -26px',
+                transform: `rotate(${falling ? 127 : walking ? 49 : crouching ? 5 : 0}deg)`,
+                transition: 'transform 160ms ease-out',
+              }}>
+                <path d="M-4 -30Q-12 -27 -9 -22L-6 -22L-3 -27Z" fill={HAIR}/>
+                {/* Le liseré passe sous toute la tresse, pour n'en suivre que le contour */}
+                {[0, 1, 2, 3, 4].map(i => (
+                  <path key={`rim-${i}`} transform={`translate(${-8 - i * .32} ${-23 + i * 3.65})`}
+                    d="M1 -3C4 -1 2 2 -1 3C-4 1 -2 -2 1 -3" fill="none" {...RIM} strokeWidth="1.2"/>
+                ))}
+                {[0, 1, 2, 3, 4].map(i => (
+                  <path key={i} transform={`translate(${-8 - i * .32} ${-23 + i * 3.65})`}
+                    d="M1 -3C4 -1 2 2 -1 3C-4 1 -2 -2 1 -3" fill={HAIR}/>
+                ))}
+                <path d="M-9 -7Q-6 -4 -11 -1L-11 -2Q-12 -2 -13 -1Q-13 -6 -9 -7"
+                  fill={waking ? sapColor : HAIR}/>
               </g>
 
               <g style={{ transform: head, transformOrigin: '3px -25px', transition: 'transform 220ms ease-out' }}>
                 <g transform={`rotate(${tilt} 3 -24)`}>
-                  <circle cx="4" cy="-37" r="14.5" fill="#193644" stroke="#ffe6ad" strokeOpacity=".38" strokeWidth=".6"/>
+                  <path d="M-5 -47Q-9 -51 -3 -53Q-6 -50 0 -49Z" fill={HAIR} {...RIM} strokeWidth=".6"/>
+                  <circle cx="4" cy="-37" r="14.5" fill={HAIR} {...RIM} strokeWidth=".6"/>
+                  <path d="M-4.5 -46.5Q-8 -51 -3.6 -52.4Q-5.5 -50 0 -48.5Z" fill={HAIR}/>
                   <path d="M-10 -40Q-8 -29 2 -25Q5 -35 18 -35C16 -20 -11 -16 -10 -40" fill={INK}/>
-                  <path d="M2 -24C3 -30 12 -36 17 -35C19 -28 10 -21 2 -24" fill={SKIN}/>
-                  <path d="M2 -24Q3 -30 0 -32L-7 -37L-1 -29Z" fill={INK}/>
-                  <path d="M-7 -37L1 -32L0 -29Z" fill={SKIN}/>
-                  <path d="M-7 -37L0 -31L0 -29Z" fill="#ee905b"/>
+                  <path d="M1 -24C-1 -32 9 -40 17 -37C19 -28 10 -21 1 -24" fill={SKIN}/>
+                  {/* Frange et mèches à la nuque */}
+                  <path d="M-6 -38L16 -43L17 -37Q16 -34 13 -32Q14 -35 13 -37
+                    Q11 -32 6 -31Q8 -33 8 -35Q4 -31 0 -31Q-2 -27 1 -24
+                    Q-2 -24 -4 -26Q-4 -24 -2 -23Q-9 -23 -9 -33Z" fill={HAIR}/>
+                  <path d="M-12 -38Q-6 -37 -3 -33L-2 -30Q-9 -31 -12 -38" fill={SKIN}/>
+                  <path d="M-12 -38Q-7 -33 -2 -30Q-9 -31 -12 -38" fill={FAR_SKIN}/>
                   {averted || joyful
                     ? <path d={joyful ? 'M9 -27Q10 -29 12 -28' : 'M9 -28Q10 -26 12 -28'} fill="none" stroke={INK} strokeLinecap="round"/>
                     : <ellipse className="bruine-blink" cx="11" cy="-27.5" rx="1.05" ry="1.35" fill={INK}/>}
                 </g>
               </g>
 
-              {probing && <path d="M0 -17Q2 -12 8 -10" stroke={INK} strokeWidth="4" strokeLinecap="round" fill="none"/>}
-              <path d={sleeve} stroke="#872d1d" strokeWidth="5" strokeLinecap="round" fill="none"/>
+              {probing && <>
+                <path d="M0 -17Q2 -12 8 -10" stroke="#942f20" strokeWidth="4" strokeLinecap="round" fill="none"/>
+                <circle cx="8" cy="-10" r="2.4" fill={FAR_SKIN}/>
+              </>}
+              <path d={sleeve} stroke="#942f20" strokeWidth="5" strokeLinecap="round" fill="none"/>
               <path d={sleeve} stroke="#c74c28" strokeWidth="3.5" strokeLinecap="round" fill="none"/>
-              <circle cx={reach[0]} cy={reach[1]} r="2.7" fill={INK}/>
-              {waking && <circle cx={reach[0]} cy={reach[1]} r="2" fill={sapColor}/>}
+              <circle cx={reach[0]} cy={reach[1]} r="2.6" fill={SKIN}/>
             </g>
           </g>
         </g>
