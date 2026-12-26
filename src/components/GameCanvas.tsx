@@ -1543,7 +1543,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         </g>}
         {thought && <foreignObject key={thought} pointerEvents="none"
           x={Math.max(4,Math.min(svgWidth-272,creaturePx.cx-134))}
-          y={level.index===5 ? creaturePx.top+CELL*2+3 : creaturePx.top>104 ? creaturePx.top-60 : creaturePx.top+CELL+6} width={268} height={76}>
+          y={paper ? Math.max(4, creaturePx.top - 116)
+            : level.index===5 ? creaturePx.top+CELL*2+3 : creaturePx.top>104 ? creaturePx.top-60 : creaturePx.top+CELL+6} width={268} height={76}>
           <div className="thought">{thought}</div>
         </foreignObject>}
         {(grid || coords) && <g pointerEvents="none">
