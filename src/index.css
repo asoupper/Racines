@@ -318,3 +318,76 @@
 @media (prefers-reduced-motion: reduce) {
   .story { animation-duration: 0s; }
 }
+
+/* Keep instructions by the controls and Bruine's thoughts in the scene. */
+.lesson {
+  position: absolute;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #112527ed;
+  color: #e0fff6;
+  border: 1px solid #85edd480;
+  border-radius: 12px;
+  padding: 8px 15px;
+  width: max-content;
+  max-width: 92%;
+  text-align: center;
+  pointer-events: none;
+  animation: lesson-life 6s both;
+}
+@container (max-width: 595px) { .lesson { bottom: 90px; } }
+.thought {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 7px 12px;
+  background: #fff1d8f2;
+  color: #392535;
+  text-align: center;
+  border-radius: 17px 17px 17px 3px;
+  font: italic 16px/1.3 var(--font-display);
+  animation: lesson-life 5s both;
+}
+@keyframes lesson-life {
+  0%,100% { opacity: 0; visibility: hidden; }
+  6%,87% { opacity: 1; visibility: visible; }
+}
+.water-flow { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.water-bead {
+  position:absolute;
+  left:-6px;
+  top:-6px;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background: currentColor;
+  box-shadow: inset 2px 3px 1px #ffffffcc, 0 0 0 1px #143849, 0 0 10px currentColor;
+}
+.sap-run, .falling-dust { opacity:0; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes carry-sap {
+    from { stroke-dashoffset: 15; opacity: 1; }
+    85% { opacity:1; }
+    to { stroke-dashoffset: -100; opacity:0; }
+  }
+  .sap-run { stroke-dasharray: 15 115; animation: carry-sap .65s ease-out; }
+  @keyframes snap-lock { from { transform:rotate(-80deg); } 80% { transform:rotate(8deg); } }
+  .snap-lock { animation:snap-lock .34s ease-out; }
+  @keyframes pebble {
+    from { opacity:1; transform:translateY(0); }
+    85% { opacity:1; }
+    to { opacity:0; transform:translateY(61px); }
+  }
+  .falling-dust { animation:pebble .6s ease-in; }
+  @keyframes reveal-seed { from { r:16; opacity:1; } to { r:32; opacity:0; } }
+  .seed-call { animation:reveal-seed 1.45s ease-out 3 forwards; }
+  @keyframes suggest { 45% { box-shadow:0 0 0 3px #8bffdfaa,0 0 18px #8bffdf66; } }
+  .bar button[data-cue] { animation:suggest 1.65s ease-in-out 3; }
+  @keyframes thirsty { 25% {transform:translateX(-3px)} 75% {transform:translateX(3px)} }
+  .dry-signal { animation:thirsty .18s 2; }
+  @keyframes reclaim { from {transform:translateY(12px);opacity:0} 40% {opacity:1} to {transform:translateY(-18px);opacity:0} }
+  .stored-drop { animation:reclaim 1.8s ease-in-out 3 forwards; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bar button[data-cue] { box-shadow:0 0 0 2px var(--mint); }
+}
