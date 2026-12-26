@@ -1232,7 +1232,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           return (
             <g key={`root-${root.id}`}>
-              {sprouts.has(root.id) && (
+              {!paper && sprouts.has(root.id) && (
                 <g
                   className="new-sprout"
                   transform={`translate(${seedPx.left + CELL - 11}, ${seedPx.top + CELL - 7})`}
@@ -1248,13 +1248,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 onClick={() => isTargetable && onSelectTarget(unitId)}
                 className={isTargetable ? 'cursor-pointer' : undefined}
               >
-                <title>{sprouts.has(root.id)
+                <title>{!paper && sprouts.has(root.id)
                   ? 'Petite pousse après rétraction complète · Décor sans effet sur le jeu'
                   : root.twinId ? 'Graines jumelles · Elles poussent et se rétractent ensemble'
                   : 'Graine · Une goutte par case de pousse'}</title>
                 <g transform={`translate(${seedPx.cx} ${seedPx.cy})`}>
                   {highlight===root.id && !asleep && <circle className="seed-call" r="23" fill="none" stroke={seedWater.bright} strokeWidth="2" pointerEvents="none"/>}
-                  {paper ? <PaperSeed selected={isSelected && len === 0} awake={!asleep} accent={seedWater.bright}/> :
+                  {paper ? <PaperSeed growing={len > 0} selected={isSelected && len === 0} awake={!asleep} accent={seedWater.bright}/> :
                     <Kernel graft={root.isGraft} fed={graftFed} twin={Boolean(root.twinId)}
                     selected={isSelected && len === 0} accent={seedWater.bright}/>}
                 </g>
