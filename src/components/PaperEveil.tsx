@@ -1,3 +1,4 @@
+import './paperMotion.css';
 import { paperGrain } from './paperGrain';
 import React from 'react';
 import type { PlantSegment } from './PlantSegment';
@@ -118,16 +119,6 @@ export const PaperEveil = React.memo(function PaperEveil({ dry, warning }: {
 }) {
   return <g pointerEvents="none" aria-hidden="true">
     <PaperDefs/>
-    <style>{`
-      @media (prefers-reduced-motion: no-preference) {
-        @keyframes eveil-wind {
-          from { transform: translate(30px, 2px); opacity: 0 }
-          35%, 70% { opacity: .95 }
-          to { transform: translate(-42px, -7px); opacity: 0 }
-        }
-        .eveil-dust { animation: eveil-wind 6s linear infinite }
-      }
-    `}</style>
     <Landscape/>
     <g filter="url(#eveil-relief)">
       <path d={ceiling} fill="url(#eveil-deep)"/>
@@ -165,8 +156,8 @@ export const PaperEveil = React.memo(function PaperEveil({ dry, warning }: {
   </g>;
 });
 
-export function PaperExit({left, top}: {left: number; top: number}) {
-  return <g pointerEvents="none" transform={`translate(${left} ${top})`}>
+export function PaperExit({left, top, lit}: {left: number; top: number; lit: boolean}) {
+  return <g pointerEvents="none" className={lit ? 'eveil-exit-lit' : undefined} transform={`translate(${left} ${top})`}>
     <path d="M-7 56V-46L65 -51V56Z" fill="url(#eveil-deep)"/>
     <path d="M9 56V-39L46 -41V56Z" fill="url(#eveil-light)"/>
     <g filter="url(#eveil-shadow)">
@@ -175,7 +166,7 @@ export function PaperExit({left, top}: {left: number; top: number}) {
         <path d="M-10 56L-7 -42L1 -44L-2 -14L2 1L-1 37L-3 56Z" fill="url(#eveil-door)"/>
         <path d="M2 -40L13 -37V54L2 56Z" fill="url(#eveil-slate)"/>
         <path d="M7 47Q13 32 7 13T7 -27" stroke="#efc47d" fill="none" strokeWidth="1"/>
-        <path d="M7 14Q0 10 3 3Q8 7 7 14M7 3Q14 -1 11 -8Q7 -6 7 3M5 -9Q0 -13 4 -21Q8 -15 5 -9" fill="#ffe0a6"/>
+        <path className="eveil-inlay" d="M7 14Q0 10 3 3Q8 7 7 14M7 3Q14 -1 11 -8Q7 -6 7 3M5 -9Q0 -13 4 -21Q8 -15 5 -9" fill="#ffe0a6"/>
         <path d="M-15 56L-8 42L3 40L7 56Z" fill="url(#eveil-sand)"/>
         <path d="M-15 56L-8 42L-4 51L7 56Z" fill="url(#eveil-lip)"/>
       </g>)}
@@ -185,6 +176,7 @@ export function PaperExit({left, top}: {left: number; top: number}) {
     </g>
     <path d="M-18 -40L-6 -57L72 -62L76 -45L65 -44L68 42L72 56H-16L-9 -41Z" fill="url(#eveil-fibres)" opacity=".88"/>
     <path d="M-18 -40L-6 -57L72 -62M-10 39L-7 -39M46 -37V49" fill="none" stroke="#fff0bd" strokeWidth=".7"/>
+    <path className="eveil-ray" d="M13 -37L43 -40V51L-20 56L13 49Z" fill="#fff2bf" opacity=".25"/>
     <path d="M24 0L32 8 24 16" stroke="#96501f" strokeWidth="2" fill="none"/>
   </g>;
 }
@@ -195,9 +187,9 @@ export function PaperSeed({ selected, awake, accent, growing }: {
 }) {
   return <g>
     <circle r="18" fill="transparent"/>
-    <g filter="url(#eveil-cast)" pointerEvents="none">
+    <g className={growing ? 'eveil-sprouting' : undefined} filter="url(#eveil-cast)" pointerEvents="none">
       {/* Radicelles en fuseaux. Elles restent sous la surface de la roche. */}
-      {growing && <g fill={awake ? '#ebbc68' : '#af8050'}>
+      {growing && <g className="eveil-radicles" fill={awake ? '#ebbc68' : '#af8050'}>
         <path d="M0 6C-2 14 -12 10 -17 19Q-12 13 -6 13L-9 18Q-6 14 -3 13Q1 11 2 6Z"/>
         <path d="M1 6Q2 13 13 14L18 18L14 14L20 13Q7 14 1 6"/>
         <path d="M0 8Q-2 14 2 17L1 24L3 19L7 22Q1 16 0 8"/>
@@ -233,21 +225,24 @@ export function PaperShoot({ at, from, cell, fading, closing, isTip }: React.Com
   const leaves = lower
     ? [[-3.14, 29, -1, .82], [2.53, 6.8, 1, .96], [-2.5, -16.5, -1, .7]]
     : [[3.75, 17, -1, .98], [-2.6, -5.2, 1, .77]];
-  return <g transform={`translate(${at.cx} ${at.cy})`} className={closing ? 'plant-close' : 'plant-open'}>
+  return <g transform={`translate(${at.cx} ${at.cy})`} className={closing ? 'eveil-shoot plant-close' : 'eveil-shoot plant-open'}>
     <rect x={-cell/2} y={-cell/2} width={cell} height={cell} fill="transparent"/>
     {fading && <ellipse rx="24" ry="23" stroke="#e45442" fill="none" strokeWidth="2" strokeDasharray="4 3"/>}
     <g filter="url(#eveil-cast)">
       <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke="#535e28" strokeWidth="2.3"/>
       <path className="plant-stem" pathLength={1} d={stem} transform="translate(-.53 0)" fill="none" stroke="#b9c45b" strokeWidth=".92"/>
+      <path className="eveil-sap" pathLength={1} d={stem} fill="none" stroke="#fff59d" strokeWidth="1.5" pointerEvents="none"/>
       {leaves.map(([x,y,side,size], i) => (
         <g key={i} transform={`translate(${x} ${y}) scale(${side*size} ${size})`}>
-          <g className="plant-leaf" style={{animationDelay: closing ? undefined : 45 + i*44 + 'ms'}}>
+          <g className="plant-leaf" style={{animationDelay: (closing ? (leaves.length - 1 - i) * 26 : 45 + i * 44) + 'ms'}}>
             <g style={{transform: fading ? 'scale(.55)' : 'scale(1)', transition:'transform 160ms'}}>
+              <g className="eveil-blade" style={{animationDelay: -i * .65 + 's'}}>
               <path d="M0 0Q4 -6 12 -9" stroke="#576126" strokeWidth="1" fill="none"/>
               <path d="M3 -4Q11 -18 27 -12C17 -12 16 -3 3 -4" fill="url(#eveil-blade)"/>
               <path d="M3 -4Q11 -18 27 -12Q14 -13 3 -4" fill="url(#eveil-fold)"/>
               <path d="M3 -4Q14 -13 25 -12Q14 -12 3 -4" fill="#f8dc78"/>
               <path d="M3 -4Q11 -18 27 -12C17 -12 16 -3 3 -4" fill="url(#eveil-fibres)" opacity=".85"/>
+              </g>
             </g>
           </g>
         </g>
@@ -258,7 +253,7 @@ export function PaperShoot({ at, from, cell, fading, closing, isTip }: React.Com
           <path d="M-27 0Q-9 -4 0 1Q12 -3 27 -1L0 2.5Z" fill="url(#eveil-fold)"/>
         </g>
       </g>
-      {isTip && <path className="plant-leaf" d="M0 4Q-6 -4 1 -12Q5 -6 0 4" fill="#e6e783" stroke="#6e7927" strokeWidth=".7"/>}
+      {isTip && <path className="plant-leaf" style={{animationDelay: '95ms'}} d="M0 4Q-6 -4 1 -12Q5 -6 0 4" fill="#e6e783" stroke="#6e7927" strokeWidth=".7"/>}
     </g>
   </g>;
 }
