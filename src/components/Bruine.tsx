@@ -73,9 +73,9 @@ export const Bruine: React.FC<BruineProps> = ({
   else if (joyful) head = 'translate(0px, -1px) rotate(-6deg)';
 
   const walking = pose === 'marche';
-  const reach = probing ? [14, -11] : waking ? [15, -7] : paper ? [6, -10] : [12, -16];
+  const reach = probing ? [14, -11] : waking ? [15, -7] : [12, -16];
   const sleeve = probing ? 'M3 -19Q6 -12 14 -11'
-    : waking ? 'M3 -19Q10 -16 15 -7' : paper ? 'M3 -19L6 -10' : 'M3 -19Q5 -11 12 -16';
+    : waking ? 'M3 -19Q10 -16 15 -7' : 'M3 -19Q5 -11 12 -16';
   const tilt = joyful ? -18 : sad ? 9 : falling ? 6 : 0;
 
   return (
@@ -95,10 +95,13 @@ export const Bruine: React.FC<BruineProps> = ({
             : 'transform 130ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
+        {paper ? (
+          <PaperFigure direction={look ?? facing} pose={pose} body={body} head={head} tilt={tilt}
+            crouching={crouching} hurried={hurried} warning={warning} sapColor={sapColor}/>
+        ) : <>
         <ellipse cx={0} cy={0} rx={falling ? 8 : 14} ry={3} fill="rgba(0,0,0,0.45)" />
 
-        <g transform={`scale(${look ?? facing}, 1)`} filter={paper ? 'url(#eveil-shadow)' : undefined}>
-          <g transform={paper ? 'scale(.76 1.29)' : undefined}>
+        <g transform={`scale(${look ?? facing}, 1)`}>
           {[-1, 1].map(side => (
             <g key={side} transform={`translate(${side * 4} -9) rotate(${falling ? -40 - side * 13 : walking ? -side * 28 : -side * 7})`}>
               <g className={walking ? (side === 1 ? 'bruine-step' : 'bruine-step bruine-step-alt')
@@ -118,17 +121,10 @@ export const Bruine: React.FC<BruineProps> = ({
                 M-17 -12Q-12 -12 -12 -8Q-16 -8 -17 -12"/>
 
               {/* Tunique et sangle */}
-              {paper ? <>
-                <path d="M-5 -24L5 -24L7 -15L13 -9L-13 -5L-7 -16Z" fill="#aa3520"/>
-                <path d="M-5 -24L4 -24L3 -18L-9 -7L-6 -16Z" fill="#db5127"/>
-                <path d="M-3 -7L5 -21L7 -15L10 -10Z" fill="#ed6026"/>
-                <path d="M-7 -16L-5 -14L6 -22L5 -24Z" fill="#703522"/>
-              </> : <>
               <path d="M-5 -24Q-10 -15 -8 -10C-6 -4 8 -4 10 -10Q12 -15 6 -24Z"
                 fill="#b84123"/>
               <path d="M-8 -15Q-5 -6 10 -10C8 -4 -6 -4 -8 -10Z" fill="#942f20"/>
               <path d="M-8 -16Q0 -18 5 -24L7 -22Q1 -16 -8 -13Z" fill="#64311e"/>
-              </>}
               {warning && (
                 <path d="M-5 -24Q-10 -15 -8 -10C-6 -4 8 -4 10 -10Q12 -15 6 -24"
                   fill="none" stroke="#ff7968" strokeWidth={2} strokeLinecap="round"/>
@@ -138,13 +134,8 @@ export const Bruine: React.FC<BruineProps> = ({
               <g style={{ transformOrigin: '1px -23px', transform: `rotate(${falling ? 42 : walking ? -17 : 0}deg)`, transition: 'transform 160ms ease-out' }}>
                 <g className="bruine-scarf">
                   <g transform={falling ? "rotate(-29 1 -23)" : undefined}>
-                    {paper ? <>
-                      <path d="M1 -23C-14 -28 -24 -18 -39 -26Q-30 -26 -25 -28Q-9 -32 1 -23" fill="#f79d16"/>
-                      <path d="M0 -24Q-12 -29 -21 -25Q-30 -21 -38 -23Q-28 -19 -18 -24Q-9 -28 0 -23" fill="#ffc64d"/>
-                    </> : <>
                     <path d="M2 -23C-10 -29 -12 -37 -22 -34C-15 -33 -21 -24 2 -23" fill="#f79d16"/>
                       <path d="M2 -23Q-13 -24 -16 -29Q-12 -27 2 -25Z" fill="#d6760e"/>
-                    </>}
                   </g>
                 </g>
               </g>
@@ -172,14 +163,6 @@ export const Bruine: React.FC<BruineProps> = ({
 
               <g style={{ transform: head, transformOrigin: '3px -25px', transition: 'transform 220ms ease-out' }}>
                 <g transform={`rotate(${tilt} 3 -24)`}>
-                  {paper ? <>
-                    <path d="M-4 -27L-3 -33L6 -33L8 -30L10 -28L8 -28L7 -25L3 -25L3 -23H-3Z" fill={SKIN}/>
-                    <path d="M-7 -27Q-10 -34 -2 -36Q6 -38 8 -32L2 -32L-3 -27L-7 -25Z" fill={HAIR} {...RIM} strokeWidth=".4"/>
-                    <path d="M-7 -32Q-2 -37 5 -34L-2 -33Z" fill="#305268"/>
-                    <path d="M0 -30L-10 -32L-3 -28Z" fill={FAR_SKIN}/>
-                    <path d="M0 -30L-10 -32L-3 -29Z" fill={SKIN}/>
-                    <path d={joyful || averted ? 'M4 -29q1 1 2 0' : 'M5.5 -30v1'} stroke={INK} strokeWidth=".85"/>
-                  </> : <>
                   <path d="M-5 -47Q-9 -51 -3 -53Q-6 -50 0 -49Z" fill={HAIR} {...RIM} strokeWidth=".6"/>
                   <circle cx="4" cy="-37" r="14.5" fill={HAIR} {...RIM} strokeWidth=".6"/>
                   <path d="M-4.5 -46.5Q-8 -51 -3.6 -52.4Q-5.5 -50 0 -48.5Z" fill={HAIR}/>
@@ -194,7 +177,6 @@ export const Bruine: React.FC<BruineProps> = ({
                   {averted || joyful
                     ? <path d={joyful ? 'M9 -27Q10 -29 12 -28' : 'M9 -28Q10 -26 12 -28'} fill="none" stroke={INK} strokeLinecap="round"/>
                     : <ellipse className="bruine-blink" cx="11" cy="-27.5" rx="1.05" ry="1.35" fill={INK}/>}
-                  </>}
                 </g>
               </g>
 
@@ -207,8 +189,8 @@ export const Bruine: React.FC<BruineProps> = ({
               <circle cx={reach[0]} cy={reach[1]} r="2.6" fill={SKIN}/>
             </g>
           </g>
-          </g>
         </g>
+        </>}
 
         {warning && (
           <path
@@ -223,3 +205,81 @@ export const Bruine: React.FC<BruineProps> = ({
     </g>
   );
 };
+
+// Patron à taille réelle. Le sommet du crâne et les pieds tiennent dans une case.
+// Les plis, la tresse et les bras pivotent avec le buste, les pieds restent au sol.
+function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, warning, sapColor }: {
+  direction: -1 | 1; pose: BruinePose; body: string; head: string; tilt: number;
+  crouching: boolean; hurried: boolean; warning: boolean; sapColor: string;
+}) {
+  const walking = pose === 'marche';
+  const falling = pose === 'chute';
+  const waking = pose === 'reveil';
+  const reaching = crouching || waking;
+  const breeze = falling ? 56 : walking ? 12 : 0;
+  const crease = warning ? '#ff8761' : '#8d281b';
+  return <g transform={`scale(${direction} 1)`}>
+    <ellipse rx={falling ? 4 : 8} ry="1.1" fill="#4c2a29" opacity=".42"/>
+    <g filter="url(#eveil-cast)">
+      {[-1, 1].map(side => (
+        <g key={side} transform={`translate(${side * 1.8} -20) rotate(${falling ? -26 + side * 14 : walking ? side * 21 : -side * 2})`}>
+          <g className={walking ? (side > 0 ? 'bruine-step' : 'bruine-step bruine-step-alt')
+            : hurried && side > 0 ? 'bruine-tap' : undefined}>
+            <path d={crouching
+              ? 'M-2 -3H2L5 7L1 18L5 20H-1L2 7Z'
+              : 'M-1.7 -4H2L1.2 6L.6 18.1Q1.5 19 4.3 19.6L4.1 20H-1L-1.5 18L-1 15Q-2 10 -1.7 6Z'}
+              fill={side > 0 ? '#f6bd87' : '#b86c48'}/>
+          </g>
+        </g>
+      ))}
+      <g style={{transform: body, transition: 'transform 160ms ease-out'}}>
+        <g className={pose === 'repos' ? 'bruine-breath' : undefined}>
+          {/* Dos, jupe et pans découpés en biais. */}
+          <path fill="#842c21" d="M-3 -38L3 -38L2 -29L6 -14L-11 -10L-5 -22Z"/>
+          <path fill="#c64321" d="M-3 -38Q3 -41 4 -35L2 -30L8 -15Q0 -13 -10 -12Q-7 -14 -6 -21L-2 -30Z"/>
+          <path fill="#ed652c" d="M2 -30L7 -15L1 -14L3 -17Z"/>
+          <path fill={crease} d="M0 -29Q-1 -20 -9 -12L-3 -13Z"/>
+          <path fill="#ff9852" d="M-2 -37L2 -39L4 -35L1 -36Z"/>
+          <path fill="#70422d" d="M2 -38L3 -37L-6 -26L-7 -27Z"/>
+          <path d="M-4 -31C-14 -31 -15 -20 -6 -19Z" fill="#ac5e23"/>
+          <path d="M-4 -31Q-12 -31 -11 -24Q-9 -21 -6 -22Z" fill="#efab38"/>
+          <path d="M-9 -25Q-10 -28 -7 -29Q-7 -26 -9 -25M-9 -24Q-9 -26 -6 -26Q-6 -24 -9 -24" fill="#596134"/>
+          {/* Le cou relie le menton au col même quand elle incline la tête. */}
+          <path d="M-1.7 -44L1.5 -44L2 -38H-2Z" fill="#c37a50"/>
+          <g style={{transformOrigin:'0px -40px', transform:head, transition:'transform 200ms'}}>
+            <g transform={`rotate(${tilt} 0 -40)`}>
+              <path fill="#f2b580" d="M-3 -48L3 -49L4 -46L5.2 -44.4L4 -44L3.6 -42L2 -41.5L-2 -43Z"/>
+              <path fill="#132639" d="M-4 -42C-8 -47 -4 -52 .1 -51.8Q4 -52 4.3 -48L1 -47L-2 -44Z"/>
+              <path d="M-5 -47Q-3 -52 3 -50Q-1 -50 -5 -47" fill="#385064"/>
+              <path d="M-1 -46L-8 -47L-2 -43Z" fill={FAR_SKIN}/>
+              <path d="M-1 -46L-8 -47L-2 -44.8Z" fill={SKIN}/>
+              <path d={pose === 'joie' ? 'M2 -45.5q.65 -.7 1.2 0' : 'M2 -45.8l1 .25'} stroke="#372632" strokeWidth=".65"/>
+            </g>
+          </g>
+          <g style={{transformOrigin:'-4px -44px', transform:`rotate(${falling ? 97 : walking ? 28 : 0}deg)`, transition:'transform 200ms'}}>
+            <path d="M-4 -45Q-8 -39 -9 -34T-15 -23" fill="none" stroke="#152b3b" strokeWidth="1.25"/>
+            {[0,1,2,3,4,5,6].map(i => <path key={i}
+              transform={`translate(${-5 - i * 1.45} ${-42 + i * 3}) rotate(24) scale(${1.1 - i*.068} 1)`}
+              d="M0 -2.2Q2.6 -.5 .2 2.2Q-2.6 .1 0 -2.2" fill={i%2 ? '#283946' : '#122332'}/>)}
+            <path d="M-14 -23Q-14 -20 -19 -17L-18 -20L-19 -19L-16 -23Z" fill={waking ? sapColor : INK}/>
+          </g>
+          <g style={{transformOrigin:'0px -38px', transform:`rotate(${breeze}deg)`, transition:'transform 180ms'}}>
+            <g transform="translate(-1 -15)">
+              <g className="bruine-scarf">
+                <path d="M1 -23C-14 -30 -18 -16 -37 -23C-24 -23 -19 -32 1 -23" fill="#dc7717"/>
+                <path d="M1 -23C-17 -29 -18 -14 -33 -15C-22 -17 -21 -30 1 -23" fill="#f8b62c"/>
+                <path d="M1 -23Q-11 -29 -22 -23Q-12 -27 1 -23" fill="#ffd767"/>
+              </g>
+            </g>
+          </g>
+          <path d="M-4 -40L3 -39L3 -37L-5 -38Z" fill="#ffb32c"/>
+          <g style={{transformOrigin:'1px -36px', transform:`rotate(${reaching ? -48 : falling ? -24 : walking ? 18 : 0}deg)`, transition:'transform 160ms'}}>
+            <path d="M.5 -37L3 -36L3 -28L4 -22L4.5 -19L3 -19.7L2 -22L.6 -28Z" fill={SKIN}/>
+            <path d="M-1 -36Q1 -39 3 -36L3.6 -28L.2 -27Z" fill="#a73321"/>
+            <path d="M1 -36L2 -36L3.6 -28L2 -28Z" fill="#e55b2e"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>;
+}
