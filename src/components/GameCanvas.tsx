@@ -2,7 +2,7 @@ import { WaterFlow } from './WaterFlow';
 import { Materials, Fracture, Kernel, MovableStone } from './RuinArt';
 import React from 'react';
 import { Cliff, Geology } from './Cliff';
-import { PaperEveil, PaperExit, PaperShoot } from './PaperEveil';
+import { PaperEveil, PaperExit, PaperGuide, PaperSeed, PaperShoot } from './PaperEveil';
 import { Landscape } from '../scene/Landscape';
 import {
   getActiveSegmentsMap,
@@ -876,6 +876,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const pts = [root.seedPos, ...root.path].map((p) =>
             toPx(p.x, p.y, level.height)
           );
+          if (paper) return <PaperGuide key={root.id} x={pts[0].cx} y={pts[0].cy}
+            cell={CELL} length={state.rootLengths[root.id] ?? 0}/>;
           // Courber les angles du sillon sans déplacer le centre des cases.
           const track = pts.reduce((d, p, i) => {
             if (!i) return `M${p.cx} ${p.cy}`;
@@ -889,7 +891,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             return d + `C${x1} ${y1} ${x2} ${y2} ${p.cx} ${p.cy}`;
           }, '');
           return (
-            <g key={`track-${root.id}`} pointerEvents="none" opacity={paper ? .4 : 1}>
+            <g key={`track-${root.id}`} pointerEvents="none">
               <path d={track} stroke="#fff1bc" opacity=".57" fill="none" strokeWidth="6" strokeLinecap="round"/>
               <path d={track} stroke="#673326" opacity=".73" fill="none" strokeWidth="3.5" strokeLinecap="round"/>
               {root.path.map((p, idx) => {
@@ -1252,8 +1254,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   : 'Graine · Une goutte par case de pousse'}</title>
                 <g transform={`translate(${seedPx.cx} ${seedPx.cy})`}>
                   {highlight===root.id && !asleep && <circle className="seed-call" r="23" fill="none" stroke={seedWater.bright} strokeWidth="2" pointerEvents="none"/>}
-                  <Kernel graft={root.isGraft} fed={graftFed} twin={Boolean(root.twinId)}
-                    selected={isSelected && len === 0} accent={seedWater.bright}/>
+                  {paper ? <PaperSeed selected={isSelected && len === 0} awake={!asleep} accent={seedWater.bright}/> :
+                    <Kernel graft={root.isGraft} fed={graftFed} twin={Boolean(root.twinId)}
+                    selected={isSelected && len === 0} accent={seedWater.bright}/>}
                 </g>
                 {showSeedLabels && (
                   <g pointerEvents="none">
@@ -1372,8 +1375,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     fill="none"
                     stroke={isSelected ? '#FDE68A' : '#EDE7DC'}
                     strokeOpacity={isSelected ? 0.92 : 0.35}
-                    strokeWidth={isSelected ? 2 : 1.2}
-                    strokeDasharray={isSelected ? '5 4' : '3 4'}
+                    strokeWidth={paper ? (isSelected ? 1.15 : .85) : isSelected ? 2 : 1.2}
+                    strokeDasharray={paper ? '12 5' : isSelected ? '5 4' : '3 4'}
                   />
                 </g>
               )}
