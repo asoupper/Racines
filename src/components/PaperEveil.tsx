@@ -14,6 +14,9 @@ function PaperDefs() {
     <filter id="eveil-relief" filterUnits="userSpaceOnUse" x="-180" y="-35" width="864" height="406" colorInterpolationFilters="sRGB">
       <feDropShadow dx="2" dy="5" stdDeviation="3" floodColor="#221717" floodOpacity=".46"/>
     </filter>
+    <filter id="eveil-cast" x="-25%" y="-30%" width="165%" height="180%" colorInterpolationFilters="sRGB">
+      <feDropShadow dx=".9" dy="1.45" stdDeviation=".85" floodColor="#281626" floodOpacity=".43"/>
+    </filter>
     <filter id="eveil-shadow" x="-30%" y="-40%" width="170%" height="190%" colorInterpolationFilters="sRGB">
       <feDropShadow dx="1.8" dy="4" stdDeviation="2.4" floodColor="#341811" floodOpacity=".42"/>
     </filter>
@@ -104,36 +107,74 @@ export function PaperExit({left, top}: {left: number; top: number}) {
   </g>;
 }
 
-// Dans cette salle les deux segments montent, chacun depuis le précédent.
-// Les points de contact restent sur le bord supérieur de la case.
+export function PaperSeed({ selected, awake, accent }: {
+  selected: boolean; awake: boolean; accent: string;
+}) {
+  return <g>
+    <circle r="18" fill="transparent"/>
+    <g filter="url(#eveil-cast)" pointerEvents="none">
+      {/* Radicelles en fuseaux. Elles restent sous la surface de la roche. */}
+      <g fill={awake ? '#ebbc68' : '#af8050'}>
+        <path d="M0 6C-2 14 -12 10 -17 19Q-12 13 -6 13L-9 18Q-6 14 -3 13Q1 11 2 6Z"/>
+        <path d="M1 6Q2 13 13 14L18 18L14 14L20 13Q7 14 1 6"/>
+        <path d="M0 8Q-2 14 2 17L1 24L3 19L7 22Q1 16 0 8"/>
+      </g>
+      <path d="M-14 0Q-4 6 -1 11Q-12 9 -14 0M1 11Q5 4 14 -2Q12 8 1 11" fill="#929743"/>
+      <path d="M-14 0L-1 11Q-12 9 -14 0M1 11L14 -2Q12 8 1 11" fill="#576333"/>
+      <path d="M-1 9Q-13 0 3 -13Q11 4 -1 9Z" fill="#c27722" stroke={selected ? '#fff5b4' : '#edb644'} strokeWidth=".9"/>
+      <path d="M-1 9Q-12 0 3 -13Q-2 -5 -1 9" fill="#ffe28b"/>
+      <path d="M0 5Q-3 0 2 -6Q5 1 0 5" fill={awake ? accent : '#f6bc50'}/>
+    </g>
+  </g>;
+}
+
+// Un filet guide la pousse entre les deux points d’appui de L’Éveil.
+export function PaperGuide({ x, y, cell, length }: { x: number; y: number; cell: number; length: number }) {
+  if (length >= 2) return null;
+  return <g transform={`translate(${x} ${y}) scale(${cell / 56})`} pointerEvents="none">
+    <path d={length ? "M0 -81Q4 -98 0 -112" : "M0 -10Q-9 -32 0 -56T0 -112"} fill="none" stroke="#75522b" strokeWidth=".9" strokeDasharray="2 3"/>
+    {[1,2].slice(length).map(i => <path key={i} transform={`translate(0 ${-56*i})`}
+      d="M0 3Q-4 -1 1 -5Q4 0 0 3" fill="#946536" stroke="#ffe9b4" strokeWidth=".7"/>)}
+  </g>;
+}
+
+// Les deux pousses verticales partagent uniquement leur point de jonction.
+// Le segment supérieur démarre sur la feuille d’appui du premier.
 export function PaperShoot({ at, from, cell, fading, closing, isTip }: React.ComponentProps<typeof PlantSegment>) {
-  // Une feuille conserve son orientation lorsqu’une autre pousse au-dessus.
-  const hand = Math.floor(at.top / cell) % 2 === 0 ? 1 : -1;
-  const stem = `M0 ${from.cy-at.cy} C${-12*hand} 33 ${10*hand} 26 0 0 Q-3 -14 0 -25`;
+  const lower = Math.floor(at.top / cell) === 4;
+  const stem = lower
+    ? `M0 ${from.cy-at.cy-9} C-12 28 10 12 0 -7 Q-5 -17 0 -25`
+    : 'M0 31 Q8 13 0 0 Q-8 -13 0 -25';
+  // Les attaches sont prises sur les courbes, indépendamment de la longueur active.
+  const leaves = lower
+    ? [[-3.14, 29, -1, .82], [2.53, 6.8, 1, .96], [-2.5, -16.5, -1, .7]]
+    : [[3.75, 17, -1, .98], [-2.6, -5.2, 1, .77]];
   return <g transform={`translate(${at.cx} ${at.cy})`} className={closing ? 'plant-close' : 'plant-open'}>
     <rect x={-cell/2} y={-cell/2} width={cell} height={cell} fill="transparent"/>
     {fading && <ellipse rx="24" ry="23" stroke="#e45442" fill="none" strokeWidth="2" strokeDasharray="4 3"/>}
-    <g filter="url(#eveil-shadow)">
-      <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke="#535927" strokeWidth="4"/>
-      <path className="plant-stem" pathLength={1} d={stem} transform="translate(-.7 0)" fill="none" stroke="#adb64b" strokeWidth="2"/>
-      {[1, -1].map((side,i) => (
-        <g key={side} transform={`translate(${i ? -1 : 2} ${i ? -7 : 12}) scale(${side*hand} 1)`}>
-          <g className="plant-leaf" style={{animationDelay: closing ? undefined : 55 + i*50 + 'ms'}}>
+    <g filter="url(#eveil-cast)">
+      <path className="plant-stem" pathLength={1} d={stem} fill="none" stroke="#535e28" strokeWidth="2.3"/>
+      <path className="plant-stem" pathLength={1} d={stem} transform="translate(-.53 0)" fill="none" stroke="#b9c45b" strokeWidth=".92"/>
+      {leaves.map(([x,y,side,size], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${side*size} ${size})`}>
+          <g className="plant-leaf" style={{animationDelay: closing ? undefined : 45 + i*44 + 'ms'}}>
             <g style={{transform: fading ? 'scale(.55)' : 'scale(1)', transition:'transform 160ms'}}>
-              <path d="M0 0Q8 -18 26 -13Q18 -11 14 -5Q9 1 0 0" fill="#71782a"/>
-              <path d="M0 0Q8 -18 26 -13Q13 -13 0 0" fill="#c2cb59"/>
-              <path d="M0 0Q8 -18 26 -13Q18 -11 14 -5Q9 1 0 0" fill="url(#eveil-fibres)" opacity=".3"/>
+              <path d="M0 0Q4 -6 12 -9" stroke="#576126" strokeWidth="1" fill="none"/>
+              <path d="M3 -4Q11 -18 27 -12C17 -12 16 -3 3 -4" fill="#697b2c"/>
+              <path d="M3 -4Q11 -18 27 -12Q14 -13 3 -4" fill="#b5c84e"/>
+              <path d="M3 -4Q14 -13 25 -12Q14 -12 3 -4" fill="#f8dc78"/>
+              <path d="M3 -4Q11 -18 27 -12C17 -12 16 -3 3 -4" fill="url(#eveil-fibres)" opacity=".27"/>
             </g>
           </g>
         </g>
       ))}
       <g transform="translate(0 -26)">
         <g className="plant-pad">
-          <path d="M-27 0Q-11 -5 0 2Q8 -4 28 0Q9 2 0 7Q-6 2 -27 0" fill="#727c29"/>
-          <path d="M-27 0Q-11 -5 0 2Q8 -4 28 0L0 4Z" fill="#e6dd73"/>
+          <path d="M-27 0Q-9 -4 0 1Q12 -3 27 -1Q11 0 0 5Q-10 0 -27 0" fill="#69742b"/>
+          <path d="M-27 0Q-9 -4 0 1Q12 -3 27 -1L0 2.5Z" fill="#ccce62"/>
         </g>
       </g>
-      {isTip && <path d="M0 4Q-9 -4 1 -16Q8 -7 0 4" fill="#e8ed91" stroke="#66722e"/>}
+      {isTip && <path className="plant-leaf" d="M0 4Q-6 -4 1 -12Q5 -6 0 4" fill="#e6e783" stroke="#6e7927" strokeWidth=".7"/>}
     </g>
   </g>;
 }
