@@ -227,11 +227,11 @@ function useAwakening(level: LevelDef, state: GameState) {
 /** Teintes de chaque eau : pierre mouillée, gouttes, reflets. */
 const WATER: Record<
   ZonePalette,
-  { stone: string; stoneEdge: string; bevel: string; bright: string; mid: string; deep: string; moss: string; mossDry: string; air: string; halo: string }
+  { stone: string; stoneEdge: string; bevel: string; bright: string; mid: string; deep: string; moss: string; mossDry: string; air: string; airZoned: string; halo: string }
 > = {
-  emerald: { stone: '#25545c', stoneEdge: '#35605E', bevel: '#65ac97', bright: '#5EEAD4', mid: '#2DD4BF', deep: '#0F766E', moss: '#2D6A5E', mossDry: '#4E4B42', air: 'rgba(45, 94, 94, 0.06)', halo: 'rgba(45, 212, 191, 0.14)' },
-  amber: { stone: '#955748', stoneEdge: '#8A5B30', bevel: '#e0a261', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', moss: '#7D5C2B', mossDry: '#564E43', air: 'rgba(142, 91, 43, 0.06)', halo: 'rgba(245, 158, 11, 0.14)' },
-  azure: { stone: '#465081', stoneEdge: '#3D5690', bevel: '#85a7d5', bright: '#93C5FD', mid: '#60A5FA', deep: '#1D4ED8', moss: '#334E85', mossDry: '#4A4C52', air: 'rgba(59, 91, 160, 0.08)', halo: 'rgba(96, 165, 250, 0.16)' },
+  emerald: { stone: '#25545c', stoneEdge: '#35605E', bevel: '#65ac97', bright: '#5EEAD4', mid: '#2DD4BF', deep: '#0F766E', moss: '#2D6A5E', mossDry: '#4E4B42', air: 'rgba(45, 94, 94, 0.06)', airZoned: 'rgba(38, 190, 160, 0.13)', halo: 'rgba(45, 212, 191, 0.14)' },
+  amber: { stone: '#955748', stoneEdge: '#8A5B30', bevel: '#e0a261', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', moss: '#7D5C2B', mossDry: '#564E43', air: 'rgba(142, 91, 43, 0.06)', airZoned: 'rgba(245, 158, 50, 0.14)', halo: 'rgba(245, 158, 11, 0.14)' },
+  azure: { stone: '#465081', stoneEdge: '#3D5690', bevel: '#85a7d5', bright: '#93C5FD', mid: '#60A5FA', deep: '#1D4ED8', moss: '#334E85', mossDry: '#4A4C52', air: 'rgba(59, 91, 160, 0.08)', airZoned: 'rgba(60, 90, 215, 0.17)', halo: 'rgba(96, 165, 250, 0.16)' },
 };
 
 /**
@@ -662,7 +662,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             if (cell !== 'stone') {
               const zoneId = getZoneAt(level, x, y);
               const z = level.zones.find((zn) => zn.id === zoneId)!;
-              const tint = WATER[z.palette].air;
+              const tint = level.zones.length > 1 ? WATER[z.palette].airZoned : WATER[z.palette].air;
               return (
                 <g key={`bg-${x}-${y}`}>
                   <rect
@@ -695,7 +695,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               x2={svgWidth - PAD_X}
               y2={zoneDividerY}
               stroke="#EDE7DC"
-              strokeOpacity={0.28}
+              strokeOpacity={0.5}
               strokeWidth={1.5}
               strokeDasharray="6 6"
             />
@@ -709,7 +709,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               x2={zoneDividerX}
               y2={svgHeight - PAD_Y}
               stroke="#EDE7DC"
-              strokeOpacity={0.28}
+              strokeOpacity={0.5}
               strokeWidth={1.5}
               strokeDasharray="6 6"
             />
@@ -721,7 +721,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             d={zoneBoundaryPath}
             fill="none"
             stroke="#EDE7DC"
-            strokeOpacity={0.28}
+            strokeOpacity={0.5}
             strokeWidth={1.5}
             strokeDasharray="6 6"
           />
@@ -745,7 +745,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const water = WATER[zone.palette];
             return (
               <Cliff key={`rock-${x}-${y}`} level={level} x={x} y={y} left={left} top={top}
-                size={CELL} color={isDry ? '#615060' : water.stone}
+                size={CELL} palette={zone.palette} color={isDry ? '#615060' : water.stone}
                 rim={isDry ? '#ac8181' : water.bevel} highlight={isIlluminated ? water.bright : undefined}
                 dry={isDry} season={season} delay={wakeDelay} waking={waking} />
             );
