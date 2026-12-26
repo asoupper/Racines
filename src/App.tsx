@@ -102,6 +102,8 @@ export default function App() {
   const [grid, setGrid] = React.useState(false);
   const [coords, setCoords] = React.useState(false);
   const [menu, setMenu] = React.useState<'pause' | 'help' | null>(null);
+  const [soundOpen, setSoundOpen] = React.useState(false);
+  const soundPanel = React.useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = React.useState(Boolean(document.fullscreenElement));
   const [notice, setNotice] = React.useState('');
   const [destination, setDestination] = React.useState(levelIdx);
@@ -452,9 +454,29 @@ export default function App() {
     }, 200);
   }, [executeRetractStep, stopHold]);
 
-  // Keyboard bindings
+  // Dismiss quick audio controls without consuming the next game action.
+  React.useEffect(() => {
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !soundPanel.current?.contains(event.target)) {
+        setSoundOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+    };
+  }, []);
+
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (soundOpen && e.key === 'Escape') {
+        e.preventDefault();
+        setSoundOpen(false);
+        stage.current?.focus({ preventScroll: true });
+        return;
+      }
       if (menu) return; // Native modal handles Escape and focus.
       if (e.key === 'F2' || e.key === 'Escape') {
         e.preventDefault();
@@ -553,6 +575,7 @@ export default function App() {
     };
   }, [
     menu,
+    soundOpen,
     handleMove,
     handleReset,
     handleSwitchTarget,
@@ -572,6 +595,32 @@ export default function App() {
     setMuted(next);
     soundEngine.setMuted(next);
   };
+
+  const volumeControls = (
+    <div className="sound">
+      <button
+        onClick={toggleMute}
+        aria-label={muted || !volume ? 'Activer le son' : 'Couper le son'}
+      >
+        {muted || !volume ? <VolumeX /> : <Volume2 />}
+      </button>
+      <input
+        type="range"
+        aria-label="Volume général"
+        min="0"
+        max="100"
+        value={muted ? 0 : volume}
+        onChange={(e) => {
+          if (muted) {
+            setMuted(false);
+            soundEngine.setMuted(false);
+          }
+          setVolume(e.currentTarget.valueAsNumber);
+        }}
+      />
+      <output>{muted ? 0 : volume} %</output>
+    </div>
+  );
 
   const targetableIds = getTargetableRootIds(level, state, mode);
   const activeTarget = selectedTargetId
@@ -732,6 +781,20 @@ export default function App() {
         </div>
 
         <div className="hud">
+          <div ref={soundPanel} className="quick-sound">
+            <button
+              aria-label="Régler le son"
+              title={`Volume · ${muted ? 0 : volume} %`}
+              aria-expanded={soundOpen}
+              onClick={() => {
+                if (soundOpen) stage.current?.focus({ preventScroll: true });
+                setSoundOpen(!soundOpen);
+              }}
+            >
+              {muted || !volume ? <VolumeX /> : <Volume2 />}
+            </button>
+            {soundOpen && volumeControls}
+          </div>
           {document.fullscreenEnabled && (
             <button
               aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
@@ -961,29 +1024,7 @@ export default function App() {
                 Aller à la salle {LEVELS[destination].index}
               </button>
             )}
-            <div className="sound">
-              <button
-                onClick={toggleMute}
-                aria-label={muted || !volume ? 'Activer le son' : 'Couper le son'}
-              >
-                {muted || !volume ? <VolumeX /> : <Volume2 />}
-              </button>
-              <input
-                type="range"
-                aria-label="Volume général"
-                min="0"
-                max="100"
-                value={muted ? 0 : volume}
-                onChange={(e) => {
-                  if (muted) {
-                    setMuted(false);
-                    soundEngine.setMuted(false);
-                  }
-                  setVolume(e.currentTarget.valueAsNumber);
-                }}
-              />
-              {muted ? 0 : volume} %
-            </div>
+            {volumeControls}
             <button onClick={() => setMenu('help')}>Aide et commandes</button>
             <button
               onClick={() => {
