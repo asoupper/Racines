@@ -391,3 +391,28 @@
 @media (prefers-reduced-motion:reduce) {
   .bar button[data-cue] { box-shadow:0 0 0 2px var(--mint); }
 }
+
+.hud { z-index: 2; }
+.quick-sound .sound {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(280px, 100cqw - 32px);
+  padding: 6px 14px 6px 6px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #112328f5;
+  box-shadow: 0 6px 22px #12151b40;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.quick-sound .sound input { cursor: pointer; height: 32px; }
+.racines .quick-sound .sound button { background: transparent; border: 0; color: var(--mint); }
+@container (max-width: 760px) {
+  .story { top: 64px; max-width: 90%; }
+}
+@container (max-width: 355px) {
+  .hud { right: 6px; gap: 4px; }
+  .racines .hud button { width: 36px; height: 36px; }
+}
+.sound output { min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
