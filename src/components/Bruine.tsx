@@ -82,7 +82,7 @@ export const Bruine: React.FC<BruineProps> = ({
     <g
       style={{
         transform: `translateX(${left + cell / 2}px)`,
-        transition: 'transform 120ms cubic-bezier(0.16, 1, 0.3, 1)',
+        transition: paper ? 'transform 180ms linear' : 'transform 120ms cubic-bezier(0.16, 1, 0.3, 1)',
       }}
       pointerEvents="none"
       data-pose={pose}
@@ -92,8 +92,17 @@ export const Bruine: React.FC<BruineProps> = ({
           transform: `translateY(${top + cell - (paper ? 0 : 4)}px)`,
           transition: falling
             ? `transform ${fallMs}ms cubic-bezier(0.45, 0, 0.75, 0.7) 70ms`
-            : 'transform 130ms cubic-bezier(0.16, 1, 0.3, 1)',
+            : paper ? 'transform 180ms ease-in-out' : 'transform 130ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
+        onTransitionEnd={paper ? event => {
+          if (!falling || event.target !== event.currentTarget || event.propertyName !== 'transform') return;
+          const figure = event.currentTarget.firstElementChild;
+          if (!figure) return;
+          figure.classList.add('eveil-land');
+        } : undefined}
+        onAnimationEnd={paper ? event => {
+          if (event.animationName === 'eveil-settle') event.currentTarget.firstElementChild?.classList.remove('eveil-land');
+        } : undefined}
       >
         {paper ? (
           <PaperFigure direction={look ?? facing} pose={pose} body={body} head={head} tilt={tilt}
@@ -217,10 +226,10 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
   const walking = pose === 'marche';
   const falling = pose === 'chute';
   const waking = pose === 'reveil';
-  const arm = crouching ? -50 : falling ? -26 : walking ? 13 : 0;
+  const arm = crouching ? -50 : falling ? -26 : 0;
   const breeze = falling ? 55 : walking ? 11 : 0;
   // Les articulations suivent les hanches, les épaules et la nuque du patron.
-  const leg = (front: boolean) => falling ? (front ? -12 : -39) : walking ? (front ? -17 : 16) : 0;
+  const leg = (front: boolean) => falling ? (front ? -12 : -39) : 0;
   const legStyle = (front: boolean) => ({
     transformOrigin: front ? '294px 451px' : '284px 451px',
     transform: `rotate(${leg(front)}deg)`,
@@ -228,17 +237,17 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
   });
   return <g transform={`scale(${direction} 1)`}>
     <ellipse rx={falling ? 5 : 10} ry="1.1" fill="#47291d" opacity=".37"/>
-    <g filter="url(#eveil-cast)">
+    <g filter="url(#eveil-cast)" className={walking ? 'eveil-walk' : undefined}>
       <g transform={`scale(${figureScale}) translate(-290 -532)`}>
         <g style={legStyle(false)}>
-          <g className={walking ? 'bruine-step bruine-step-alt' : undefined}>
+          <g className="eveil-far">
             {crouching ? <path d="M277 445L289 445L302 483L287 522L300 531H282L283 520L291 484Z" fill="#ae6744"/> : (
               <path d="M278 446L291 449Q288 468 287 478C283 490 286 508 288 520L289 524Q293 527 299 529L300 531H283Q280 530 281 526L282 522C281 507 275 495 277 482Z" fill="#ae6744"/>
             )}
           </g>
         </g>
         <g style={legStyle(true)}>
-          <g className={walking ? 'bruine-step' : hurried ? 'bruine-tap' : undefined}>
+          <g className={hurried ? 'eveil-near bruine-tap' : 'eveil-near'}>
             {crouching ? <path d="M289 445L301 445L315 483L296 523L309 532H290L291 522L304 483Z" fill="url(#eveil-skin)"/> : <>
               <path d="M288 448L300 448L299 471C301 486 295 504 296 521C297 525 301 527 307 529Q311 532 305 532H292Q289 532 290 527L291 521C291 505 285 494 288 480Z" fill="url(#eveil-skin)"/>
               <path d="M288 481Q285 492 292 512L291 525Q289 500 288 481" fill="#ad6041"/>
@@ -249,6 +258,7 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
       <g style={{transformOrigin:'0px -44px', transform:body, transition:'transform 160ms ease-out'}}>
         <g className={pose === 'repos' ? 'bruine-breath' : undefined}>
           <g transform={`scale(${figureScale}) translate(-290 -532)`}>
+            <g className="eveil-cloth">
             <path d="M281 381C274 408 271 437 242 470L266 461L286 477L301 462L296 386Z" fill="#752c20"/>
             <path d="M284 349Q292 345 297 351C301 359 305 363 302 369Q298 377 298 385C299 412 304 435 302 459L286 477L278 461L251 462C268 445 274 426 276 407Q276 397 281 386C285 372 276 360 284 349Z" fill="url(#eveil-dress)"/>
             <path d="M285 352C291 368 290 380 283 396L271 432Q276 417 276 407Q276 397 281 386Q284 379 280 364Z" fill="#872e1c"/>
@@ -258,6 +268,7 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
             <path d="M278 460Q294 432 298 393Q294 437 278 460M252 461Q270 444 279 422Q272 445 252 461" fill="#f89045"/>
             <path d="M284 349L297 351L298 385L302 459L286 477L278 461L251 462Q271 438 276 407Z" fill="url(#eveil-pulp)" opacity=".66"/>
             <path d="M252 461L278 460L286 476L301 459" fill="none" stroke="#f29556" strokeWidth=".8"/>
+            </g>
             <path d="M292 349Q285 377 271 404L268 405Q282 375 289 349Z" fill="#5c331e"/>
             <path d="M274 395C261 403 249 407 250 420C251 432 267 437 277 428Q282 422 274 395" fill="#8c451e" filter="url(#eveil-shadow)"/>
             <path d="M274 395C262 403 250 407 251 419Q253 431 268 429L276 424Q279 413 274 395" fill="url(#eveil-gourd)"/>
@@ -275,15 +286,17 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
                 <path d="M297 330L301 329M298 332L301 332.6" stroke="#332128" strokeWidth="1.05" fill="none"/>
                 <path d="M300 336.5L303 336.2L302 337Z" fill="#a94e39"/>
                 <g style={{transformOrigin:'282px 338px', transform:`rotate(${falling ? 92 : walking ? 18 : 0}deg)`, transition:'transform 200ms'}}>
+                  <g className="eveil-plait">
                   <path d="M284 335C265 341 267 367 258 383Q255 397 245 417" fill="none" stroke="#112434" strokeWidth="4"/>
                   <path d="M285 337C278 335 270 344 272 353Q283 352 285 337M272 350Q261 356 265 365Q275 361 272 350M265 363Q257 369 261 378Q271 374 265 363M261 376Q252 380 257 390Q265 386 261 376M257 388Q248 393 253 401Q261 397 257 388M253 399Q245 402 248 411Q255 408 253 399M249 409Q242 412 244 420Q250 416 249 409" fill="#16283a"/>
                   <path d="M273 349L281 341L278 347ZM266 362L271 355L270 359ZM262 374L265 366L265 371ZM257 387L260 379L260 384Z" fill="#394654"/>
                   <path d="M242 417L248 419L247 421L241 419Z" fill="#c68838"/>
                   <path d="M242 419C235 424 239 431 235 441L242 433L241 437Q249 429 247 420Z" fill={waking ? sapColor : INK}/>
+                  </g>
                 </g>
               </g>
             </g>
-            <g style={{transformOrigin:'292px 355px', transform:`rotate(${arm}deg)`, transition:'transform 160ms'}}>
+            <g className="eveil-arm" style={{transformOrigin:'292px 355px', transform:`rotate(${arm}deg)`, transition:'transform 160ms'}}>
               <path d="M287 373L294 373Q294 383 296 391L298 399L301 405L299 404L298 410L296 413L293 409L293 400Q288 391 287 382Z" fill="url(#eveil-skin)"/>
               <path d="M285 352Q292 345 296 356L294 375L295 381L286 383L284 373Z" fill="url(#eveil-hem)" filter="url(#eveil-shadow)"/>
               <path d="M291 351Q296 354 295 361L293 377L291 382Q294 361 291 351" fill="#e66a31"/>
