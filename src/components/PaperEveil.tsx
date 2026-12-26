@@ -10,10 +10,10 @@ const ceiling = 'M-400 -180H268L190 6L128 40L65 113L45 160L55 280H-400Z';
 const shelf = 'M224 168H930V280H448L448 185L378 188L318 181L264 188L236 185Z';
 const ground = 'M-400 280H930V520H-400Z';
 
-function PaperDefs() {
+export function PaperDefs({ wide = false }: { wide?: boolean }) {
   return <defs>
     {/* Lumière rasante en haut à gauche. Deux ombres indépendantes par épaisseur. */}
-    <filter id="eveil-relief" filterUnits="userSpaceOnUse" x="-180" y="-35" width="864" height="406" colorInterpolationFilters="sRGB">
+    <filter id="eveil-relief" filterUnits="userSpaceOnUse" x="-180" y="-35" width={wide ? 1160 : 864} height={wide ? 620 : 406} colorInterpolationFilters="sRGB">
       <feDropShadow in="SourceGraphic" dx="4.5" dy="7" stdDeviation="4.2" floodColor="#1d1513" floodOpacity=".48" result="lift"/>
       <feDropShadow in="SourceGraphic" dx=".6" dy="1.4" stdDeviation=".82" floodColor="#120f0c" floodOpacity=".65" result="contact"/>
       <feMerge><feMergeNode in="lift"/><feMergeNode in="contact"/></feMerge>
@@ -24,7 +24,7 @@ function PaperDefs() {
     <filter id="eveil-shadow" x="-45%" y="-45%" width="210%" height="220%" colorInterpolationFilters="sRGB">
       <feDropShadow dx="2.8" dy="5" stdDeviation="2.8" floodColor="#5f3117" floodOpacity=".42"/>
     </filter>
-    <filter id="eveil-edge" filterUnits="userSpaceOnUse" x="-180" y="-35" width="864" height="406" colorInterpolationFilters="sRGB">
+    <filter id="eveil-edge" filterUnits="userSpaceOnUse" x="-180" y="-35" width={wide ? 1160 : 864} height={wide ? 620 : 406} colorInterpolationFilters="sRGB">
       <feDropShadow dx=".55" dy="1.1" stdDeviation=".72" floodColor="#472914" floodOpacity=".48"/>
     </filter>
     {/* Relief précalculé, partagé par le plateau et les pièces mobiles. */}
@@ -95,7 +95,7 @@ function PaperDefs() {
   </defs>;
 }
 
-const Landscape = React.memo(function Landscape() {
+export const Landscape = React.memo(function Landscape() {
   return <>
     <rect x="-400" y="-60" width="1330" height="430" fill="url(#eveil-sky)"/>
     <circle cx="202" cy="72" r="36" fill="url(#eveil-sun)" stroke="#ffd5ac" strokeWidth=".46" filter="url(#eveil-shadow)"/>
@@ -214,18 +214,50 @@ export function PaperGuide({ x, y, cell, length }: { x: number; y: number; cell:
   </g>;
 }
 
-// Les deux pousses verticales partagent uniquement leur point de jonction.
-// Le segment supérieur démarre sur la feuille d’appui du premier.
-export function PaperShoot({ at, from, cell, fading, closing, isTip }: React.ComponentProps<typeof PlantSegment>) {
-  const lower = Math.floor(at.top / cell) === 4;
-  const stem = lower
+// Ne tracer que les cases qui restent à parcourir, depuis la graine ou la pointe.
+export function PaperTrail({ points, length }: {
+  points: { cx: number; cy: number }[]; length: number;
+}) {
+  const remaining = points.slice(length);
+  if (remaining.length < 2) return null;
+  const line = remaining.map((p, i) => {
+    if (!i) return `M${p.cx} ${p.cy}`;
+    const prev = remaining[i-1];
+    const bend = i%2 ? 6 : -6;
+    const mx = (prev.cx+p.cx)/2 + (prev.cx === p.cx ? bend : 0);
+    const my = (prev.cy+p.cy)/2 + (prev.cy === p.cy ? bend : 0);
+    return `Q${mx} ${my} ${p.cx} ${p.cy}`;
+  }).join(' ');
+  return <g pointerEvents="none">
+    <path d={line} fill="none" stroke="#fff2ce" strokeWidth="2.6" opacity=".55"/>
+    <path d={line} fill="none" stroke="#75522b" strokeWidth="1.1" strokeDasharray="2 3"/>
+    {remaining.slice(1).map(p => <path key={p.cx+'-'+p.cy} transform={`translate(${p.cx} ${p.cy})`}
+      d="M0 3Q-4 -1 1 -5Q4 0 0 3" fill="#946536" stroke="#ffe9b4" strokeWidth=".7"/>)}
+  </g>;
+}
+
+// Les tiges du premier chapitre sont rectilignes. La feuille d’appui reste
+// horizontale, même pour les plantes qui descendent depuis le plafond.
+export function PaperShoot({ at, from, cell, fading, closing, isTip, first }: React.ComponentProps<typeof PlantSegment> & { first?: boolean }) {
+  const side = Math.sign(at.cx-from.cx);
+  const down = at.cy > from.cy;
+  const direction = side < 0 ? 'left' : side ? 'across' : down ? 'down' : 'up';
+  const stem = side
+    ? `M${-side*(first ? cell-5 : cell/2)} ${first ? 0 : -20} Q${-side*12} -9 0 -22 Q${side*12} -27 ${side*cell/2} -20`
+    : down
+    ? `M0 ${first ? 5-cell : -cell/2} Q10 -15 0 0 Q-9 13 0 28`
+    : first
     ? `M0 ${from.cy-at.cy-5} C-12 28 10 12 0 -7 Q-5 -17 0 -25`
     : 'M0 31 Q8 13 0 0 Q-8 -13 0 -25';
-  // Les attaches sont prises sur les courbes, indépendamment de la longueur active.
-  const leaves = lower
+  const leaves = side
+    ? [[-side*10,-17,side,.93],[side*9,-24,side,.67]]
+    : down
+    ? [[4,-13,1,.78],[-4,13,-1,.95]]
+    : first
     ? [[-3.14, 29, -1, .82], [2.53, 6.8, 1, .96], [-2.5, -16.5, -1, .7]]
     : [[3.75, 17, -1, .98], [-2.6, -5.2, 1, .77]];
-  return <g transform={`translate(${at.cx} ${at.cy})`} className={closing ? 'eveil-shoot plant-close' : 'eveil-shoot plant-open'}>
+  return <g transform={`translate(${at.cx} ${at.cy})`} data-growth={direction}
+    className={closing ? 'eveil-shoot plant-close' : 'eveil-shoot plant-open'}>
     <rect x={-cell/2} y={-cell/2} width={cell} height={cell} fill="transparent"/>
     {fading && <ellipse rx="24" ry="23" stroke="#e45442" fill="none" strokeWidth="2" strokeDasharray="4 3"/>}
     <g filter="url(#eveil-cast)">
@@ -233,7 +265,7 @@ export function PaperShoot({ at, from, cell, fading, closing, isTip }: React.Com
       <path className="plant-stem" pathLength={1} d={stem} transform="translate(-.53 0)" fill="none" stroke="#b9c45b" strokeWidth=".92"/>
       <path className="eveil-sap" pathLength={1} d={stem} fill="none" stroke="#fff59d" strokeWidth="1.5" pointerEvents="none"/>
       {leaves.map(([x,y,side,size], i) => (
-        <g key={i} transform={`translate(${x} ${y}) scale(${side*size} ${size})`}>
+        <g key={i} transform={`translate(${x} ${y}) scale(${side*size} ${direction === 'across' || direction === 'left' ? -size : size})`}>
           <g className="plant-leaf" style={{animationDelay: (closing ? (leaves.length - 1 - i) * 26 : 45 + i * 44) + 'ms'}}>
             <g style={{transform: fading ? 'scale(.55)' : 'scale(1)', transition:'transform 160ms'}}>
               <g className="eveil-blade" style={{animationDelay: -i * .65 + 's'}}>
@@ -253,7 +285,9 @@ export function PaperShoot({ at, from, cell, fading, closing, isTip }: React.Com
           <path d="M-27 0Q-9 -4 0 1Q12 -3 27 -1L0 2.5Z" fill="url(#eveil-fold)"/>
         </g>
       </g>
-      {isTip && <path className="plant-leaf" style={{animationDelay: '95ms'}} d="M0 4Q-6 -4 1 -12Q5 -6 0 4" fill="#e6e783" stroke="#6e7927" strokeWidth=".7"/>}
+      {isTip && <g transform={side ? `translate(${side*18} -22) rotate(${side*90})` : down ? 'translate(0 13) rotate(180)' : undefined}>
+        <path className="plant-leaf" style={{animationDelay: '95ms'}} d="M0 4Q-6 -4 1 -12Q5 -6 0 4" fill="#e6e783" stroke="#6e7927" strokeWidth=".7"/>
+      </g>}
     </g>
   </g>;
 }
