@@ -22,6 +22,7 @@ interface BruineProps {
   /** Cases parcourues pendant la chute en cours. */
   fallCells: number;
   warning: boolean;
+  paper?: boolean;
 }
 
 const INK = '#142934';
@@ -44,6 +45,7 @@ export const Bruine: React.FC<BruineProps> = ({
   sapColor,
   fallCells,
   warning,
+  paper = false,
 }) => {
   const falling = pose === 'chute';
   const waking = pose === 'reveil';
@@ -71,9 +73,9 @@ export const Bruine: React.FC<BruineProps> = ({
   else if (joyful) head = 'translate(0px, -1px) rotate(-6deg)';
 
   const walking = pose === 'marche';
-  const reach = probing ? [14, -11] : waking ? [15, -7] : [12, -16];
+  const reach = probing ? [14, -11] : waking ? [15, -7] : paper ? [6, -10] : [12, -16];
   const sleeve = probing ? 'M3 -19Q6 -12 14 -11'
-    : waking ? 'M3 -19Q10 -16 15 -7' : 'M3 -19Q5 -11 12 -16';
+    : waking ? 'M3 -19Q10 -16 15 -7' : paper ? 'M3 -19L6 -10' : 'M3 -19Q5 -11 12 -16';
   const tilt = joyful ? -18 : sad ? 9 : falling ? 6 : 0;
 
   return (
@@ -95,7 +97,8 @@ export const Bruine: React.FC<BruineProps> = ({
       >
         <ellipse cx={0} cy={0} rx={falling ? 8 : 14} ry={3} fill="rgba(0,0,0,0.45)" />
 
-        <g transform={`scale(${look ?? facing}, 1)`}>
+        <g transform={`scale(${look ?? facing}, 1)`} filter={paper ? 'url(#eveil-shadow)' : undefined}>
+          <g transform={paper ? 'scale(.76 1.29)' : undefined}>
           {[-1, 1].map(side => (
             <g key={side} transform={`translate(${side * 4} -9) rotate(${falling ? -40 - side * 13 : walking ? -side * 28 : -side * 7})`}>
               <g className={walking ? (side === 1 ? 'bruine-step' : 'bruine-step bruine-step-alt')
@@ -115,10 +118,17 @@ export const Bruine: React.FC<BruineProps> = ({
                 M-17 -12Q-12 -12 -12 -8Q-16 -8 -17 -12"/>
 
               {/* Tunique et sangle */}
+              {paper ? <>
+                <path d="M-5 -24L5 -24L7 -15L13 -9L-13 -5L-7 -16Z" fill="#aa3520"/>
+                <path d="M-5 -24L4 -24L3 -18L-9 -7L-6 -16Z" fill="#db5127"/>
+                <path d="M-3 -7L5 -21L7 -15L10 -10Z" fill="#ed6026"/>
+                <path d="M-7 -16L-5 -14L6 -22L5 -24Z" fill="#703522"/>
+              </> : <>
               <path d="M-5 -24Q-10 -15 -8 -10C-6 -4 8 -4 10 -10Q12 -15 6 -24Z"
                 fill="#b84123"/>
               <path d="M-8 -15Q-5 -6 10 -10C8 -4 -6 -4 -8 -10Z" fill="#942f20"/>
               <path d="M-8 -16Q0 -18 5 -24L7 -22Q1 -16 -8 -13Z" fill="#64311e"/>
+              </>}
               {warning && (
                 <path d="M-5 -24Q-10 -15 -8 -10C-6 -4 8 -4 10 -10Q12 -15 6 -24"
                   fill="none" stroke="#ff7968" strokeWidth={2} strokeLinecap="round"/>
@@ -128,8 +138,13 @@ export const Bruine: React.FC<BruineProps> = ({
               <g style={{ transformOrigin: '1px -23px', transform: `rotate(${falling ? 42 : walking ? -17 : 0}deg)`, transition: 'transform 160ms ease-out' }}>
                 <g className="bruine-scarf">
                   <g transform={falling ? "rotate(-29 1 -23)" : undefined}>
+                    {paper ? <>
+                      <path d="M1 -23C-14 -28 -24 -18 -39 -26Q-30 -26 -25 -28Q-9 -32 1 -23" fill="#f79d16"/>
+                      <path d="M0 -24Q-12 -29 -21 -25Q-30 -21 -38 -23Q-28 -19 -18 -24Q-9 -28 0 -23" fill="#ffc64d"/>
+                    </> : <>
                     <path d="M2 -23C-10 -29 -12 -37 -22 -34C-15 -33 -21 -24 2 -23" fill="#f79d16"/>
                       <path d="M2 -23Q-13 -24 -16 -29Q-12 -27 2 -25Z" fill="#d6760e"/>
+                    </>}
                   </g>
                 </g>
               </g>
@@ -157,6 +172,14 @@ export const Bruine: React.FC<BruineProps> = ({
 
               <g style={{ transform: head, transformOrigin: '3px -25px', transition: 'transform 220ms ease-out' }}>
                 <g transform={`rotate(${tilt} 3 -24)`}>
+                  {paper ? <>
+                    <path d="M-4 -27L-3 -33L6 -33L8 -30L10 -28L8 -28L7 -25L3 -25L3 -23H-3Z" fill={SKIN}/>
+                    <path d="M-7 -27Q-10 -34 -2 -36Q6 -38 8 -32L2 -32L-3 -27L-7 -25Z" fill={HAIR} {...RIM} strokeWidth=".4"/>
+                    <path d="M-7 -32Q-2 -37 5 -34L-2 -33Z" fill="#305268"/>
+                    <path d="M0 -30L-10 -32L-3 -28Z" fill={FAR_SKIN}/>
+                    <path d="M0 -30L-10 -32L-3 -29Z" fill={SKIN}/>
+                    <path d={joyful || averted ? 'M4 -29q1 1 2 0' : 'M5.5 -30v1'} stroke={INK} strokeWidth=".85"/>
+                  </> : <>
                   <path d="M-5 -47Q-9 -51 -3 -53Q-6 -50 0 -49Z" fill={HAIR} {...RIM} strokeWidth=".6"/>
                   <circle cx="4" cy="-37" r="14.5" fill={HAIR} {...RIM} strokeWidth=".6"/>
                   <path d="M-4.5 -46.5Q-8 -51 -3.6 -52.4Q-5.5 -50 0 -48.5Z" fill={HAIR}/>
@@ -171,6 +194,7 @@ export const Bruine: React.FC<BruineProps> = ({
                   {averted || joyful
                     ? <path d={joyful ? 'M9 -27Q10 -29 12 -28' : 'M9 -28Q10 -26 12 -28'} fill="none" stroke={INK} strokeLinecap="round"/>
                     : <ellipse className="bruine-blink" cx="11" cy="-27.5" rx="1.05" ry="1.35" fill={INK}/>}
+                  </>}
                 </g>
               </g>
 
@@ -182,6 +206,7 @@ export const Bruine: React.FC<BruineProps> = ({
               <path d={sleeve} stroke="#c74c28" strokeWidth="3.5" strokeLinecap="round" fill="none"/>
               <circle cx={reach[0]} cy={reach[1]} r="2.6" fill={SKIN}/>
             </g>
+          </g>
           </g>
         </g>
 
