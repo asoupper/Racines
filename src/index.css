@@ -293,6 +293,12 @@
   .bottom section>select { flex: 1; }
   .bottom section>div:only-child { width: 100%; overflow-wrap: anywhere; }
 }
+@container (max-width: 1110px) {
+  .racines .bar button { padding-inline: 8px; }
+  .bar button:has(kbd) span,
+  .bar button[aria-label="Aperçu"] span,
+  .bar button[aria-label="Annuler"] span { display: none; }
+}
 @container (max-width: 865px) {
   .bar button span { display: none; }
   .racines .bar button { padding: 5px 9px; }
@@ -304,6 +310,10 @@
   .racines .bar button:last-child { margin-left: 0; }
   .story { top: 62px; max-width: 90%; }
   .hint { bottom: 84px; max-width: 90%; }
+}
+@container (max-width: 370px) {
+  .racines .bar button { padding-inline: 2px; }
+  .bar kbd { font-size: 10px; padding-inline: 1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .story { animation-duration: 0s; }

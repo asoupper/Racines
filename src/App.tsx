@@ -102,6 +102,7 @@ export default function App() {
   const [fullscreen, setFullscreen] = React.useState(Boolean(document.fullscreenElement));
   const [notice, setNotice] = React.useState('');
   const [destination, setDestination] = React.useState(levelIdx);
+  const stage = React.useRef<HTMLDivElement>(null);
   const dialog = React.useRef<HTMLDialogElement>(null);
   const [showRetractPreview, setShowRetractPreview] = React.useState(false);
   const [dryPulse, setDryPulse] = React.useState<{
@@ -586,7 +587,7 @@ export default function App() {
   return (
     <div className="racines">
       <main className="player">
-        <div className="stage">
+        <div className="stage" ref={stage} tabIndex={-1}>
           <GameCanvas
             season={season}
             level={level}
@@ -686,7 +687,16 @@ export default function App() {
             {notice || inspectedMechanism}
           </div>
         )}
-        <nav className="bar" aria-label="Commandes">
+        <nav
+          className="bar"
+          aria-label="Commandes"
+          onPointerDownCapture={(event) => {
+            // Keep Tab bound to the game after a pointer click, without trapping keyboard focus.
+            if (event.button !== 0) return;
+            event.preventDefault();
+            stage.current?.focus({ preventScroll: true });
+          }}
+        >
           <h1>
             {String(level.index).padStart(2, '0')} · {level.title}
           </h1>
@@ -777,6 +787,10 @@ export default function App() {
           >
             <Undo2 />
             <span>Annuler</span>
+          </button>
+          <button aria-label="Recommencer" title="Recommencer la salle (R)" onClick={handleReset}>
+            <RotateCcw />
+            <span>Recommencer</span>
           </button>
           <button aria-label="Aide" title="Aide" onClick={() => setMenu('help')}>
             <CircleHelp />
