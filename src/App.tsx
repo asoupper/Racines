@@ -1,3 +1,4 @@
+import { useDiscovery } from './components/Discovery';
 import React from 'react';
 import {
   ArrowDown,
@@ -5,7 +6,11 @@ import {
   ArrowRight,
   ArrowUp,
   Eye,
-  CircleHelp, Maximize, Minimize, Pause, X,
+  CircleHelp,
+  Maximize,
+  Minimize,
+  Pause,
+  X,
   RotateCcw,
   Undo2,
   Volume2,
@@ -30,7 +35,6 @@ import { isSoftLocked, SolverStep } from './engine/solver';
 import { ActionLogEntry, ControlMode, GameState, Point } from './engine/types';
 import { EPILOGUE, getStoryLine } from './story';
 import { loadProgress, RoomStats, saveProgress } from './progress';
-
 
 export default function App() {
   const [savedProgress] = React.useState(() => loadProgress(LEVELS.map((l) => l.id)));
@@ -65,7 +69,6 @@ export default function App() {
   const [state, setState] = React.useState<GameState>(() => createInitialState(level));
   const switchOn = level.plates.length === 1 && isPlateActive(level, state, level.plates[0].id);
   const roomHints: Record<number, string> = {
-    2: 'Maintiens une racine sur le bouton pour ouvrir la porte de même symbole.',
     3: switchOn
       ? 'Porte ouverte tant que la racine reste sur le losange.'
       : 'Fais pousser une racine sur le losange et laisse-la en place.',
@@ -99,6 +102,8 @@ export default function App() {
   const [grid, setGrid] = React.useState(false);
   const [coords, setCoords] = React.useState(false);
   const [menu, setMenu] = React.useState<'pause' | 'help' | null>(null);
+  const [soundOpen, setSoundOpen] = React.useState(false);
+  const soundPanel = React.useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = React.useState(Boolean(document.fullscreenElement));
   const [notice, setNotice] = React.useState('');
   const [destination, setDestination] = React.useState(levelIdx);
@@ -106,6 +111,7 @@ export default function App() {
   const dialog = React.useRef<HTMLDialogElement>(null);
   const [showRetractPreview, setShowRetractPreview] = React.useState(false);
   const [dryPulse, setDryPulse] = React.useState<{
+    zoneId: string;
     tipPos: Point;
     key: number;
   } | null>(null);
@@ -136,18 +142,75 @@ export default function App() {
 
   const won = isGoalReached(level, state);
 
-  const appendLog = React.useCallback((action: ActionLogEntry['action'], detail?: string) => {
-    setLogs((prev) => [
-      ...prev.slice(-240),
-      {
-        timestamp: Date.now(),
-        levelId: levelRef.current.id,
-        mode: modeRef.current,
-        action,
-        detail,
-      },
-    ]);
-  }, []);
+  const retractionPreview = React.useMemo(
+    () => getRetractionPreview(level, state, selectedTargetId),
+    [level, state, selectedTargetId]
+  );
+
+  const softLocked = React.useMemo(() => isSoftLocked(level, state, mode), [level, state, mode]);
+
+  const { prompt, event, report, answer, requestHint } = useDiscovery(
+    level,
+    state,
+    selectedTargetId,
+    mode,
+    softLocked,
+    !won && !drawerOpen && !menu && !roomStats[level.id]?.solved,
+    undoStack.length > 0,
+    Boolean(
+      retractionPreview &&
+      (retractionPreview.affectedCreature ||
+        retractionPreview.affectedBlockIds.length ||
+        retractionPreview.closingDoorIds.length)
+    ),
+    dryPulse?.zoneId
+  );
+
+  React.useEffect(() => {
+    if (event.action !== 'undo' && event.action !== 'reset') return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const board = stage.current?.querySelector('.puzzle');
+    board?.animate(
+      event.action === 'undo'
+        ? [
+            { transform: 'translateX(0)' },
+            { transform: 'translateX(-5px)', opacity: 0.7 },
+            { transform: 'translateX(0)' },
+          ]
+        : [{ opacity: 0.15 }, { opacity: 1 }],
+      { duration: event.action === 'undo' ? 180 : 360 }
+    );
+  }, [event]);
+
+  const controls = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const button = Array.from(controls.current?.querySelectorAll('button') ?? []).find(
+      (b) => b.getAttribute('aria-label') === prompt.button
+    );
+    if (!button) return;
+    const timer = window.setTimeout(() => button.setAttribute('data-cue', ''), prompt.delay ?? 0);
+    return () => {
+      window.clearTimeout(timer);
+      button.removeAttribute('data-cue');
+    };
+  }, [prompt.button, prompt.delay]);
+
+  const appendLog = React.useCallback(
+    (action: ActionLogEntry['action'], detail?: string) => {
+      report(action);
+      setLogs((prev) => [
+        ...prev.slice(-240),
+        {
+          timestamp: Date.now(),
+          levelId: levelRef.current.id,
+          mode: modeRef.current,
+          action,
+          detail,
+        },
+      ]);
+    },
+    [report]
+  );
 
   // Keep selectedTargetId valid whenever creature/roots/mode change
   React.useEffect(() => {
@@ -163,9 +226,7 @@ export default function App() {
       soundEngine.setHeldPlateActive(false);
       return;
     }
-    const anyHeldActive = level.plates.some(
-      (p) => p.type === 'held' && isPlateActive(level, state, p.id)
-    );
+    const anyHeldActive = level.plates.some((p) => p.type === 'held' && isPlateActive(level, state, p.id));
     soundEngine.setHeldPlateActive(anyHeldActive);
   }, [level, state, won, muted]);
 
@@ -203,6 +264,7 @@ export default function App() {
   const loadLevel = React.useCallback(
     (idx: number) => {
       stopHold();
+      report('enter');
       const nextLvl = LEVELS[idx];
       const initial = createInitialState(nextLvl);
       setLevelIdx(idx);
@@ -214,7 +276,7 @@ export default function App() {
       roomStartTimeRef.current = Date.now();
       wonSoundPlayedRef.current = false;
     },
-    [stopHold]
+    [stopHold, report]
   );
 
   const handleReset = React.useCallback(() => {
@@ -264,11 +326,16 @@ export default function App() {
         setState(res.state);
         soundEngine.playStep();
         appendLog(dx === -1 ? 'move_left' : 'move_right');
+        if (res.fellToVoid) {
+          report('fall');
+          soundEngine.playBlockThud();
+        }
       } else {
+        report('blocked');
         setState(res.state); // update facing
       }
     },
-    [appendLog]
+    [appendLog, report]
   );
 
   const handleSwitchTarget = React.useCallback(() => {
@@ -304,17 +371,19 @@ export default function App() {
       }
 
       if (outcome.status === 'dry') {
+        report('dry');
         soundEngine.playDryCrack();
-        setDryPulse({ tipPos: outcome.tipPos, key: Date.now() });
+        setDryPulse({ zoneId: outcome.zoneId, tipPos: outcome.tipPos, key: Date.now() });
         return false;
       }
 
       if (outcome.status === 'blocked' && !isContinuation) {
+        report('blocked');
         soundEngine.playBlocked();
       }
       return false;
     },
-    [appendLog]
+    [appendLog, report]
   );
 
   const executeRetractStep = React.useCallback(
@@ -335,15 +404,14 @@ export default function App() {
       }
       return false;
     },
-    [appendLog]
+    [appendLog, report]
   );
 
   const startHoldGrow = React.useCallback(() => {
     if (holdActiveRef.current === 'grow') return;
     stopHold();
     const rootId =
-      targetRef.current ??
-      pickPreferredTarget(levelRef.current, stateRef.current, modeRef.current, null);
+      targetRef.current ?? pickPreferredTarget(levelRef.current, stateRef.current, modeRef.current, null);
     if (!rootId) return;
 
     holdActiveRef.current = 'grow';
@@ -366,8 +434,7 @@ export default function App() {
     if (holdActiveRef.current === 'retract') return;
     stopHold();
     const rootId =
-      targetRef.current ??
-      pickPreferredTarget(levelRef.current, stateRef.current, modeRef.current, null);
+      targetRef.current ?? pickPreferredTarget(levelRef.current, stateRef.current, modeRef.current, null);
     if (!rootId) return;
 
     holdActiveRef.current = 'retract';
@@ -387,9 +454,29 @@ export default function App() {
     }, 200);
   }, [executeRetractStep, stopHold]);
 
-  // Keyboard bindings
+  // Dismiss quick audio controls without consuming the next game action.
+  React.useEffect(() => {
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !soundPanel.current?.contains(event.target)) {
+        setSoundOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+    };
+  }, []);
+
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (soundOpen && e.key === 'Escape') {
+        e.preventDefault();
+        setSoundOpen(false);
+        stage.current?.focus({ preventScroll: true });
+        return;
+      }
       if (menu) return; // Native modal handles Escape and focus.
       if (e.key === 'F2' || e.key === 'Escape') {
         e.preventDefault();
@@ -401,10 +488,10 @@ export default function App() {
         }
         return;
       }
-      if (e.target instanceof HTMLElement && e.target.closest('select, input, [role="separator"]'))
-        return;
+      if (e.target instanceof HTMLElement && e.target.closest('select, input, [role="separator"]')) return;
       if (e.key === 'Tab' && (e.shiftKey || e.target instanceof HTMLButtonElement)) return;
       if (e.key === 'Shift') {
+        if (!e.repeat && retractionPreview) report('preview');
         setShowRetractPreview(true);
         return;
       }
@@ -488,12 +575,15 @@ export default function App() {
     };
   }, [
     menu,
+    soundOpen,
     handleMove,
     handleReset,
     handleSwitchTarget,
     handleUndo,
     levelIdx,
     loadLevel,
+    report,
+    retractionPreview,
     startHoldGrow,
     startHoldRetract,
     stopHold,
@@ -506,6 +596,32 @@ export default function App() {
     soundEngine.setMuted(next);
   };
 
+  const volumeControls = (
+    <div className="sound">
+      <button
+        onClick={toggleMute}
+        aria-label={muted || !volume ? 'Activer le son' : 'Couper le son'}
+      >
+        {muted || !volume ? <VolumeX /> : <Volume2 />}
+      </button>
+      <input
+        type="range"
+        aria-label="Volume général"
+        min="0"
+        max="100"
+        value={muted ? 0 : volume}
+        onChange={(e) => {
+          if (muted) {
+            setMuted(false);
+            soundEngine.setMuted(false);
+          }
+          setVolume(e.currentTarget.valueAsNumber);
+        }}
+      />
+      <output>{muted ? 0 : volume} %</output>
+    </div>
+  );
+
   const targetableIds = getTargetableRootIds(level, state, mode);
   const activeTarget = selectedTargetId
     ? (level.roots.find((r) => r.id === selectedTargetId) ?? null)
@@ -513,13 +629,6 @@ export default function App() {
   const activeLen = activeTarget ? (state.rootLengths[activeTarget.id] ?? 0) : 0;
   const canGrowTarget = Boolean(activeTarget && activeLen < activeTarget.path.length);
   const canRetractTarget = Boolean(activeTarget && activeLen > 0);
-
-  const retractionPreview = React.useMemo(
-    () => getRetractionPreview(level, state, selectedTargetId),
-    [level, state, selectedTargetId]
-  );
-
-  const softLocked = React.useMemo(() => isSoftLocked(level, state, mode), [level, state, mode]);
 
   const currentChapter = React.useMemo(() => getChapterForLevel(level.id), [level.id]);
   const nextLevel = levelIdx < LEVELS.length - 1 ? LEVELS[levelIdx + 1] : null;
@@ -589,6 +698,10 @@ export default function App() {
       <main className="player">
         <div className="stage" ref={stage} tabIndex={-1}>
           <GameCanvas
+            gesture={event.action}
+            firstSteps={prompt.instruction==='← → · Rejoins la graine'}
+            thought={prompt.thought}
+            highlight={prompt.seed}
             season={season}
             level={level}
             state={state}
@@ -600,7 +713,10 @@ export default function App() {
             showSeedLabels={drawerOpen}
             grid={drawerOpen && grid}
             coords={drawerOpen && coords}
-            onSelectTarget={(id) => setSelectedTargetId(id)}
+            onSelectTarget={(id) => {
+              if (id !== selectedTargetId) report('switch_target');
+              setSelectedTargetId(id);
+            }}
             onStepDirection={handleMove}
             onInspectMechanism={setInspectedMechanism}
           />
@@ -665,6 +781,20 @@ export default function App() {
         </div>
 
         <div className="hud">
+          <div ref={soundPanel} className="quick-sound">
+            <button
+              aria-label="Régler le son"
+              title={`Volume · ${muted ? 0 : volume} %`}
+              aria-expanded={soundOpen}
+              onClick={() => {
+                if (soundOpen) stage.current?.focus({ preventScroll: true });
+                setSoundOpen(!soundOpen);
+              }}
+            >
+              {muted || !volume ? <VolumeX /> : <Volume2 />}
+            </button>
+            {soundOpen && volumeControls}
+          </div>
           {document.fullscreenEnabled && (
             <button
               aria-label={fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
@@ -678,8 +808,18 @@ export default function App() {
           </button>
         </div>
         {!won && (
-          <div key={level.id} className="story">
+          <div key={level.id} className="story" hidden={Boolean(prompt.thought)}>
             {story}
+          </div>
+        )}
+        {!notice && !inspectedMechanism && prompt.instruction && (
+          <div
+            key={prompt.instruction}
+            className="lesson"
+            role="status"
+            style={{ animationDelay: (prompt.delay ?? 0) + 'ms' }}
+          >
+            {prompt.instruction}
           </div>
         )}
         {(notice || inspectedMechanism) && (
@@ -689,6 +829,7 @@ export default function App() {
         )}
         <nav
           className="bar"
+          ref={controls}
           aria-label="Commandes"
           onPointerDownCapture={(event) => {
             // Keep Tab bound to the game after a pointer click, without trapping keyboard focus.
@@ -708,7 +849,7 @@ export default function App() {
           </button>
           <button
             disabled={!canGrowTarget || won}
-            className="mint"
+            className={level.index===1 && prompt.seed && prompt.button!=='Faire pousser' ? undefined : 'mint'}
             aria-label="Faire pousser"
             title="Maintenir pour faire pousser (↑ / W)"
             onPointerDown={(e) => {
@@ -766,7 +907,10 @@ export default function App() {
             aria-label="Aperçu"
             title="Aperçu de rétraction (Maj)"
             disabled={!canRetractTarget}
-            onPointerDown={() => setShowRetractPreview(true)}
+            onPointerDown={() => {
+              report('preview');
+              setShowRetractPreview(true);
+            }}
             onPointerUp={() => setShowRetractPreview(false)}
             onPointerCancel={() => setShowRetractPreview(false)}
             onPointerLeave={() => setShowRetractPreview(false)}
@@ -837,7 +981,19 @@ export default function App() {
         </p>
         {menu === 'help' ? (
           <>
-            <p>{roomHints[level.index] ?? currentChapter.newElement}</p>
+            <p>
+              {level.index === 1
+                ? 'La plante peut te soulever si tu es sur la graine.'
+                : level.index === 2
+                  ? 'Rétracter rend les gouttes à la réserve. Annuler revient au geste précédent.'
+                  : (roomHints[level.index] ?? currentChapter.newElement)}
+            </p>
+            <button onClick={requestHint}>Révéler le prochain geste</button>
+            {answer && (
+              <p role="status" className="text-teal-200">
+                {answer}
+              </p>
+            )}
             <p>
               Déplacement · ← → ou A D<br />
               Faire pousser · ↑ ou W<br />
@@ -868,29 +1024,7 @@ export default function App() {
                 Aller à la salle {LEVELS[destination].index}
               </button>
             )}
-            <div className="sound">
-              <button
-                onClick={toggleMute}
-                aria-label={muted || !volume ? 'Activer le son' : 'Couper le son'}
-              >
-                {muted || !volume ? <VolumeX /> : <Volume2 />}
-              </button>
-              <input
-                type="range"
-                aria-label="Volume général"
-                min="0"
-                max="100"
-                value={muted ? 0 : volume}
-                onChange={(e) => {
-                  if (muted) {
-                    setMuted(false);
-                    soundEngine.setMuted(false);
-                  }
-                  setVolume(e.currentTarget.valueAsNumber);
-                }}
-              />
-              {muted ? 0 : volume} %
-            </div>
+            {volumeControls}
             <button onClick={() => setMenu('help')}>Aide et commandes</button>
             <button
               onClick={() => {
