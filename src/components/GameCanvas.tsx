@@ -3,6 +3,7 @@ import { Materials, Fracture, Kernel, MovableStone } from './RuinArt';
 import React from 'react';
 import { Cliff, Geology } from './Cliff';
 import { PaperEveil, PaperExit, PaperGuide, PaperSeed, PaperShoot, PaperTrail } from './PaperEveil';
+import { PaperWorld, PaperBranch, PaperPassage } from './PaperWorld';
 import { ChapterPaper, PaperGate, PaperSwitch, PaperThorns, PaperVein } from './ChapterPaper';
 import { Landscape } from '../scene/Landscape';
 import {
@@ -474,10 +475,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret);
   const { phase, timing } = useAwakening(level, state);
   const sprouts = useSprouts(level, state);
-  const paper = chapter === 1 && level.index >= 1 && level.index <= 4 &&
+  const paper = level.index >= 1 &&
     new URLSearchParams(window.location.search).get('art') !== 'classic';
+  const compact = paper && level.index > 4;
   const Shoot: React.ComponentType<React.ComponentProps<typeof PlantSegment> & { first?: boolean }> =
-    paper ? PaperShoot : PlantSegment;
+    compact ? PaperBranch : paper ? PaperShoot : PlantSegment;
   const asleep = phase === 'endormie' || phase === 'arrivee';
   const waking = phase === 'onde';
 
@@ -660,6 +662,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         {paper && <g transform={`translate(${PAD_X} ${PAD_Y})`}>
           {level.index === 1 ? <PaperEveil dry={asleep || waterStatus[level.zones[0].id].remainingDrops === 0}
             warning={Boolean(showRetractPreview && retractionPreview)}/> :
+            compact ? <PaperWorld level={level} chapter={chapter} cell={CELL}
+              dry={level.zones.filter(z => asleep || waterStatus[z.id].remainingDrops === 0).map(z => z.id)}
+              warning={showRetractPreview ? retractionPreview?.zoneId : undefined}/> :
             <ChapterPaper room={level.index} width={level.width * CELL} height={level.height * CELL}
               dry={asleep || waterStatus[level.zones[0].id].remainingDrops === 0}
               warning={Boolean(showRetractPreview && retractionPreview)}/>}
@@ -709,7 +714,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     y={top}
                     width={CELL}
                     height={CELL}
-                    fill={paper ? 'transparent' : tint}
+                    fill={paper && level.zones.length===1 ? 'transparent' : tint}
                     stroke="none"
                     strokeWidth={1}
                     onClick={() => {
@@ -807,7 +812,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               >
                 <title>Dalle fendue : elle tombe dès qu’on la quitte</title>
                 <g transform={`translate(${left} ${top})`}>
-                  <Fracture/>
+                  <Fracture paper={compact}/>
                 </g>
               </g>
             </g>
@@ -835,7 +840,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const isWarning =
             showRetractPreview && retractionPreview?.closingDoorIds.includes(door.id);
           if (paper) return <PaperVein key={door.id} x={pPx.cx} y={pPx.cy}
-            dx={dx} dy={dy} active={open} warning={isWarning} hovered={isHovered}/>;
+            dx={dx} dy={dy} compact={compact} active={open} warning={isWarning} hovered={isHovered}/>;
           const baseColor =
             plate.type === 'held'
               ? '#5EEAD4'
@@ -872,7 +877,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             return (
               <g key={`exit-${x}-${y}`}>
                 <title>Sortie ouverte — amener la lutine ici</title>
-                {paper ? <PaperExit left={left} top={top} lit={state.creaturePos.y === y}/> :
+                {compact ? <g transform={`translate(${left+11.2} ${top+29.68}) scale(.6 .47)`}>
+                  <PaperExit left={0} top={0} lit={state.creaturePos.y === y}/>
+                </g> : paper ? <PaperExit left={left} top={top} lit={state.creaturePos.y === y}/> :
                   <Gateway season={season} left={left} top={top} exit open />}
               </g>
             );
@@ -1037,7 +1044,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 onMouseEnter={handleEnter} onMouseLeave={handleLeave}
                 onPointerDown={handleEnter} onPointerUp={handleLeave} onPointerCancel={handleLeave}>
                 <title>{inspectText}</title>
-                {paper ? <PaperSwitch mount={mount} active={active} hovered={isHovered} warning={blinking}/> : <>
+                {paper ? <PaperSwitch glyph={compact ? plate.glyph : undefined} latch={latch} mount={mount} active={active} hovered={isHovered} warning={blinking}/> : <>
                 {/* Support fixé au rocher le plus proche, derrière le bouton. */}
                 <g transform={`rotate(${mount.angle})`}>
                   <path d={`M-5 0V${mount.length}H5V0`} fill="#73472b" stroke="#282437" strokeWidth="2"/>
@@ -1068,7 +1075,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 )}
                 <path transform={`translate(${left} ${top})`} d="M2 56Q5 44 28 44T54 56Z" fill="#613520"/>
                 <g style={{ transform: `translate(${left}px, ${padTop}px)`, transition: 'transform 120ms ease' }}>
-                  <path d="M3 9Q6 -6 28 -6T53 9Z" fill="url(#brass)" stroke="#69321c" strokeWidth="2"/>
+                  <path d={compact ? "M3 9L9 -4L44 -6L53 9Z" : "M3 9Q6 -6 28 -6T53 9Z"} fill={compact ? "url(#eveil-door)" : "url(#brass)"} stroke="#69321c" strokeWidth="2"/>
                   <GlyphShape glyph={plate.glyph} cx={28} cy={2} size={5} stroke={active ? '#fff7bf' : '#592917'} fill={active ? '#fff49c' : '#673418'}/>
                 </g>
               </g>
@@ -1126,6 +1133,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   })}
                 <circle cx={cx} cy={cy} r="19" fill={active ? '#915325' : '#273937'} stroke={strokeCol} strokeWidth="3"/>
                 <circle cx={cx} cy={cy} r="16.5" fill="none" stroke="url(#brass)" strokeWidth="2"/>
+                {compact && <circle cx={cx} cy={cy} r="17" fill="url(#eveil-fibres)" filter="url(#eveil-cast)"/>}
                 {/* Top Droplet Gauge: filled in zone color while basin > 0; hollow & crossed when 0 */}
                 <g transform={`translate(${cx}, ${top + 19}) scale(1.15)`}>
                   <path
@@ -1213,7 +1221,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           return (
             <g key={door.id} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
               <title>{doorTitle}</title>
-              {paper ? <PaperGate left={left} top={top} active={open} hovered={isHovered} warning={blinkingClose}/> :
+              {compact ? isFinalExit ?
+                <g transform={`translate(${left+11.2} ${top+29.68}) scale(.6 .47)`}>
+                  <PaperGate left={0} top={0} glyph={door.glyph} active={open} hovered={isHovered} warning={blinkingClose}/>
+                </g> :
+                <PaperPassage left={left} top={top} glyph={door.glyph} open={open} hovered={isHovered} warning={blinkingClose}/> :
+              paper ? <PaperGate left={left} top={top} active={open} hovered={isHovered} warning={blinkingClose}/> :
               <Gateway season={season} left={left} top={top} exit={isFinalExit} open={open} glyph={door.glyph}
                 hovered={isHovered} warning={blinkingClose} />}
             </g>
@@ -1270,6 +1283,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   {paper ? (
                     <g transform={`rotate(${root.path[0] ? Math.atan2(root.path[0].x - root.seedPos.x,
                       root.path[0].y - root.seedPos.y) * 180 / Math.PI : 0})`}>
+                      {root.isGraft && <path d="M-14 -2L0 -16L14 -2L0 15Z" stroke="#fff1ce" strokeDasharray={graftFed ? undefined : '3 3'}
+                        fill={graftFed ? '#a85698' : '#584363'} strokeWidth="1.6"/>}
+                      {root.twinId && <path d="M-2 13a5 5 0 1 1 -10 0a5 5 0 1 1 10 0H2a5 5 0 1 1 10 0a5 5 0 1 1 -10 0"
+                        stroke="#ffeeb6" strokeWidth="2" fill="#61456a"/>}
                       <PaperSeed growing={len > 0} selected={isSelected && len === 0} awake={!asleep} accent={seedWater.bright}/>
                     </g>
                   ) :
@@ -1420,7 +1437,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 transition: 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
               }}
             >
-              <MovableStone water={isWater} warning={Boolean(willFall)}/>
+              <MovableStone paper={compact} water={isWater} warning={Boolean(willFall)}/>
               {willFall && (
                 <path
                   d={`M ${CELL / 2} ${CELL - 15} L ${CELL / 2} ${CELL - 5} M ${CELL / 2 - 4} ${CELL - 9} L ${CELL / 2} ${CELL - 5} L ${CELL / 2 + 4} ${CELL - 9}`}
@@ -1445,7 +1462,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const blinking =
             showRetractPreview &&
             retractionPreview?.deactivatingPlateIds.includes(plate.id);
-          if (paper) return <g key={plate.id} pointerEvents="none" transform={`translate(${left+CELL-9} ${top+10})`}>
+          if (paper && !compact) return <g key={plate.id} pointerEvents="none" transform={`translate(${left+CELL-9} ${top+10})`}>
             <path d="M0 -9L8 0 0 9 -8 0Z" fill={blinking ? '#ff7562' : active ? '#6debd0' : '#126457'} stroke="#153435" strokeWidth="2"/>
           </g>;
           const badgeColor = blinking
@@ -1542,7 +1559,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           {[0,1,2].map(i=><circle key={i} className="falling-dust" cx={i*6} r={3-i*.6} fill="#f3c88a" style={{animationDelay:i*.18+'s'}}/>)}
         </g>}
         <Bruine
-          paper={paper}
+          paper={paper} compact={compact}
           key={level.id}
           left={creaturePx.left}
           top={creaturePx.top}
@@ -1564,7 +1581,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         </g>}
         {thought && <foreignObject key={thought} pointerEvents="none"
           x={Math.max(4,Math.min(svgWidth-272,creaturePx.cx-134))}
-          y={paper ? Math.max(4, creaturePx.top - 116)
+          y={paper && !compact ? Math.max(4, creaturePx.top - 116)
             : level.index===5 ? creaturePx.top+CELL*2+3 : creaturePx.top>104 ? creaturePx.top-60 : creaturePx.top+CELL+6} width={268} height={76}>
           <div className="thought">{thought}</div>
         </foreignObject>}
