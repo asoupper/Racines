@@ -1,0 +1,82 @@
+import React from 'react';
+import { getWaterStatus, getZoneAt } from '../engine/rules';
+import type { GameState, LevelDef, Point } from '../engine/types';
+
+type Props = {
+  level: LevelDef;
+  state: GameState;
+  kind: string;
+  center: (p: Point) => { cx: number; cy: number };
+};
+
+// Work in CSS pixels: the single reserve is outside the board's SVG, while
+// multizone reserves move with the grid. Read the transforms only on a change.
+export function WaterFlow({ level, state, kind, center }: Props) {
+  const layer = React.useRef<HTMLDivElement>(null);
+  const previous = React.useRef({ level, state });
+  React.useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = { level, state };
+    if (kind === 'undo' || kind === 'reset') layer.current?.replaceChildren();
+    if (
+      before.level !== level ||
+      state === before.state ||
+      (kind !== 'grow' && kind !== 'retract') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const host = layer.current!;
+    const board = host.parentElement!;
+    const matrix = board.querySelector<SVGSVGElement>('svg.puzzle')?.getScreenCTM();
+    if (!matrix) return;
+    const rect = host.getBoundingClientRect();
+    const status = getWaterStatus(level, before.state);
+    const point = (p: Point) => {
+      const { cx, cy } = center(p);
+      return new DOMPoint(cx, cy).matrixTransform(matrix);
+    };
+    const slots = board.querySelectorAll<SVGGElement>('[data-reservoir]');
+    for (const root of level.roots) {
+      const from = before.state.rootLengths[root.id] ?? 0;
+      const to = state.rootLengths[root.id] ?? 0;
+      const grow = to > from;
+      for (let i = from; i !== to; i += grow ? 1 : -1) {
+        const segment = grow ? i : i - 1;
+        const zone = getZoneAt(level, root.path[segment].x, root.path[segment].y);
+        const reservoir = Array.from(slots).find((slot) => slot.dataset.reservoir === zone);
+        const index = grow ? --status[zone].remainingDrops : status[zone].remainingDrops++;
+        const slot = reservoir?.querySelector<SVGGElement>('[data-slot="' + index + '"]')?.getScreenCTM();
+        if (!slot || !reservoir) continue;
+        const source = new DOMPoint(slot.e, slot.f);
+        const seed = point(root.seedPos);
+        const path = [
+          source,
+          new DOMPoint((source.x + seed.x) / 2, Math.min(source.y, seed.y) - 10),
+          seed,
+          ...root.path.slice(0, segment + 1).map(point),
+        ];
+        if (!grow) path.reverse();
+        const bead = document.createElement('i');
+        bead.className = 'water-bead';
+        bead.style.color = getComputedStyle(reservoir).color;
+        host.append(bead);
+        const flight = bead.animate(
+          path.map(({ x, y }, j) => ({
+            transform:
+              'translate(' +
+              (x - rect.left) +
+              'px,' +
+              (y - rect.top) +
+              'px) scale(' +
+              (j === 0 || j === path.length - 1 ? 0.45 : 1) +
+              ')',
+            opacity: j === path.length - 1 ? 0 : 1,
+          })),
+          { duration: Math.min(730, 385 + segment * 48), easing: 'ease-in-out' }
+        );
+        flight.onfinish = flight.oncancel = () => bead.remove();
+      }
+    }
+  }, [level, state, kind, center]);
+  return <div className="water-flow" ref={layer} aria-hidden="true" />;
+}
