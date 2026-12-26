@@ -72,8 +72,19 @@
     25% { opacity: 1 }
     to { transform: translateY(0) scaleX(1) }
   }
+  @keyframes eveil-drop {
+    from { transform: translateY(-26px) scaleX(.2); opacity: 0 }
+    to { transform: none; opacity: 1 }
+  }
+  @keyframes eveil-span {
+    from { transform: scaleX(0); opacity: 0 }
+    to { transform: scaleX(1); opacity: 1 }
+  }
   .eveil-shoot.plant-open .plant-pad { animation: eveil-lift 180ms ease-in-out both }
   .eveil-shoot.plant-close .plant-pad { animation: eveil-lift 180ms ease-in-out reverse both }
+  .eveil-shoot[data-growth="down"] .plant-pad { animation-name: eveil-drop }
+  .eveil-shoot[data-growth="across"] .plant-pad { animation-name: eveil-span; transform-origin: -28px 0 }
+  .eveil-shoot[data-growth="left"] .plant-pad { animation-name: eveil-span; transform-origin: 28px 0 }
   .eveil-shoot.plant-open .plant-stem { animation-duration: 180ms; animation-timing-function: ease-in-out }
   .eveil-shoot.plant-close .plant-stem { animation-duration: 235ms }
 
@@ -89,5 +100,6 @@
 @media (prefers-reduced-motion: reduce) {
   .puzzle[data-art="papier"] [data-pose],
   .puzzle[data-art="papier"] [data-pose] * { animation: none !important; transition: none !important }
+  .puzzle[data-art="papier"] .paper-door, .puzzle[data-art="papier"] .paper-switch { transition: none !important }
   .eveil-shoot.plant-close, .eveil-sap, .eveil-dust { display: none }
 }
