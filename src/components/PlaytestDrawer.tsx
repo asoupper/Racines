@@ -1,6 +1,8 @@
 import React from 'react';
-import { X, Play, RotateCcw, Copy, Check } from 'lucide-react';
-import { createInitialState } from '../engine/rules';
+import { X, FlaskConical, PanelRight, PanelBottom } from 'lucide-react';
+import { LEVELS, CHAPTERS, getChapterForLevel } from '../engine/levels';
+import { getWaterStatus } from '../engine/rules';
+import { GameState } from '../engine/types';
 import { solveFromState, SolveResult, SolverStep } from '../engine/solver';
 import { ActionLogEntry, ControlMode, LevelDef } from '../engine/types';
 import { RoomStats } from '../progress';
@@ -25,258 +27,283 @@ function formatSolverPath(steps: SolverStep[]): string {
   return parts.join(' · ');
 }
 
-interface PlaytestDrawerProps {
-  open: boolean;
-  onClose: () => void;
+interface SelectorProps {
   level: LevelDef;
-  mode: ControlMode;
-  onChangeMode: (mode: ControlMode) => void;
   roomStats: Record<string, RoomStats>;
-  logs: ActionLogEntry[];
-  onClearLogs: () => void;
+  loadLevel: (index: number) => void;
 }
 
-export const PlaytestDrawer: React.FC<PlaytestDrawerProps> = ({
-  open,
-  onClose,
-  level,
-  mode,
-  onChangeMode,
-  roomStats,
-  logs,
-  onClearLogs,
-}) => {
-  const [solverResults, setSolverResults] = React.useState<{
-    halo: SolveResult;
-    global: SolveResult;
-  } | null>(null);
-  const [copied, setCopied] = React.useState(false);
-
-  React.useEffect(() => {
-    setSolverResults(null);
-  }, [level.id]);
-
-  if (!open) return null;
-
-  const runSolver = () => {
-    const initial = createInitialState(level);
-    const halo = solveFromState(level, initial, 'halo', 50000);
-    const global = solveFromState(level, initial, 'global', 50000);
-    setSolverResults({ halo, global });
-  };
-
-  const handleCopyLogs = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        JSON.stringify({ roomStats, logs }, null, 2)
-      );
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
-
-  const currentStats = roomStats[level.id] ?? {
-    elapsedMs: 0,
-    undos: 0,
-    resets: 0,
-    solved: false,
-  };
-
+export function RoomSelect({ level, roomStats, loadLevel }: SelectorProps) {
+  const chapter = getChapterForLevel(level.id);
+  const index = LEVELS.indexOf(level);
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
-      <aside
-        className="w-full max-w-md h-full bg-[#171C20] border-l border-white/10 p-6 overflow-y-auto flex flex-col gap-6"
-        onClick={(e) => e.stopPropagation()}
-        aria-label="Outils de test et solveur"
+    <div className="room-select">
+      <select
+        aria-label="Chapitre"
+        value={chapter.id}
+        onChange={(e) => {
+          const first = CHAPTERS.find((c) => c.id === e.target.value)?.levelIds[0];
+          const idx = LEVELS.findIndex((l) => l.id === first);
+          if (idx >= 0) loadLevel(idx);
+        }}
       >
-        <div className="flex items-center justify-between border-b border-white/8 pb-4">
-          <div>
-            <h2 className="text-lg font-medium text-[#EDE7DC]">
-              Protocole de test & solveur
-            </h2>
-            <p className="text-xs text-[#9CA3AF] mt-0.5">
-              Salle {level.index} · {level.title}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-lg text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6 transition-colors cursor-pointer"
-            aria-label="Fermer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Control mode switch for Risk 1 evaluation */}
-        <section className="flex flex-col gap-2.5">
-          <h3 className="text-sm font-medium text-[#EDE7DC]">
-            Variante de commande (Risque 1)
-          </h3>
-          <p className="text-xs text-[#9CA3AF] leading-relaxed">
-            Compare la portée locale au corps (halo de 2 cases) avec la commande globale à distance.
-          </p>
-          <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#111518] rounded-lg border border-white/8">
-            <button
-              type="button"
-              onClick={() => onChangeMode('halo')}
-              className={`px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                mode === 'halo'
-                  ? 'bg-[#264645] text-[#EDE7DC]'
-                  : 'text-[#9CA3AF] hover:text-[#EDE7DC]'
-              }`}
-            >
-              Halo (2 cases)
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeMode('global')}
-              className={`px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                mode === 'global'
-                  ? 'bg-[#6C4725] text-[#EDE7DC]'
-                  : 'text-[#9CA3AF] hover:text-[#EDE7DC]'
-              }`}
-            >
-              Commande globale
-            </button>
-          </div>
-        </section>
-
-        {/* Exhaustive BFS Solver */}
-        <section className="flex flex-col gap-3 border-t border-white/8 pt-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-[#EDE7DC]">
-              Solveur exhaustif
-            </h3>
-            <button
-              type="button"
-              onClick={runSolver}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#EDE7DC] text-[#111518] hover:bg-white transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5" />
-              Vérifier la salle
-            </button>
-          </div>
-
-          {solverResults && (
-            <div className="flex flex-col gap-3 text-xs">
-              <div className="p-3 rounded-lg bg-[#111518] border border-white/8 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[#9CA3AF]">Halo (2 cases)</span>
-                  <span className="font-mono tabular-nums text-[#5EEAD4]">
-                    {solverResults.halo.solvable
-                      ? `${solverResults.halo.minSteps} actions · ${solverResults.halo.exploredStates} états`
-                      : 'Insoluble'}
-                  </span>
-                </div>
-                {solverResults.halo.solvable && (
-                  <p className="font-mono text-[11px] text-[#D6C6A5] leading-relaxed break-words">
-                    {formatSolverPath(solverResults.halo.path)}
-                  </p>
-                )}
-              </div>
-
-              <div className="p-3 rounded-lg bg-[#111518] border border-white/8 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[#9CA3AF]">Commande globale</span>
-                  <span className="font-mono tabular-nums text-[#FCD34D]">
-                    {solverResults.global.solvable
-                      ? `${solverResults.global.minSteps} actions · ${solverResults.global.exploredStates} états`
-                      : 'Insoluble'}
-                  </span>
-                </div>
-                {solverResults.global.solvable && (
-                  <p className="font-mono text-[11px] text-[#D6C6A5] leading-relaxed break-words">
-                    {formatSolverPath(solverResults.global.path)}
-                  </p>
-                )}
-              </div>
-
-              <p className="text-[11px] text-[#9CA3AF] leading-relaxed">
-                Légende : <span className="text-[#D6C6A5] font-mono">A, B, C…</span> = graines (affichées sur la grille tant que ce panneau est ouvert) ·{' '}
-                <span className="text-[#5EEAD4] font-mono">+</span> = pousser ·{' '}
-                <span className="text-[#F87171] font-mono">-</span> = rétracter ·{' '}
-                <span className="text-[#D6C6A5] font-mono">← / →</span> = marcher ·{' '}
-                <span className="text-[#D6C6A5] font-mono">×N</span> = nombre de segments ou de pas.
-              </p>
-            </div>
+        {CHAPTERS.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.roman} · {c.title}
+          </option>
+        ))}
+      </select>
+      <div>
+        <button aria-label="Salle précédente" disabled={!index} onClick={() => loadLevel(index - 1)}>
+          ‹
+        </button>
+        <select aria-label="Salle" value={index} onChange={(e) => loadLevel(+e.target.value)}>
+          {LEVELS.map(
+            (l, i) =>
+              chapter.levelIds.includes(l.id) && (
+                <option value={i} key={l.id}>
+                  {l.index} · {l.title}
+                  {roomStats[l.id]?.solved ? ' ✓' : ''}
+                </option>
+              )
           )}
-        </section>
-
-        {/* Session Telemetry Log */}
-        <section className="flex flex-col gap-3 border-t border-white/8 pt-5 flex-1 min-h-0">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-[#EDE7DC]">
-              Journal de session
-            </h3>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleCopyLogs}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md text-[#D6C6A5] hover:bg-white/6 transition-colors cursor-pointer"
-              >
-                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? 'Copié' : 'Copier'}
-              </button>
-              <button
-                type="button"
-                onClick={onClearLogs}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md text-[#9CA3AF] hover:text-[#EDE7DC] hover:bg-white/6 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Vider
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 text-xs p-3 rounded-lg bg-[#111518] border border-white/8">
-            <div>
-              <div className="text-[#9CA3AF]">Temps</div>
-              <div className="font-mono tabular-nums text-[#EDE7DC] mt-0.5">
-                {(currentStats.elapsedMs / 1000).toFixed(1)} s
-              </div>
-            </div>
-            <div>
-              <div className="text-[#9CA3AF]">Retours</div>
-              <div className="font-mono tabular-nums text-[#EDE7DC] mt-0.5">
-                {currentStats.undos}
-              </div>
-            </div>
-            <div>
-              <div className="text-[#9CA3AF]">Remises à zéro</div>
-              <div className="font-mono tabular-nums text-[#EDE7DC] mt-0.5">
-                {currentStats.resets}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 min-h-[160px] max-h-64 overflow-y-auto rounded-lg bg-[#111518] border border-white/8 p-3 font-mono text-[11px] text-[#9CA3AF] flex flex-col gap-1">
-            {logs.length === 0 ? (
-              <span>Aucune action enregistrée.</span>
-            ) : (
-              logs
-                .slice(-50)
-                .reverse()
-                .map((entry, idx) => (
-                  <div key={idx} className="flex items-center justify-between gap-2">
-                    <span className="text-[#D6C6A5]">
-                      {entry.levelId} · {entry.action}
-                      {entry.detail ? ` (${entry.detail})` : ''}
-                    </span>
-                    <span className="tabular-nums opacity-60">
-                      {entry.mode}
-                    </span>
-                  </div>
-                ))
-            )}
-          </div>
-        </section>
-      </aside>
+        </select>
+        <button
+          aria-label="Salle suivante"
+          disabled={index === LEVELS.length - 1}
+          onClick={() => loadLevel(index + 1)}
+        >
+          ›
+        </button>
+      </div>
     </div>
   );
-};
+}
+
+interface Props extends SelectorProps {
+  open: boolean;
+  onClose: () => void;
+  state: GameState;
+  mode: ControlMode;
+  onChangeMode: (mode: ControlMode) => void;
+  logs: ActionLogEntry[];
+  onClearLogs: () => void;
+  grid: boolean;
+  coords: boolean;
+  setGrid: (value: boolean) => void;
+  setCoords: (value: boolean) => void;
+  playStep: (step: SolverStep) => void;
+}
+
+const tabs = ['Salle', 'Solveur', 'État', 'Journal', 'Affichage'];
+const storageKey = 'racines.dock.v1';
+function initialDock() {
+  const defaults = { bottom: false, width: 330, height: 200 };
+  try {
+    const data = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (Number.isFinite(data?.width) && Number.isFinite(data?.height)) {
+      return { bottom: !!data.bottom, width: Number(data.width), height: Number(data.height) };
+    }
+  } catch {
+    /* Session privée */
+  }
+  return defaults;
+}
+
+export function PlaytestDrawer(props: Props) {
+  const { open, level, state, mode, roomStats, logs, onClose } = props;
+  const [dock, setDock] = React.useState(initialDock);
+  const [tab, setTab] = React.useState(tabs[0]);
+  const [copy, setCopy] = React.useState('Copier');
+  const [result, setResult] = React.useState<Record<ControlMode, SolveResult> | null>(null);
+  React.useEffect(() => {
+    setResult(null);
+  }, [level, state]);
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(dock));
+    } catch {
+      /* Session privée */
+    }
+  }, [dock]);
+  const [narrow, setNarrow] = React.useState(() => window.innerWidth < 810);
+  React.useEffect(() => {
+    const sync = () => setNarrow(window.innerWidth < 810);
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
+  if (!open) return null;
+  const bottom = narrow || dock.bottom;
+  const size = bottom ? dock.height : dock.width;
+  function resize(value: number) {
+    const limit = (bottom ? innerHeight : innerWidth) * 0.55;
+    setDock({
+      ...dock,
+      [bottom ? 'height' : 'width']: Math.round(Math.min(limit, Math.max(bottom ? 140 : 300, value))),
+    });
+  }
+
+  function calculate() {
+    setResult({
+      halo: solveFromState(level, state, 'halo', 50000),
+      global: solveFromState(level, state, 'global', 50000),
+    });
+  }
+
+  async function copyLogs() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify({ roomStats, logs }, null, 2));
+      setCopy('Copié');
+    } catch {
+      setCopy('Copie impossible');
+    }
+    setTimeout(() => setCopy('Copier'), 1800);
+  }
+
+  const stats = roomStats[level.id];
+  const first = result?.[mode].path[0];
+  return (
+    <aside
+      className={bottom ? 'dock bottom' : 'dock right'}
+      aria-label="Debug"
+      style={{ flexBasis: size }}
+    >
+      <div
+        className="grip"
+        role="separator"
+        aria-label="Dimension du panneau"
+        tabIndex={0}
+        aria-orientation={bottom ? 'horizontal' : 'vertical'}
+        aria-valuenow={size}
+        aria-valuemax={bottom ? innerHeight : innerWidth}
+        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId))
+            resize(bottom ? innerHeight - e.clientY : innerWidth - e.clientX);
+        }}
+        onKeyDown={(e) => {
+          if (!e.key.startsWith('Arrow')) return;
+          e.preventDefault();
+          resize(size + (['ArrowUp', 'ArrowLeft'].includes(e.key) ? 20 : -20));
+        }}
+      />
+      <header>
+        <FlaskConical color="#f4ae51" />
+        <strong>DEBUG</strong>
+        {!narrow && (
+          <button
+            aria-label={bottom ? 'Ancrer à droite' : 'Ancrer en bas'}
+            title={bottom ? 'Ancrer à droite' : 'Ancrer en bas'}
+            onClick={() => setDock({ ...dock, bottom: !bottom })}
+          >
+            {bottom ? <PanelRight /> : <PanelBottom />}
+          </button>
+        )}
+        <button aria-label="Fermer le debug" onClick={onClose}>
+          <kbd>F2</kbd>
+          <X />
+        </button>
+      </header>
+      <nav aria-label="Outils de test">
+        {tabs.map((t) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+            {t}
+          </button>
+        ))}
+      </nav>
+      <section key={tab}>
+        {tab === 'Salle' && (
+          <>
+            <RoomSelect {...props} />
+            <select
+              aria-label="Portée"
+              value={mode}
+              onChange={(e) => props.onChangeMode(e.target.value as ControlMode)}
+            >
+              <option value="halo">Halo · 2 cases</option>
+              <option value="global">Commande globale</option>
+            </select>
+          </>
+        )}
+        {tab === 'Solveur' && (
+          <div>
+            <div className="tools">
+              <button className="mint" onClick={calculate}>
+                Calculer
+              </button>
+              <button
+                disabled={result !== null && !first}
+                onClick={() => {
+                  const step = first ?? solveFromState(level, state, mode, 50000).path[0];
+                  if (step) props.playStep(step);
+                  else calculate();
+                }}
+              >
+                Pas à pas
+              </button>
+            </div>
+            <p>Depuis la position actuelle · {mode}</p>
+            {result &&
+              (['halo', 'global'] as const).map((m) => {
+                const r = result[m];
+                return (
+                  <div key={m}>
+                    <b>{m}</b> · {r.exploredStates} états ·{' '}
+                    {r.solvable
+                      ? r.minSteps + ' actions'
+                      : r.hitLimit
+                        ? 'Limite atteinte'
+                        : 'Sans solution'}
+                    <p>{formatSolverPath(r.path)}</p>
+                  </div>
+                );
+              })}
+          </div>
+        )}
+        {tab === 'État' && (
+          <div>
+            <p>
+              {stats?.undos ?? 0} annulations · {stats?.resets ?? 0} reprises ·{' '}
+              {((stats?.elapsedMs ?? 0) / 1000).toFixed(1)} s
+            </p>
+            <pre>{JSON.stringify({ eau: getWaterStatus(level, state), ...state }, null, 2)}</pre>
+          </div>
+        )}
+        {tab === 'Journal' && (
+          <div>
+            <div className="tools">
+              <button onClick={copyLogs}>{copy}</button>
+              <button onClick={props.onClearLogs}>Effacer</button>
+            </div>
+            {!logs.length && 'Aucune action enregistrée.'}
+            {logs.map((l, i) => (
+              <div key={i}>
+                {l.levelId} · {l.action} {l.detail} · {new Date(l.timestamp).toLocaleTimeString()}
+              </div>
+            ))}
+          </div>
+        )}
+        {tab === 'Affichage' && (
+          <>
+            <label>
+              <input
+                type="checkbox"
+                checked={props.grid}
+                onChange={(e) => props.setGrid(e.target.checked)}
+              />{' '}
+              Grille
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={props.coords}
+                onChange={(e) => props.setCoords(e.target.checked)}
+              />{' '}
+              Coordonnées
+            </label>
+          </>
+        )}
+      </section>
+    </aside>
+  );
+}
