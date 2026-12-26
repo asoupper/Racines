@@ -50,9 +50,22 @@ export const ChapterPaper = React.memo(function ChapterPaper({ room, width, heig
   </g>;
 });
 
-type Signal = { active: boolean; warning?: boolean; hovered?: boolean };
+type Signal = { glyph?: import('../engine/types').PlateDef['glyph']; latch?: boolean; active: boolean; warning?: boolean; hovered?: boolean };
 
-function Jewel({ active, warning, hovered }: Signal) {
+export function Jewel({ active, warning, hovered, glyph, latch }: Signal) {
+  if (glyph) {
+    const mark = {
+      diamond: 'M0 -10L9 0 0 10 -9 0Z',
+      triangle: 'M0 -10L10 7H-10Z',
+      square: 'M-8 -8H8V8H-8Z',
+      crescent: 'M4 -9A10 10 0 1 0 4 9A8 9 0 0 1 4 -9Z',
+    }[glyph];
+    return <g>
+      {latch && <path d="M-13 -4V6L-8 10M13 -4V6L8 10" fill="none" stroke="#ffd078" strokeWidth="2"/>}
+      <path d={mark} fill={warning ? '#ff6752' : active ? '#fff7bc' : latch ? '#f6b452' : '#5bd2bd'}
+        stroke={hovered ? '#fff' : '#442825'} strokeWidth="1.5"/>
+    </g>;
+  }
   return <g>
     <path d="M0 -10L9 0 0 10 -9 0Z" stroke={warning ? '#ff7562' : hovered ? '#fff' : '#f5d49e'}
       strokeWidth={hovered || warning ? 2 : 1} fill={warning ? '#a93429' : active ? '#6debd0' : '#126457'}/>
@@ -90,18 +103,18 @@ export function PaperGate({ left, top, ...signal }: Signal & { left: number; top
           </g>
         </g>
       ))}
-      <g transform="translate(28 -50)"><Jewel {...signal}/></g>
+      <g transform={signal.glyph ? "translate(28 -40) scale(1.6 1.95)" : "translate(28 -50)"}>{signal.glyph && <circle r="11" fill="#243441"/>}<Jewel {...signal}/></g>
     </g>
   </g>;
 }
 
-export function PaperVein({ x, y, dx, dy, active, warning, hovered }: Signal & {
-  x: number; y: number; dx: number; dy: number;
+export function PaperVein({ x, y, dx, dy, compact, active, warning, hovered }: Signal & {
+  x: number; y: number; dx: number; dy: number; compact?: boolean;
 }) {
-  const path = `M0 0C${dx*.58} 6 ${dx*.18} ${dy+34} ${dx} ${dy+24}`;
+  const path = compact ? `M0 0Q${dx/2+Math.sign(dy)*14} ${dy/2+Math.sign(dx)*14} ${dx} ${dy}` : `M0 0C${dx*.58} 6 ${dx*.18} ${dy+34} ${dx} ${dy+24}`;
   return <g transform={`translate(${x} ${y})`} fill="none" pointerEvents="none"
     strokeLinecap="round" opacity={hovered || warning || active ? 1 : .74}>
-    <path d={path} stroke="#603b27" strokeWidth={hovered ? 7 : 5}/>
+    <path d={path} stroke="#603b27" strokeWidth={hovered ? 7 : compact ? 3.5 : 5}/>
     <path d={path} stroke={warning ? '#ff8269' : active ? '#87f0d5' : '#e1a65c'} strokeWidth="2.3"/>
     {active && <path d={path} pathLength="100" className="sap-run" stroke="#fffacf" strokeWidth="3"/>}
   </g>;
