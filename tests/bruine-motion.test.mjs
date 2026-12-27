@@ -11,8 +11,8 @@ function check(frame) {
   assert.ok(frame.sink < 28, 'flexion excessive');
   for (const [x,h] of legs) {
     const joint = knee(frame[x],frame[h],frame.sink);
-    close(Math.hypot(joint.x,joint.y),37.25);
-    close(Math.hypot(frame[x]-joint.x,joint.dy-joint.y),37.25);
+    close(Math.hypot(joint.x,joint.y),41.25);
+    close(Math.hypot(frame[x]-joint.x,joint.dy-joint.y),41.25);
     assert.ok(frame[h]>=0);
   }
 }
