@@ -2,6 +2,10 @@ import { WaterFlow } from './WaterFlow';
 import { Materials, Fracture, Kernel, MovableStone } from './RuinArt';
 import React from 'react';
 import { Cliff, Geology } from './Cliff';
+import { PaperEveil, PaperGuide, PaperSeed, PaperShoot, PaperTrail } from './PaperEveil';
+import { PaperWorld, PaperBranch } from './PaperWorld';
+import { ChapterPaper, PaperThorns, PaperVein } from './ChapterPaper';
+import { controlScale, leverTravel, inlay, PairLight, Lever, Portcullis, Seal, Slider, Threshold } from './PaperMechanisms';
 import { Landscape } from '../scene/Landscape';
 import {
   getActiveSegmentsMap,
@@ -46,6 +50,7 @@ interface GameCanvasProps {
   grid?: boolean;
   coords?: boolean;
   showSeedLabels?: boolean;
+  showMechanismLinks?: boolean;
   onSelectTarget: (rootId: string) => void;
   onStepDirection: (dx: -1 | 1) => void;
   onInspectMechanism?: (label: string | null) => void;
@@ -450,7 +455,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   showRetractPreview,
   dryPulse,
   firstSteps, gesture, thought, highlight,
-  grid, coords, showSeedLabels = false,
+  grid, coords, showSeedLabels = false, showMechanismLinks = false,
   onSelectTarget,
   onStepDirection,
   onInspectMechanism,
@@ -462,6 +467,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     onInspectMechanism?.(null);
   }, [level.id, onInspectMechanism]);
 
+  // Transmettre le survol des commandes recouvertes sans bloquer la sélection des pousses.
+  const coverHover = (position: Point) => {
+    const plate = level.plates.find(p => p.pos.x === position.x && p.pos.y === position.y);
+    if (!plate) return {};
+    return {
+      onMouseEnter: () => setHoveredPlateId(plate.id),
+      onMouseLeave: () => setHoveredPlateId(id => id === plate.id ? null : id),
+    };
+  };
+
   const svgWidth = level.width * CELL + PAD_X * 2;
   const svgHeight = level.height * CELL + PAD_Y * 2;
 
@@ -472,6 +487,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret);
   const { phase, timing } = useAwakening(level, state);
   const sprouts = useSprouts(level, state);
+  const paper = level.index >= 1 &&
+    new URLSearchParams(window.location.search).get('art') !== 'classic';
+  const compact = paper && level.index > 4;
+  const Shoot: React.ComponentType<React.ComponentProps<typeof PlantSegment> & { first?: boolean }> =
+    compact ? PaperBranch : paper ? PaperShoot : PlantSegment;
   const asleep = phase === 'endormie' || phase === 'arrivee';
   const waking = phase === 'onde';
 
@@ -629,13 +649,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   return (
     <div ref={board} className="relative w-full h-full overflow-hidden select-none">
       {/* The scene fills the frame while the grid fits inside it without cropping. */}
-      <div className="board-landscape absolute inset-0 pointer-events-none">
+      {paper ? <div className="absolute inset-0 pointer-events-none" style={{background:"#29384a"}}/> : <div className="board-landscape absolute inset-0 pointer-events-none">
         <Landscape width={800} height={450} progress={season} room={level.index} />
-      </div>
+      </div>}
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
         preserveAspectRatio="xMidYMid meet"
         className="puzzle"
+        data-art={paper ? 'papier' : 'classic'}
         role="img"
         aria-label={`Salle ${level.index} : ${level.title}`}
         data-target={selectedTargetId ?? undefined}
@@ -650,6 +671,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         <Materials />
         <Geology />
+        {paper && <g transform={`translate(${PAD_X} ${PAD_Y})`}>
+          {level.index === 1 ? <PaperEveil dry={asleep || waterStatus[level.zones[0].id].remainingDrops === 0}
+            warning={Boolean(showRetractPreview && retractionPreview)}/> :
+            compact ? <PaperWorld level={level} chapter={chapter} cell={CELL}
+              dry={level.zones.filter(z => asleep || waterStatus[z.id].remainingDrops === 0).map(z => z.id)}
+              warning={showRetractPreview ? retractionPreview?.zoneId : undefined}/> :
+            <ChapterPaper room={level.index} width={level.width * CELL} height={level.height * CELL}
+              dry={asleep || waterStatus[level.zones[0].id].remainingDrops === 0}
+              warning={Boolean(showRetractPreview && retractionPreview)}/>}
+        </g>}
         {/* Subtle interior ruin grid */}
         {Array.from({ length: level.height }).map((_, y) =>
           Array.from({ length: level.width }).map((__, x) => {
@@ -665,6 +696,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 <g key={`abyss-${x}-${y}`} transform={`translate(${left} ${top})`}
                   onMouseEnter={() => onInspectMechanism?.(hint)} onMouseLeave={() => onInspectMechanism?.(null)}>
                   <title>{hint}</title>
+                  {paper ? <PaperThorns span={span} low={level.index === 4}/> : <>
                   <rect y="45" width={span} height="11" fill="#412a2e"/>
                   {Array.from({ length: 2 * (end - x) }, (_, i) => {
                     const tip = [6, 13, 3, 10][i % 4];
@@ -679,6 +711,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                       </g>
                     );
                   })}
+                  </>}
                 </g>
               );
             }
@@ -693,7 +726,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     y={top}
                     width={CELL}
                     height={CELL}
-                    fill={tint}
+                    fill={paper && level.zones.length===1 ? 'transparent' : tint}
                     stroke="none"
                     strokeWidth={1}
                     onClick={() => {
@@ -753,7 +786,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         {/* Stone cells with zone hydration tinting & dry cracks */}
         {Array.from({ length: level.height }).map((_, y) =>
           Array.from({ length: level.width }).map((__, x) => {
-            if (level.cells[y][x] !== 'stone') return null;
+            if (paper || level.cells[y][x] !== 'stone') return null;
             const { left, top } = toPx(x, y, level.height);
             const zoneId = getZoneAt(level, x, y);
             const zone = level.zones.find((z) => z.id === zoneId)!;
@@ -791,7 +824,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               >
                 <title>Dalle fendue : elle tombe dès qu’on la quitte</title>
                 <g transform={`translate(${left} ${top})`}>
-                  <Fracture/>
+                  <Fracture paper={compact}/>
                 </g>
               </g>
             </g>
@@ -799,7 +832,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         })}
 
         {/* Engraved Plate-to-Door Conduit Filaments */}
-        {level.doors.map((door) => {
+        {showMechanismLinks && level.doors.map((door) => {
           const plate = level.plates.find((p) => p.id === door.linkedPlateId);
           if (!plate) return null;
           const pPx = toPx(plate.pos.x, plate.pos.y, level.height);
@@ -818,6 +851,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const isHovered = hoveredPlateId === plate.id;
           const isWarning =
             showRetractPreview && retractionPreview?.closingDoorIds.includes(door.id);
+          if (paper) return <PaperVein key={door.id} x={pPx.cx} y={pPx.cy}
+            dx={dx} dy={dy} compact={compact} active={open} warning={isWarning} hovered={isHovered}/>;
           const baseColor =
             plate.type === 'held'
               ? '#5EEAD4'
@@ -854,7 +889,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             return (
               <g key={`exit-${x}-${y}`}>
                 <title>Sortie ouverte — amener la lutine ici</title>
-                <Gateway season={season} left={left} top={top} exit open />
+                {paper ? <g transform={`translate(${left} ${top})`}>
+                  <Threshold chapter={chapter} compact={compact} lit={state.creaturePos.y===y} active/>
+                </g> :
+                  <Gateway season={season} left={left} top={top} exit open />}
               </g>
             );
           })
@@ -865,6 +903,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const pts = [root.seedPos, ...root.path].map((p) =>
             toPx(p.x, p.y, level.height)
           );
+          if (paper && level.index !== 1) return <PaperTrail key={root.id} points={pts}
+            length={state.rootLengths[root.id] ?? 0}/>;
+          if (paper) return <PaperGuide key={root.id} x={pts[0].cx} y={pts[0].cy}
+            cell={CELL} length={state.rootLengths[root.id] ?? 0}/>;
           // Courber les angles du sillon sans déplacer le centre des cases.
           const track = pts.reduce((d, p, i) => {
             if (!i) return `M${p.cx} ${p.cy}`;
@@ -1004,6 +1046,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             setHoveredPlateId((prev) => (prev === plate.id ? null : prev));
             onInspectMechanism?.(null);
           };
+          // La zone transparente conserve la surface de survol sans bloquer la marche.
+          const hitArea = (x: number, y: number) =>
+            <rect x={x} y={y} width={CELL} height={CELL} fill="transparent"
+              onClick={() => {
+                if (plate.pos.x < state.creaturePos.x) onStepDirection(-1);
+                if (plate.pos.x > state.creaturePos.x) onStepDirection(1);
+              }}/>;
+
 
           if (plate.type === 'latch' || plate.type === 'held') {
             const latch = plate.type === 'latch';
@@ -1014,6 +1064,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 onMouseEnter={handleEnter} onMouseLeave={handleLeave}
                 onPointerDown={handleEnter} onPointerUp={handleLeave} onPointerCancel={handleLeave}>
                 <title>{inspectText}</title>
+                {paper && hitArea(-CELL/2, -CELL/2)}
+                {paper ? <Lever chapter={chapter} glyph={plate.glyph} latch={latch} mount={mount}
+                  active={active} hovered={isHovered} warning={blinking}/> : <>
                 {/* Support fixé au rocher le plus proche, derrière le bouton. */}
                 <g transform={`rotate(${mount.angle})`}>
                   <path d={`M-5 0V${mount.length}H5V0`} fill="#73472b" stroke="#282437" strokeWidth="2"/>
@@ -1026,6 +1079,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 <GlyphShape glyph={plate.glyph} cx={0} cy={active ? 0 : -3} size={8}
                   stroke={active ? '#242338' : '#fffadd'} fill={latch ? (active ? '#242338' : ink) : 'none'}/></g>
                 <path d="M-6 13H6" stroke={active ? '#fff' : '#141828'} strokeWidth="3" strokeLinecap="round"/>
+                </>}
               </g>
             );
           }
@@ -1041,10 +1095,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 {isHovered && (
                   <rect x={left + 2} y={top + 2} width={CELL - 4} height={CELL - 4} rx={8} fill="none" stroke="#FCA5A5" strokeWidth={1.6} strokeOpacity={0.85} />
                 )}
+                <g transform={paper ? `translate(${cx} ${top+CELL}) scale(${controlScale}) translate(${-cx} ${-top-CELL})` : undefined}>
                 <path transform={`translate(${left} ${top})`} d="M2 56Q5 44 28 44T54 56Z" fill="#613520"/>
                 <g style={{ transform: `translate(${left}px, ${padTop}px)`, transition: 'transform 120ms ease' }}>
-                  <path d="M3 9Q6 -6 28 -6T53 9Z" fill="url(#brass)" stroke="#69321c" strokeWidth="2"/>
-                  <GlyphShape glyph={plate.glyph} cx={28} cy={2} size={5} stroke={active ? '#fff7bf' : '#592917'} fill={active ? '#fff49c' : '#673418'}/>
+                  <path d={paper ? (chapter<9 ? "M3 7L9 -3L44 -4L53 7Z" : "M3 6Q8 -7 28 -2Q47 -7 53 6L28 8Z") : "M3 9Q6 -6 28 -6T53 9Z"}
+                    fill={paper ? "url(#eveil-door)" : "url(#brass)"} stroke="#69321c" strokeWidth={paper?1:2}/>
+                  <GlyphShape glyph={plate.glyph} cx={28} cy={2} size={paper ? 6.5 : 5} stroke={active ? '#fff7bf' : '#592917'} fill={active ? '#fff49c' : paper ? inlay[plate.glyph] : '#673418'}/>
+                </g>
                 </g>
               </g>
             );
@@ -1071,6 +1128,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 style={{ transition: 'opacity 160ms ease' }}
               >
                 <title>{inspectText}</title>
+                {paper && hitArea(left, top)}
+                <g transform={paper ? `translate(${cx} ${cy}) scale(${controlScale}) translate(${-cx} ${-cy})` : undefined}>
                 {isHovered && (
                   <circle
                     cx={cx}
@@ -1101,6 +1160,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   })}
                 <circle cx={cx} cy={cy} r="19" fill={active ? '#915325' : '#273937'} stroke={strokeCol} strokeWidth="3"/>
                 <circle cx={cx} cy={cy} r="16.5" fill="none" stroke="url(#brass)" strokeWidth="2"/>
+                {compact && <circle cx={cx} cy={cy} r="17" fill="url(#eveil-fibres)" filter="url(#eveil-cast)"/>}
                 {/* Top Droplet Gauge: filled in zone color while basin > 0; hollow & crossed when 0 */}
                 <g transform={`translate(${cx}, ${top + 19}) scale(1.15)`}>
                   <path
@@ -1144,10 +1204,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   glyph={plate.glyph}
                   cx={cx}
                   cy={top + 36}
-                  size={5.2}
-                  stroke={active ? '#FDE68A' : '#D6C6A5'}
+                  size={paper ? 6.6 : 5.2}
+                  stroke={active ? '#FDE68A' : paper ? inlay[plate.glyph] : '#D6C6A5'}
                   fill={active ? 'rgba(253,230,138,0.34)' : 'none'}
                 />
+                </g>
               </g>
             );
           }
@@ -1188,8 +1249,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           return (
             <g key={door.id} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
               <title>{doorTitle}</title>
+              {paper ? <g transform={`translate(${left} ${top})`}>
+                {isFinalExit ?
+                  <Threshold chapter={chapter} compact={compact} lit={open} glyph={door.glyph}
+                    active={open} hovered={isHovered} warning={blinkingClose}/> :
+                  <Portcullis chapter={chapter} glyph={door.glyph} active={open} hovered={isHovered} warning={blinkingClose}/>}
+              </g> :
               <Gateway season={season} left={left} top={top} exit={isFinalExit} open={open} glyph={door.glyph}
-                hovered={isHovered} warning={blinkingClose} />
+                hovered={isHovered} warning={blinkingClose} />}
             </g>
           );
         })}
@@ -1219,7 +1286,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           return (
             <g key={`root-${root.id}`}>
-              {sprouts.has(root.id) && (
+              {!paper && sprouts.has(root.id) && (
                 <g
                   className="new-sprout"
                   transform={`translate(${seedPx.left + CELL - 11}, ${seedPx.top + CELL - 7})`}
@@ -1235,14 +1302,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 onClick={() => isTargetable && onSelectTarget(unitId)}
                 className={isTargetable ? 'cursor-pointer' : undefined}
               >
-                <title>{sprouts.has(root.id)
+                <title>{!paper && sprouts.has(root.id)
                   ? 'Petite pousse après rétraction complète · Décor sans effet sur le jeu'
                   : root.twinId ? 'Graines jumelles · Elles poussent et se rétractent ensemble'
                   : 'Graine · Une goutte par case de pousse'}</title>
                 <g transform={`translate(${seedPx.cx} ${seedPx.cy})`}>
                   {highlight===root.id && !asleep && <circle className="seed-call" r="23" fill="none" stroke={seedWater.bright} strokeWidth="2" pointerEvents="none"/>}
-                  <Kernel graft={root.isGraft} fed={graftFed} twin={Boolean(root.twinId)}
-                    selected={isSelected && len === 0} accent={seedWater.bright}/>
+                  {paper ? (
+                    <g transform={`rotate(${root.path[0] ? Math.atan2(root.path[0].x - root.seedPos.x,
+                      root.path[0].y - root.seedPos.y) * 180 / Math.PI : 0})`}>
+                      {root.isGraft && <path d="M-14 -2L0 -16L14 -2L0 15Z" stroke="#fff1ce" strokeDasharray={graftFed ? undefined : '3 3'}
+                        fill={graftFed ? '#a85698' : '#584363'} strokeWidth="1.6"/>}
+                      {root.twinId && <path d="M-2 13a5 5 0 1 1 -10 0a5 5 0 1 1 10 0H2a5 5 0 1 1 10 0a5 5 0 1 1 -10 0"
+                        stroke="#ffeeb6" strokeWidth="2" fill="#61456a"/>}
+                      <PaperSeed growing={len > 0} selected={isSelected && len === 0} awake={!asleep} accent={seedWater.bright}/>
+                    </g>
+                  ) :
+                    <Kernel graft={root.isGraft} fed={graftFed} twin={Boolean(root.twinId)}
+                    selected={isSelected && len === 0} accent={seedWater.bright}/>}
                 </g>
                 {showSeedLabels && (
                   <g pointerEvents="none">
@@ -1281,7 +1358,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   const zoneId = getZoneAt(level, seg.x, seg.y);
                   return (
                     <g key={`closing-${c.key}`} pointerEvents="none">
-                      <PlantSegment
+                      <Shoot first={c.idx === 0}
                         from={toPx(prev.x, prev.y, level.height)}
                         at={toPx(seg.x, seg.y, level.height)}
                         cell={CELL}
@@ -1324,9 +1401,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     opacity={isFadingForPreview ? 0.5 : 1}
                     style={{ transition: 'opacity 140ms ease' }}
                     className={isTip && isDryTip ? 'animate-tip-tremble' : undefined}
+                    {...coverHover(seg)}
                     onClick={() => isTip && isTargetable && onSelectTarget(root.id)}
                   >
-                    <PlantSegment
+                    <Shoot first={idx === 0}
                       from={prevPx}
                       at={segPx}
                       cell={CELL}
@@ -1361,8 +1439,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     fill="none"
                     stroke={isSelected ? '#FDE68A' : '#EDE7DC'}
                     strokeOpacity={isSelected ? 0.92 : 0.35}
-                    strokeWidth={isSelected ? 2 : 1.2}
-                    strokeDasharray={isSelected ? '5 4' : '3 4'}
+                    strokeWidth={paper ? (isSelected ? 1.15 : .85) : isSelected ? 2 : 1.2}
+                    strokeDasharray={paper ? '12 5' : isSelected ? '5 4' : '3 4'}
                   />
                 </g>
               )}
@@ -1383,12 +1461,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           return (
             <g
               key={b.id}
+              {...coverHover(pos)}
               style={{
                 transform: `translate(${left}px, ${top}px)`,
                 transition: 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
               }}
             >
-              <MovableStone water={isWater} warning={Boolean(willFall)}/>
+              {paper ? <Slider chapter={chapter} water={isWater} warning={Boolean(willFall)}/> :
+                <MovableStone water={isWater} warning={Boolean(willFall)}/>}
               {willFall && (
                 <path
                   d={`M ${CELL / 2} ${CELL - 15} L ${CELL / 2} ${CELL - 5} M ${CELL / 2 - 4} ${CELL - 9} L ${CELL / 2} ${CELL - 5} L ${CELL / 2 + 4} ${CELL - 9}`}
@@ -1413,6 +1493,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const blinking =
             showRetractPreview &&
             retractionPreview?.deactivatingPlateIds.includes(plate.id);
+          if (paper) return <g key={plate.id} pointerEvents="none" transform={`translate(${left+CELL-10} ${top+10})`}>
+            <Seal glyph={plate.glyph} active={active} warning={blinking} hovered={hoveredPlateId===plate.id}/>
+          </g>;
           const badgeColor = blinking
             ? '#F87171'
             : plate.type === 'held'
@@ -1452,6 +1535,40 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               />
             </g>
           );
+        })}
+
+        {/* Un même halo pour la commande et ses portes, sans trait sur le décor. */}
+        {level.plates.map(plate => {
+          const active = isPlateActive(level, state, plate.id);
+          const {x,y} = plate.pos;
+          const {cx,cy,left,top} = toPx(x,y,level.height);
+          const covered = activeSegmentsMap.has(`${x},${y}`) || getBlockAt(state,x,y) !== null;
+          const scale = paper ? controlScale : 1;
+          const control = {x:cx, y:cy};
+          if (covered) {
+            control.x = left+CELL-10;
+            control.y = top+10;
+          } else if (plate.type === 'weight') {
+            control.y = top+CELL-(active ? 7 : 14)*scale;
+          } else if (plate.type === 'dry' || plate.type === 'full') {
+            control.y += 8*scale;
+          } else if (paper && active) {
+            const angle = switchMount(level,plate).angle*Math.PI/180;
+            control.x -= Math.sin(angle)*leverTravel*scale;
+            control.y += Math.cos(angle)*leverTravel*scale;
+          }
+          const points = [control];
+          for (const door of level.doors) {
+            if (door.linkedPlateId !== plate.id) continue;
+            const pos = toPx(door.pos.x,door.pos.y,level.height);
+            const offset = paper
+              ? door.isExit === false ? 9 : compact ? 10 : -40
+              : isDoorOpen(level,state,door.id) ? 12 : 32;
+            points.push({x:pos.cx,y:pos.top+offset});
+          }
+          return <PairLight key={level.id+'-'+plate.id} points={points} active={active}
+            glyph={plate.glyph} hovered={hoveredPlateId===plate.id}
+            warning={showRetractPreview && retractionPreview?.deactivatingPlateIds.includes(plate.id)}/>;
         })}
 
         {/* Chebyshev Halo (2-cell radius) around creature when in Halo mode */}
@@ -1507,6 +1624,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           {[0,1,2].map(i=><circle key={i} className="falling-dust" cx={i*6} r={3-i*.6} fill="#f3c88a" style={{animationDelay:i*.18+'s'}}/>)}
         </g>}
         <Bruine
+          paper={paper} compact={compact}
           key={level.id}
           left={creaturePx.left}
           top={creaturePx.top}
@@ -1528,7 +1646,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         </g>}
         {thought && <foreignObject key={thought} pointerEvents="none"
           x={Math.max(4,Math.min(svgWidth-272,creaturePx.cx-134))}
-          y={level.index===5 ? creaturePx.top+CELL*2+3 : creaturePx.top>104 ? creaturePx.top-60 : creaturePx.top+CELL+6} width={268} height={76}>
+          y={paper && !compact ? Math.max(4, creaturePx.top - 116)
+            : level.index===5 ? creaturePx.top+CELL*2+3 : creaturePx.top>104 ? creaturePx.top-60 : creaturePx.top+CELL+6} width={268} height={76}>
           <div className="thought">{thought}</div>
         </foreignObject>}
         {(grid || coords) && <g pointerEvents="none">
