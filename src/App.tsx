@@ -169,13 +169,18 @@ export default function App() {
 
   const softLocked = React.useMemo(() => isSoftLocked(level, state, mode), [level, state, mode]);
 
+  const [guided, setGuided] = React.useState(() => {
+    try { return localStorage.getItem('racines.tutorial') !== 'off'; }
+    catch { return true; }
+  });
+  const showGuide = guided && level.index >= 1 && level.index <= 3;
   const { prompt, event, report, answer, requestHint } = useDiscovery(
     level,
     state,
     selectedTargetId,
     mode,
     softLocked,
-    !won && !drawerOpen && !menu && !roomStats[level.id]?.solved,
+    !won && !drawerOpen && !menu && (showGuide || !roomStats[level.id]?.solved),
     undoStack.length > 0,
     Boolean(
       retractionPreview &&
@@ -183,6 +188,7 @@ export default function App() {
         retractionPreview.affectedBlockIds.length ||
         retractionPreview.closingDoorIds.length)
     ),
+    showGuide,
     dryPulse?.zoneId
   );
 
@@ -766,7 +772,7 @@ export default function App() {
           <GameCanvas
             invocation={invocation}
             gesture={event.action}
-            firstSteps={prompt.instruction==='← → · Rejoins la graine'}
+            firstSteps={prompt.firstSteps}
             thought={prompt.thought}
             highlight={prompt.seed}
             season={season}
@@ -880,7 +886,15 @@ export default function App() {
             {story}
           </div>
         )}
-        {!notice && !inspectedMechanism && prompt.instruction && (
+        {showGuide && !won && !drawerOpen && (
+          <div className="tutorial" role="status" aria-live="polite" aria-atomic="true">
+            {!notice && !inspectedMechanism && prompt.keycap && <>
+              <kbd>{prompt.keycap}</kbd>
+              <span>{prompt.instruction}</span>
+            </>}
+          </div>
+        )}
+        {!prompt.keycap && !notice && !inspectedMechanism && prompt.instruction && (
           <div
             key={prompt.instruction}
             className="lesson"
@@ -917,7 +931,7 @@ export default function App() {
           </button>
           <button
             disabled={!canGrowTarget || won}
-            className={level.index===1 && prompt.seed && prompt.button!=='Faire pousser' ? undefined : 'mint'}
+            className={(showGuide || (level.index===1 && prompt.seed)) && prompt.button!=='Faire pousser' ? undefined : 'mint'}
             aria-label="Faire pousser"
             title="Maintenir pour faire pousser (↑ / W)"
             onPointerDown={(e) => {
@@ -1058,6 +1072,17 @@ export default function App() {
                   ? 'Rétracter rend les gouttes à la réserve. Annuler revient au geste précédent.'
                   : (roomHints[level.index] ?? currentChapter.newElement)}
             </p>
+            <button
+              aria-pressed={guided}
+              onClick={() => {
+                setGuided(!guided);
+                try { localStorage.setItem('racines.tutorial', guided ? 'off' : 'on'); }
+                catch { /* Le réglage reste actif pour cette session. */ }
+                setMenu(null);
+              }}
+            >
+              Guide des salles 1 à 3 · {guided ? 'activé' : 'désactivé'}
+            </button>
             <button onClick={requestHint}>Révéler le prochain geste</button>
             {answer && (
               <p role="status" className="text-teal-200">
