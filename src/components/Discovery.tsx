@@ -4,13 +4,13 @@ import {
   getRootCommandPoint,
   getTargetableRootIds,
   getWaterStatus,
-  isPlateActive,
 } from '../engine/rules';
+import { nextLesson } from './tutorial';
 import { solveFromState } from '../engine/solver';
 import type { ActionLogEntry, ControlMode, GameState, LevelDef } from '../engine/types';
 
 type Gesture = ActionLogEntry['action'] | 'dry' | 'blocked' | 'fall' | 'preview' | 'enter';
-type Prompt = { button?: string; instruction?: string; thought?: string; seed?: string; delay?: number };
+type Prompt = { keycap?: string; firstSteps?: boolean; button?: string; instruction?: string; thought?: string; seed?: string; delay?: number };
 const storageKey = 'racines.discovery.1';
 function learnedGestures(): Gesture[] {
   try {
@@ -31,6 +31,7 @@ export function useDiscovery(
   active: boolean,
   canUndo: boolean,
   risky: boolean,
+  guided: boolean,
   dryZone?: string
 ) {
   const enabled = React.useRef(active);
@@ -56,10 +57,14 @@ export function useDiscovery(
 
   const { x, y } = state.creaturePos;
   const n = level.index;
+  const tutorial = active && guided && n >= 1 && n <= 3;
+  const route = React.useMemo(
+    () => tutorial ? solveFromState(level, state, mode, 4500) : null,
+    [tutorial, level, state, mode]
+  );
   const length = (id: string) => state.rootLengths[id] ?? 0;
   const empty =
     level.zones.length === 1 && getWaterStatus(level, state)[level.zones[0].id].remainingDrops === 0;
-  const held = level.plates.some((p) => p.type === 'held' && isPlateActive(level, state, p.id));
   const multiple = getTargetableRootIds(level, state, mode).length > 1;
   const { action, count } = event;
   const mistake = action === 'blocked' || action === 'dry';
@@ -68,6 +73,8 @@ export function useDiscovery(
   // Idle time alone never advances to a solution. Only explain a situation the player has reached.
   function choose(): Prompt {
     if (!active) return {};
+    if (route && !route.hitLimit)
+      return nextLesson(n, state, target, route.path[0], canUndo) ?? {};
     if (n !== 1 && (action === 'reset' || action === 'undo')) return {};
     if (action === 'fall')
       return { ...(!seen.includes('undo') ? undo : {}), thought: 'La pierre m’a ramenée à l’abri.' };
@@ -75,54 +82,6 @@ export function useDiscovery(
       return count >= 2 && mistake
         ? { button: 'Recommencer', instruction: 'R · Recommencer la salle, ou U pour annuler' }
         : { ...undo, thought: 'Je ne peux plus passer par ici…' };
-    if (n === 1) {
-      if (length('A') && x !== 3 && y === 1)
-        return {
-          seed: 'A',
-          button: 'Rétracter',
-          thought: 'Et si je montais dessus ?',
-          instruction: '↓ · Rétracter pour récupérer l’eau',
-        };
-      if (x === 3 && y < 3)
-        return { seed: 'A', button: 'Faire pousser', instruction: seen.includes('grow') ? undefined : '↑ · Maintenir pour faire pousser' };
-      if (length('A') && x === 3 && y === 3) return {};
-      if (!length('A'))
-        return {
-          seed: 'A',
-          button: x<3?'Marcher à droite':'Marcher à gauche',
-          instruction:
-            seen.includes('move_left') || seen.includes('move_right')
-              ? undefined
-              : '← → · Rejoins la graine',
-          delay: action === 'enter' ? 5200 : 0,
-        };
-    }
-    if (n === 2 && length('A') === 4 && x === 4 && y === 5)
-      return { button: 'Marcher à droite', instruction: '→ · Rejoins la corniche' };
-    if (n === 2 && length('A') >= 3 && y === 5 && x > 4 && !length('B')) {
-      const near = target === 'A';
-      return {
-        seed: 'A',
-        button: near ? 'Rétracter' : 'Marcher à gauche',
-        thought: later || mistake ? 'L’eau est encore là…' : undefined,
-        instruction:
-          (later && !seen.includes('retract')) || (mistake && count >= 2)
-            ? near
-              ? '↓ · Rétracter rend l’eau sans annuler tes pas'
-              : '← · Rapproche-toi de la première tige'
-            : undefined,
-      };
-    }
-    if (n === 2 && target === 'B' && !held && !empty)
-      return { seed: 'B', thought: later ? 'Ce losange… le même que sur la porte.' : undefined };
-    if (n === 3 && held && y === 5 && x === 5 && length('H') === 3 && target==='H')
-      return {
-        button: 'Rétracter',
-        thought: later ? 'Et si je laissais le pont se refermer ?' : undefined,
-      };
-    if (n === 3 && !held && action === 'retract' && length('H') === 3)
-      return { thought: 'La porte se referme dès que la racine lâche la pierre.' };
-
     if (n === 5 && state.latchedPlates.p1 && action === 'retract' && length('C') === 0)
       return { thought: 'Cette pierre se souvient.' };
     if (action === 'dry' || (n === 5 && empty && state.latchedPlates.p1)) {
@@ -145,8 +104,6 @@ export function useDiscovery(
       return { button: 'Cible', instruction: 'Tab · Changer de graine', delay: 800 };
     if (n >= 3 && risky && !seen.includes('preview') && action !== 'retract')
       return { button: 'Aperçu', instruction: 'Maintiens Maj pour voir ce qui tombera', delay: 1200 };
-    if (n === 3 && !held && target === 'C')
-      return { seed: 'C', thought: 'Ce losange… le même que sur la porte.' };
     return {};
   }
   const prompt = choose();
