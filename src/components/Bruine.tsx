@@ -1,3 +1,4 @@
+import { makeScarf } from "./bruineScarf";
 import React from 'react';
 import { ankleAngle, blend, extendWalk, type WalkPlan, fall, figureScale, flightMs, knee, recoveryMs, stance, walkDuration, walk, type Frame } from './bruineMotion';
 
@@ -313,6 +314,42 @@ function Leg({front,f}: {front:boolean; f:Frame}) {
   </g>;
 }
 
+function PaperScarf({ frame }: { frame: Frame }) {
+  const group = React.useRef<SVGGElement>(null);
+  const pose = React.useRef(frame);
+  React.useLayoutEffect(() => { pose.current = frame; },[frame]);
+
+  React.useLayoutEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const paths = group.current!.querySelectorAll('path');
+    let id = 0;
+    let previous = 0;
+    let scarf = makeScarf();
+    const draw = (now: number) => {
+      const elapsed = previous ? now-previous : 0;
+      previous = now;
+      scarf(elapsed,pose.current).forEach((d,i) => paths[i].setAttribute('d',d));
+      if (!reduced.matches) id = requestAnimationFrame(draw);
+    };
+    const restart = () => {
+      cancelAnimationFrame(id);
+      scarf = makeScarf();
+      previous = 0;
+      draw(performance.now());
+    };
+    restart();
+    reduced.addEventListener('change',restart);
+    return () => {
+      cancelAnimationFrame(id);
+      reduced.removeEventListener('change',restart);
+    };
+  },[]);
+  return <g ref={group}>
+    <path fill="url(#eveil-silk)"/><path fill="#ffdb71"/>
+    <path fill="#d98217"/><path fill="#ffbd43"/>
+  </g>;
+}
+
 function PaperFigure(props: PaperProps) {
   const {direction,pose,warning,sapColor} = props;
   const waking = pose === 'reveil';
@@ -375,20 +412,7 @@ function PaperFigure(props: PaperProps) {
               <path d="M291 351Q296 354 295 361L293 377L291 382Q294 361 291 351" fill="#e66a31"/>
               <path d="M286 381L295 379L295 382L286 384Z" fill="#bc4523"/>
             </g>
-            <g transform={`rotate(${f.silk} 287 349)`}>
-              <g transform="translate(286 372)">
-                <g className="bruine-scarf">
-                  <g transform="translate(-286 -372)">
-                    <path d="M286 351C245 368 204 336 153 341Q131 342 108 354C167 345 224 383 286 351" fill="#c26c12"/>
-                    <path d="M286 351C238 365 211 332 151 341Q126 344 108 354C166 334 230 379 286 351" fill="url(#eveil-silk)"/>
-                    <path d="M281 353Q244 358 211 347C165 334 123 346 108 354Q156 340 202 352Q254 365 281 353" fill="#ffce52"/>
-                    <path d="M289 350C231 346 225 390 171 397C232 402 246 357 289 350" fill="#b75e0c"/>
-                    <path d="M289 350C231 346 225 390 171 397C228 398 241 351 289 350" fill="url(#eveil-silk)"/>
-                    <path d="M289 350C251 346 232 374 211 382Q244 357 258 354Z" fill="#ffce5c"/>
-                  </g>
-                </g>
-              </g>
-            </g>
+            <PaperScarf frame={f}/>
             <path d="M281 344Q291 342 298 346L297 352L278 355L281 349Z" fill="url(#eveil-silk)"/>
             <path d="M280 348Q288 344 298 347L283 348Z" fill="#ffdf79"/>
             {warning && <path d="M253 462L278 460L286 477L303 459" fill="none" stroke="#ff9471" strokeWidth="3"/>}
