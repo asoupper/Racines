@@ -1,3 +1,4 @@
+import type { Invocation } from './invocation';
 import { WaterFlow } from './WaterFlow';
 import { Materials, Fracture, Kernel, MovableStone } from './RuinArt';
 import React from 'react';
@@ -30,6 +31,7 @@ import {
   ZonePalette,
 } from '../engine/types';
 import { getChapterForLevel } from '../engine/levels';
+import { flightMs, recoveryMs, strideMs } from './bruineMotion';
 import { Bruine, BruinePose, BruineRegret } from './Bruine';
 import { PlantSegment, PlantSpecies } from './PlantSegment';
 import { soundEngine } from '../engine/audio';
@@ -37,6 +39,7 @@ import { soundEngine } from '../engine/audio';
 interface GameCanvasProps {
   firstSteps?: boolean;
   gesture: string;
+  invocation?: Invocation | null;
   thought?: string;
   highlight?: string;
   season: number;
@@ -80,7 +83,7 @@ interface ClosingSegment {
 }
 
 /** Déduit l'attitude de Bruine et les segments en train de se refermer de deux états successifs. */
-function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret) {
+function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret, paper: boolean, compact: boolean) {
   const [pose, setPose] = React.useState<BruinePose>('repos');
   const [fallCells, setFallCells] = React.useState(0);
   /** Côté vers lequel elle se tourne pendant une attitude ; `null` : sa direction de marche. */
@@ -133,7 +136,13 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret)
     if (fell) {
       setFallCells(drop);
       next = 'chute';
-      duration = 200 + 75 * drop;
+      duration = paper ? 70 + flightMs(drop) + recoveryMs + 24 : 200 + 75 * drop;
+    } else if (paper && (grown > 0 || closed.length > 0)) {
+      // Le geste a son propre rythme, même quand les segments se succèdent.
+      window.clearTimeout(poseTimer.current);
+      setPose('repos');
+      setLook(null);
+      return;
     } else if (grown > 0) {
       next = 'reveil';
       duration = 420;
@@ -142,7 +151,7 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret)
       duration = REGRET_MS;
     } else if (walked) {
       next = 'marche';
-      duration = 210;
+      duration = paper ? strideMs(compact) + 24 : 210;
     }
     if (next) {
       window.clearTimeout(poseTimer.current);
@@ -171,7 +180,7 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret)
         }
       }, duration);
     }
-  }, [level, state, regret]);
+  }, [level, state, regret, paper, compact]);
 
   React.useEffect(
     () => () => {
@@ -454,7 +463,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   retractionPreview,
   showRetractPreview,
   dryPulse,
-  firstSteps, gesture, thought, highlight,
+  firstSteps, gesture, invocation, thought, highlight,
   grid, coords, showSeedLabels = false, showMechanismLinks = false,
   onSelectTarget,
   onStepDirection,
@@ -484,12 +493,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const chapter = getChapterForLevel(level.id).index;
   const regret: BruineRegret =
     chapter <= 2 ? 'retient' : chapter <= 5 ? 'detourne' : chapter <= 17 ? 'presse' : 'regarde';
-  const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret);
   const { phase, timing } = useAwakening(level, state);
   const sprouts = useSprouts(level, state);
   const paper = level.index >= 1 &&
     new URLSearchParams(window.location.search).get('art') !== 'classic';
   const compact = paper && level.index > 4;
+  const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret, paper, compact);
   const Shoot: React.ComponentType<React.ComponentProps<typeof PlantSegment> & { first?: boolean }> =
     compact ? PaperBranch : paper ? PaperShoot : PlantSegment;
   const asleep = phase === 'endormie' || phase === 'arrivee';
@@ -629,6 +638,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     return anchors;
   }, [level, zoneDividerX, zoneDividerY, svgWidth, waterStatus]);
 
+  const ritualRoot = invocation && level.roots.find(r => r.id === invocation.rootId);
+  const ritualSeed = ritualRoot ? toPx(ritualRoot.seedPos.x,ritualRoot.seedPos.y,level.height) : null;
   const creaturePx = toPx(state.creaturePos.x, state.creaturePos.y, level.height);
   const board = React.useRef<HTMLDivElement>(null);
   React.useEffect(()=>{
@@ -1624,6 +1635,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           {[0,1,2].map(i=><circle key={i} className="falling-dust" cx={i*6} r={3-i*.6} fill="#f3c88a" style={{animationDelay:i*.18+'s'}}/>)}
         </g>}
         <Bruine
+          invocation={pose === 'chute' ? null : invocation}
+          seed={ritualSeed}
           paper={paper} compact={compact}
           key={level.id}
           left={creaturePx.left}
@@ -1695,6 +1708,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         </svg>;
       })}
       <WaterFlow key={level.id} level={level} state={state} kind={gesture}
+        invocation={paper && pose !== 'chute' ? invocation : null}
         center={pt=>toPx(pt.x,pt.y,level.height)}/>
     </div>
   );
