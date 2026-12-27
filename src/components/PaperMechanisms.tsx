@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { PlateDef } from '../engine/types';
 
 type Signal = {
@@ -27,10 +28,52 @@ const marks = {
   crescent: 'M3 -6.5A7 7 0 1 0 3 6.5A5 6.5 0 0 1 3 -6.5Z',
 };
 
+export const controlScale = .65;
+export const leverTravel = 7;
+
+export const inlay = {
+  diamond: '#55ddc6',
+  triangle: '#ffc678',
+  crescent: '#accaff',
+  square: '#eba1c0',
+};
+
+// Une seule animation pour la commande et toutes ses portes, même quand
+// la pousse déplace le témoin au coin de la case pendant l'activation.
+export function PairLight({ points, active, glyph, hovered, warning }: Signal & {
+  points: { x: number; y: number }[];
+}) {
+  const previous = useRef(active);
+  const pulse = useRef<SVGGElement>(null);
+  useEffect(() => {
+    const rising = active && !previous.current;
+    previous.current = active;
+    if (!rising || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const effect = pulse.current?.animate?.(
+      [{opacity:0}, {opacity:1, offset:.28}, {opacity:0}],
+      {duration:620, easing:'ease-in-out'}
+    );
+    return () => effect?.cancel();
+  }, [active]);
+
+  const color = warning ? '#ff7659' : inlay[glyph];
+  const lights = points.map(({x,y},i) =>
+    <g key={i} transform={`translate(${x} ${y})`}>
+      <circle r="15" fill={color} opacity=".14"/>
+      <circle r="11" stroke={color} strokeWidth="5" strokeOpacity=".48" fill="none"/>
+      <circle r="10" stroke="#fff6ce" strokeWidth="1.5" fill="none"/>
+    </g>
+  );
+  return <g pointerEvents="none" aria-hidden="true">
+    <g className="paper-switch" style={{opacity:hovered ? 1 : 0, transition:'opacity 170ms ease'}}>{lights}</g>
+    <g ref={pulse} opacity="0">{lights}</g>
+  </g>;
+}
+
 export function Seal({glyph, active, hovered, warning}: Signal) {
-  const tone = warning ? '#ff6952' : active ? '#fff9b2' : '#43dcc6';
+  const tone = warning ? '#ff6952' : active ? '#fff9b2' : inlay[glyph];
   return <g>
-    <circle r="8.4" fill="#192f39" stroke={hovered ? '#fff' : warning ? tone : '#e2ac62'}
+    <circle r="8.4" fill="#192f39" stroke={hovered ? '#fff' : warning ? tone : inlay[glyph]}
       strokeWidth={hovered || warning ? 2 : 1}/>
     <path d={marks[glyph]} fill={tone}/>
     {active && <path d="M-10 0L-13 -2V2ZM10 0L13 -2V2Z" fill={tone}/>}
@@ -41,12 +84,13 @@ export function Lever({chapter, mount, latch, ...signal}: Signal & {
   chapter: number; mount: Mount; latch: boolean;
 }) {
   const t = growth(chapter);
-  const stem = mount.length;
-  const press = signal.active ? 7 : 0;
+  // Garder le pied en contact avec la paroi, même sur les supports longs.
+  const stem = mount.length / controlScale;
+  const press = signal.active ? leverTravel : 0;
   return <g filter="url(#eveil-cast)">
-    <g transform={`rotate(${mount.angle})`}>
+    <g transform={`rotate(${mount.angle}) scale(${controlScale})`}>
       <path d={`M-15 ${stem}l5 -5 18 -1 7 6Z`} fill="url(#eveil-sand)"/>
-      {stem>28 && <path d={`M-3 25L-6 ${stem}H6L3 25Z`} fill="url(#eveil-slate)" stroke="#d29a54"/>}
+      <path d={`M-12 24L-5 27L-6 ${stem}H6L4 24Z`} fill="url(#eveil-slate)" stroke="#d29a54"/>
       {t<.4 ? <>
         <path d="M-24 26L-20 10L-14 9L-8 26Z" fill="url(#eveil-door)" stroke="#6d3d28"/>
         <g className="paper-switch" style={{transformOrigin:'-17px 15px',transform:signal.active?'rotate(24deg)':'rotate(0deg)',transition:'transform 190ms'}}>
@@ -65,7 +109,7 @@ export function Lever({chapter, mount, latch, ...signal}: Signal & {
         <path d={`M-2 ${press}V26H2V${press}Z`} fill="url(#eveil-door)"/>
       </>}
       <g className="paper-switch" style={{transform:`translateY(${press}px)`, transition:'transform 190ms'}}>
-        <g transform={`rotate(${-mount.angle})`}>
+        <g transform={`rotate(${-mount.angle}) scale(1.24)`}>
           {latch && <path d="M-11 -6V6L-7 10H7L11 6V-6" stroke="#ffc15a" strokeWidth="2" fill="none"/>}
           <Seal {...signal}/>
         </g>
