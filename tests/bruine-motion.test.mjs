@@ -1,4 +1,5 @@
 // node --experimental-strip-types --test tests/bruine-motion.test.mjs
+import { makeScarf } from '../src/components/bruineScarf.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { strideMs, walkDuration, ankleAngle, extendWalk, stance, walk, fall, knee, figureScale, flightMs, recoveryMs } from '../src/components/bruineMotion.ts';
@@ -98,3 +99,33 @@ for (const compact of [false,true]) {
     }
   });
 }
+
+test('Le foulard se soulève en chute et continue après impact', () => {
+  for (const cells of [1,2,6]) {
+    const a = stance(0,0), b = stance(56,cells*56);
+    const cloth = makeScarf(), still = makeScarf();
+    const touch = 70 + flightMs(cells);
+    const tip = path => Number(path.split('Q')[7].split(' ')[3]);
+    const heights = [];
+    for (let ms=0; ms<=touch+500; ms+=5) {
+      const moving = cloth(5,fall(a,b,ms,cells));
+      const idle = still(5,a);
+      assert.ok(moving.every(path => path.startsWith('M286 350') && !path.includes('NaN')));
+      heights.push(tip(idle[0])-tip(moving[0]));
+    }
+    const i = Math.floor(touch/5);
+    assert.ok(heights[i]>40);
+    assert.ok(heights[i+6]>30);
+    assert.ok(Math.abs(heights.at(-1))<3);
+  }
+});
+
+test('Les deux pans évoluent séparément et supportent une reprise après pause', () => {
+  const cloth = makeScarf(), f = stance(0,0);
+  const first = cloth(0,f);
+  const after = cloth(60000,f);
+  assert.notEqual(first[0],after[0]);
+  assert.notEqual(first[2],after[2]);
+  assert.notEqual(after[0],after[2]);
+  assert.ok(after.every(d=>!d.includes('NaN')));
+});
