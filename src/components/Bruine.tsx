@@ -287,11 +287,11 @@ function Leg({front,f}: {front:boolean; f:Frame}) {
   const up = front ? f.lift : f.backLift;
   const k = knee(dx,up,f.sink);
   const fill = front ? 'url(#eveil-skin)' : '#ae6744';
-  return <g transform={`translate(${front?295:283} ${451+f.sink})`}>
+  return <g transform={`translate(${front?295:283} ${443+f.sink})`}>
     <path d={`M-6 -5L6 -5L${k.x+4} ${k.y}
       Q${dx+3} ${k.dy-13} ${dx+3} ${k.dy+1}
       H${dx-3} Q${dx-6} ${k.dy-17} ${k.x-5} ${k.y}Z`} fill={fill}/>
-    <g transform={`translate(${dx} ${k.dy}) rotate(${Math.min(32,up*1.8)})`}>
+    <g transform={`translate(${dx} ${k.dy}) rotate(${Math.min(26,up*1.65)})`}>
       <path d="M-3 -4H3L4 0Q7 3 14 4Q18 7 13 7H-2Q-5 6 -3 -4" fill={fill}/>
     </g>
   </g>;
@@ -310,7 +310,7 @@ function PaperFigure(props: PaperProps) {
         <Leg front f={f}/>
         <g transform={`translate(0 ${f.sink}) rotate(${f.lean} 290 451)`}>
           <g className={pose==='repos'?'bruine-breath':undefined}>
-            <g transform={`rotate(${-f.arm*.8} 288 355)`}>
+            <g transform={`rotate(${-f.arm*.94} 288 355)`}>
               <path d="M284 354L292 356L293 381L300 407Q299 414 295 410L284 385Z" fill="#ad6242"/>
             </g>
             <g transform={`rotate(${f.hem} 290 386)`}>
