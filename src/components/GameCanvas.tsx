@@ -5,7 +5,7 @@ import { Cliff, Geology } from './Cliff';
 import { PaperEveil, PaperGuide, PaperSeed, PaperShoot, PaperTrail } from './PaperEveil';
 import { PaperWorld, PaperBranch } from './PaperWorld';
 import { ChapterPaper, PaperThorns, PaperVein } from './ChapterPaper';
-import { Lever, Portcullis, Seal, Slider, Threshold } from './PaperMechanisms';
+import { controlScale, leverTravel, inlay, PairLight, Lever, Portcullis, Seal, Slider, Threshold } from './PaperMechanisms';
 import { Landscape } from '../scene/Landscape';
 import {
   getActiveSegmentsMap,
@@ -50,6 +50,7 @@ interface GameCanvasProps {
   grid?: boolean;
   coords?: boolean;
   showSeedLabels?: boolean;
+  showMechanismLinks?: boolean;
   onSelectTarget: (rootId: string) => void;
   onStepDirection: (dx: -1 | 1) => void;
   onInspectMechanism?: (label: string | null) => void;
@@ -454,7 +455,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   showRetractPreview,
   dryPulse,
   firstSteps, gesture, thought, highlight,
-  grid, coords, showSeedLabels = false,
+  grid, coords, showSeedLabels = false, showMechanismLinks = false,
   onSelectTarget,
   onStepDirection,
   onInspectMechanism,
@@ -465,6 +466,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     setHoveredPlateId(null);
     onInspectMechanism?.(null);
   }, [level.id, onInspectMechanism]);
+
+  // Transmettre le survol des commandes recouvertes sans bloquer la sélection des pousses.
+  const coverHover = (position: Point) => {
+    const plate = level.plates.find(p => p.pos.x === position.x && p.pos.y === position.y);
+    if (!plate) return {};
+    return {
+      onMouseEnter: () => setHoveredPlateId(plate.id),
+      onMouseLeave: () => setHoveredPlateId(id => id === plate.id ? null : id),
+    };
+  };
 
   const svgWidth = level.width * CELL + PAD_X * 2;
   const svgHeight = level.height * CELL + PAD_Y * 2;
@@ -821,7 +832,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         })}
 
         {/* Engraved Plate-to-Door Conduit Filaments */}
-        {level.doors.map((door) => {
+        {showMechanismLinks && level.doors.map((door) => {
           const plate = level.plates.find((p) => p.id === door.linkedPlateId);
           if (!plate) return null;
           const pPx = toPx(plate.pos.x, plate.pos.y, level.height);
@@ -1035,6 +1046,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             setHoveredPlateId((prev) => (prev === plate.id ? null : prev));
             onInspectMechanism?.(null);
           };
+          // La zone transparente conserve la surface de survol sans bloquer la marche.
+          const hitArea = (x: number, y: number) =>
+            <rect x={x} y={y} width={CELL} height={CELL} fill="transparent"
+              onClick={() => {
+                if (plate.pos.x < state.creaturePos.x) onStepDirection(-1);
+                if (plate.pos.x > state.creaturePos.x) onStepDirection(1);
+              }}/>;
+
 
           if (plate.type === 'latch' || plate.type === 'held') {
             const latch = plate.type === 'latch';
@@ -1045,6 +1064,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 onMouseEnter={handleEnter} onMouseLeave={handleLeave}
                 onPointerDown={handleEnter} onPointerUp={handleLeave} onPointerCancel={handleLeave}>
                 <title>{inspectText}</title>
+                {paper && hitArea(-CELL/2, -CELL/2)}
                 {paper ? <Lever chapter={chapter} glyph={plate.glyph} latch={latch} mount={mount}
                   active={active} hovered={isHovered} warning={blinking}/> : <>
                 {/* Support fixé au rocher le plus proche, derrière le bouton. */}
@@ -1075,11 +1095,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 {isHovered && (
                   <rect x={left + 2} y={top + 2} width={CELL - 4} height={CELL - 4} rx={8} fill="none" stroke="#FCA5A5" strokeWidth={1.6} strokeOpacity={0.85} />
                 )}
+                <g transform={paper ? `translate(${cx} ${top+CELL}) scale(${controlScale}) translate(${-cx} ${-top-CELL})` : undefined}>
                 <path transform={`translate(${left} ${top})`} d="M2 56Q5 44 28 44T54 56Z" fill="#613520"/>
                 <g style={{ transform: `translate(${left}px, ${padTop}px)`, transition: 'transform 120ms ease' }}>
                   <path d={paper ? (chapter<9 ? "M3 7L9 -3L44 -4L53 7Z" : "M3 6Q8 -7 28 -2Q47 -7 53 6L28 8Z") : "M3 9Q6 -6 28 -6T53 9Z"}
                     fill={paper ? "url(#eveil-door)" : "url(#brass)"} stroke="#69321c" strokeWidth={paper?1:2}/>
-                  <GlyphShape glyph={plate.glyph} cx={28} cy={2} size={5} stroke={active ? '#fff7bf' : '#592917'} fill={active ? '#fff49c' : '#673418'}/>
+                  <GlyphShape glyph={plate.glyph} cx={28} cy={2} size={paper ? 6.5 : 5} stroke={active ? '#fff7bf' : '#592917'} fill={active ? '#fff49c' : paper ? inlay[plate.glyph] : '#673418'}/>
+                </g>
                 </g>
               </g>
             );
@@ -1106,6 +1128,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 style={{ transition: 'opacity 160ms ease' }}
               >
                 <title>{inspectText}</title>
+                {paper && hitArea(left, top)}
+                <g transform={paper ? `translate(${cx} ${cy}) scale(${controlScale}) translate(${-cx} ${-cy})` : undefined}>
                 {isHovered && (
                   <circle
                     cx={cx}
@@ -1180,10 +1204,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   glyph={plate.glyph}
                   cx={cx}
                   cy={top + 36}
-                  size={5.2}
-                  stroke={active ? '#FDE68A' : '#D6C6A5'}
+                  size={paper ? 6.6 : 5.2}
+                  stroke={active ? '#FDE68A' : paper ? inlay[plate.glyph] : '#D6C6A5'}
                   fill={active ? 'rgba(253,230,138,0.34)' : 'none'}
                 />
+                </g>
               </g>
             );
           }
@@ -1376,6 +1401,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     opacity={isFadingForPreview ? 0.5 : 1}
                     style={{ transition: 'opacity 140ms ease' }}
                     className={isTip && isDryTip ? 'animate-tip-tremble' : undefined}
+                    {...coverHover(seg)}
                     onClick={() => isTip && isTargetable && onSelectTarget(root.id)}
                   >
                     <Shoot first={idx === 0}
@@ -1435,6 +1461,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           return (
             <g
               key={b.id}
+              {...coverHover(pos)}
               style={{
                 transform: `translate(${left}px, ${top}px)`,
                 transition: 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
@@ -1508,6 +1535,40 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               />
             </g>
           );
+        })}
+
+        {/* Un même halo pour la commande et ses portes, sans trait sur le décor. */}
+        {level.plates.map(plate => {
+          const active = isPlateActive(level, state, plate.id);
+          const {x,y} = plate.pos;
+          const {cx,cy,left,top} = toPx(x,y,level.height);
+          const covered = activeSegmentsMap.has(`${x},${y}`) || getBlockAt(state,x,y) !== null;
+          const scale = paper ? controlScale : 1;
+          const control = {x:cx, y:cy};
+          if (covered) {
+            control.x = left+CELL-10;
+            control.y = top+10;
+          } else if (plate.type === 'weight') {
+            control.y = top+CELL-(active ? 7 : 14)*scale;
+          } else if (plate.type === 'dry' || plate.type === 'full') {
+            control.y += 8*scale;
+          } else if (paper && active) {
+            const angle = switchMount(level,plate).angle*Math.PI/180;
+            control.x -= Math.sin(angle)*leverTravel*scale;
+            control.y += Math.cos(angle)*leverTravel*scale;
+          }
+          const points = [control];
+          for (const door of level.doors) {
+            if (door.linkedPlateId !== plate.id) continue;
+            const pos = toPx(door.pos.x,door.pos.y,level.height);
+            const offset = paper
+              ? door.isExit === false ? 9 : compact ? 10 : -40
+              : isDoorOpen(level,state,door.id) ? 12 : 32;
+            points.push({x:pos.cx,y:pos.top+offset});
+          }
+          return <PairLight key={level.id+'-'+plate.id} points={points} active={active}
+            glyph={plate.glyph} hovered={hoveredPlateId===plate.id}
+            warning={showRetractPreview && retractionPreview?.deactivatingPlateIds.includes(plate.id)}/>;
         })}
 
         {/* Chebyshev Halo (2-cell radius) around creature when in Halo mode */}
