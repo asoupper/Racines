@@ -416,3 +416,36 @@
   .racines .hud button { width: 36px; height: 36px; }
 }
 .sound output { min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Une ligne réservée au guide pour ne masquer ni le sol ni les commandes. */
+.tutorial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 14px;
+  background: linear-gradient(90deg, #111d22, #20383a, #111d22);
+  color: #fff1d8;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.tutorial kbd {
+  flex: none;
+  text-align: center;
+  min-width: 32px;
+  padding: 2px 8px;
+  border: 1px solid #85edd488;
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  font: 600 17px/1.3 var(--font-mono);
+  color: var(--mint);
+  background: #102327;
+}
+.player:has(.tutorial) .bar button[data-cue]:enabled {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+}
+@container (max-width: 600px) {
+  .tutorial { min-height: 60px; font-size: 13px; gap: 8px; padding-inline: 9px; }
+}
