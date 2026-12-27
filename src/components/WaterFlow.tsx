@@ -2,7 +2,10 @@ import React from 'react';
 import { getWaterStatus, getZoneAt } from '../engine/rules';
 import type { GameState, LevelDef, Point } from '../engine/types';
 
+import { timing, type Invocation } from './invocation';
+
 type Props = {
+  invocation?: Invocation | null;
   level: LevelDef;
   state: GameState;
   kind: string;
@@ -11,13 +14,19 @@ type Props = {
 
 // Work in CSS pixels: the single reserve is outside the board's SVG, while
 // multizone reserves move with the grid. Read the transforms only on a change.
-export function WaterFlow({ level, state, kind, center }: Props) {
+export function WaterFlow({ level, state, kind, center, invocation }: Props) {
   const layer = React.useRef<HTMLDivElement>(null);
   const previous = React.useRef({ level, state });
+  const stream = React.useRef({ action: invocation, next: 0 });
   React.useLayoutEffect(() => {
     const before = previous.current;
     previous.current = { level, state };
-    if (kind === 'undo' || kind === 'reset') layer.current?.replaceChildren();
+    const last = stream.current.action;
+    if (kind === 'undo' || kind === 'reset' || last?.start !== invocation?.start ||
+        last?.rootId !== invocation?.rootId || last?.kind !== invocation?.kind) {
+      layer.current?.replaceChildren();
+      stream.current = { action: invocation, next: 0 };
+    }
     if (
       before.level !== level ||
       state === before.state ||
@@ -59,6 +68,17 @@ export function WaterFlow({ level, state, kind, center }: Props) {
         const bead = document.createElement('i');
         bead.className = 'water-bead';
         bead.style.color = getComputedStyle(reservoir).color;
+        // Même départ que le filet de la paume. Espacer les gouttes accumulées
+        // pendant la descente sans retarder les actions du joueur.
+        let delay = 0;
+        if (invocation?.kind === kind && invocation.rootId === root.id) {
+          const now = performance.now();
+          const first = invocation.start + timing(invocation).flowStart;
+          const departure = Math.max(now, first, stream.current.next);
+          stream.current.next = departure + 90;
+          delay = departure - now;
+        }
+        bead.style.opacity = '0';
         host.append(bead);
         const flight = bead.animate(
           path.map(({ x, y }, j) => ({
@@ -72,11 +92,11 @@ export function WaterFlow({ level, state, kind, center }: Props) {
               ')',
             opacity: j === path.length - 1 ? 0 : 1,
           })),
-          { duration: Math.min(730, 385 + segment * 48), easing: 'ease-in-out' }
+          { delay, duration: Math.min(730, 385 + segment * 48), easing: 'ease-in-out' }
         );
         flight.onfinish = flight.oncancel = () => bead.remove();
       }
     }
-  }, [level, state, kind, center]);
+  }, [level, state, kind, center, invocation]);
   return <div className="water-flow" ref={layer} aria-hidden="true" />;
 }
