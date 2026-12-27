@@ -1,7 +1,7 @@
 // node --experimental-strip-types --test tests/bruine-motion.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stance, walk, fall, knee, figureScale, flightMs, recoveryMs } from '../src/components/bruineMotion.ts';
+import { strideMs, walkDuration, ankleAngle, extendWalk, stance, walk, fall, knee, figureScale, flightMs, recoveryMs } from '../src/components/bruineMotion.ts';
 
 const close = (a,b) => assert.ok(Math.abs(a-b)<1e-6, a+' ≠ '+b);
 const legs = [['near','lift'],['far','backLift']];
@@ -10,9 +10,10 @@ function check(frame) {
   assert.ok(Object.values(frame).every(Number.isFinite));
   assert.ok(frame.sink < 28, 'flexion excessive');
   for (const [x,h] of legs) {
-    const joint = knee(frame[x],frame[h],frame.sink);
+    const dx = frame[x] + (x === "near" ? -frame.hip : frame.hip);
+    const joint = knee(dx,frame[h],frame.sink);
     close(Math.hypot(joint.x,joint.y),41.25);
-    close(Math.hypot(frame[x]-joint.x,joint.dy-joint.y),41.25);
+    close(Math.hypot(dx-joint.x,joint.dy-joint.y),41.25);
     assert.ok(frame[h]>=0);
   }
 }
@@ -37,7 +38,7 @@ for (const scale of [figureScale,figureScale*.58]) {
       for (let i=0;i<=100;i++) {
         const f = walk(a,b,i/100,scale,dir);
         for (const sign of [1,-1]) {
-          const start = {...f,near:sign*f.near,far:sign*f.far};
+          const start = {...f,hip:sign*f.hip,near:sign*f.near,far:sign*f.far};
           const goal = stance(b.x+sign*dir*56,0);
           for (let j=0;j<=100;j++)
             check(walk(start,goal,j/100,scale,dir*sign));
@@ -65,3 +66,35 @@ test('Chute, appui et récupération de 1 à 12 cases', () => {
     for (const key of Object.keys(b)) close(prev[key],b[key]);
   }
 });
+
+for (const compact of [false,true]) {
+  const scale = figureScale*(compact ? .58 : 1);
+  test('Prolongement sans rupture des appuis et du buste, compact='+compact, () => {
+    for (const dir of [1,-1]) {
+      const a=stance(0,0), b=stance(dir*56,0), c=stance(dir*112,0);
+      const first=extendWalk(null,a,b,56,compact);
+      const contact=walk(a,b,1-1/first.steps,scale,dir,first.steps);
+      close(walkDuration(compact,Math.abs(c.x-contact.x)/56),strideMs(compact));
+      for (let ms=0;ms<=200;ms++) {
+        first.phase=(first.steps-1)*ms/200;
+        const f=walk(a,b,first.phase/first.steps,scale,dir,first.steps);
+        const next=extendWalk(first,f,c,56,compact);
+        const g=walk(next.origin,c,next.phase/next.steps,scale,dir,next.steps);
+        assert.equal(next.origin,a);
+        for (const key of Object.keys(f)) close(f[key],g[key]);
+      }
+    }
+  });
+  test('Déroulé du pied et stabilité du regard, compact='+compact, () => {
+    for (let i=0;i<=360;i++) {
+      const f=walk(stance(0,0),stance(56,0),i/360,scale,1);
+      assert.ok(f.sink < 10);
+      assert.ok(Math.abs(f.head+f.lean)<2);
+      for (const [up,pitch] of [[f.lift,f.toe],[f.backLift,f.backToe]]) {
+        const angle=ankleAngle(up,pitch)*Math.PI/180;
+        for (const edge of [-5,16])
+          assert.ok(edge*Math.sin(angle)+7*Math.cos(angle) <= 7+up+1e-6);
+      }
+    }
+  });
+}
