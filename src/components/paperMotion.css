@@ -1,5 +1,5 @@
 /* L’Éveil · Toutes les pièces pivotent dans leur repère SVG local.
-   Une pression maintenue envoie une commande toutes les 200 ms. */
+   La marche et les réceptions sont pilotées par bruineMotion.ts. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes eveil-wind {
     0% { transform: translate(45px, 4px); opacity: 0 }
@@ -8,23 +8,6 @@
     100% { transform: translate(-71px, 2px); opacity: 0 }
   }
   .eveil-dust { animation: eveil-wind 6.7s linear infinite }
-
-  @keyframes eveil-stride {
-    0%, 100% { transform: rotate(0) }
-    21% { transform: rotate(-20deg) translateY(-4px) }
-    50% { transform: rotate(0) }
-    78% { transform: rotate(20deg) translateY(-4px) }
-  }
-  .eveil-walk .eveil-near { transform-origin: 294px 451px; animation: eveil-stride 210ms linear infinite }
-  .eveil-walk .eveil-far { transform-origin: 284px 451px; animation: eveil-stride 210ms linear reverse infinite }
-  .eveil-walk .eveil-arm { transform-origin: 292px 355px; animation: eveil-stride 210ms ease-in-out reverse infinite }
-
-  @keyframes eveil-settle {
-    0% { translate: 0 0 }
-    34% { translate: 0 2.8px }
-    100% { translate: 0 0 }
-  }
-  .eveil-land { animation: eveil-settle 195ms ease-out }
 
   @keyframes eveil-plait {
     0%, 100% { transform: rotate(-1deg) }
