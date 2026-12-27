@@ -259,6 +259,8 @@ function useMotion(props: PaperProps) {
     path.current = plan;
     const fromPhase = plan?.phase ?? 0;
     const duration = dropping ? 70+flightMs(fallCells)+recoveryMs
+      // Un maintien prolonge le cycle en cours sans accélérer les appuis restants.
+      : plan && fromPhase > 0 ? (plan.steps-fromPhase)*300
       : plan ? walkDuration(compact,distance)
       : pose === 'reveil' ? 230 : pose === 'joie' ? 330 : 180;
     let id = 0;
