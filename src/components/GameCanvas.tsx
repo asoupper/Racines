@@ -2,9 +2,10 @@ import { WaterFlow } from './WaterFlow';
 import { Materials, Fracture, Kernel, MovableStone } from './RuinArt';
 import React from 'react';
 import { Cliff, Geology } from './Cliff';
-import { PaperEveil, PaperExit, PaperGuide, PaperSeed, PaperShoot, PaperTrail } from './PaperEveil';
-import { PaperWorld, PaperBranch, PaperPassage } from './PaperWorld';
-import { ChapterPaper, PaperGate, PaperSwitch, PaperThorns, PaperVein } from './ChapterPaper';
+import { PaperEveil, PaperGuide, PaperSeed, PaperShoot, PaperTrail } from './PaperEveil';
+import { PaperWorld, PaperBranch } from './PaperWorld';
+import { ChapterPaper, PaperThorns, PaperVein } from './ChapterPaper';
+import { Lever, Portcullis, Seal, Slider, Threshold } from './PaperMechanisms';
 import { Landscape } from '../scene/Landscape';
 import {
   getActiveSegmentsMap,
@@ -877,9 +878,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             return (
               <g key={`exit-${x}-${y}`}>
                 <title>Sortie ouverte — amener la lutine ici</title>
-                {compact ? <g transform={`translate(${left+11.2} ${top+29.68}) scale(.6 .47)`}>
-                  <PaperExit left={0} top={0} lit={state.creaturePos.y === y}/>
-                </g> : paper ? <PaperExit left={left} top={top} lit={state.creaturePos.y === y}/> :
+                {paper ? <g transform={`translate(${left} ${top})`}>
+                  <Threshold chapter={chapter} compact={compact} lit={state.creaturePos.y===y} active/>
+                </g> :
                   <Gateway season={season} left={left} top={top} exit open />}
               </g>
             );
@@ -1044,7 +1045,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 onMouseEnter={handleEnter} onMouseLeave={handleLeave}
                 onPointerDown={handleEnter} onPointerUp={handleLeave} onPointerCancel={handleLeave}>
                 <title>{inspectText}</title>
-                {paper ? <PaperSwitch glyph={compact ? plate.glyph : undefined} latch={latch} mount={mount} active={active} hovered={isHovered} warning={blinking}/> : <>
+                {paper ? <Lever chapter={chapter} glyph={plate.glyph} latch={latch} mount={mount}
+                  active={active} hovered={isHovered} warning={blinking}/> : <>
                 {/* Support fixé au rocher le plus proche, derrière le bouton. */}
                 <g transform={`rotate(${mount.angle})`}>
                   <path d={`M-5 0V${mount.length}H5V0`} fill="#73472b" stroke="#282437" strokeWidth="2"/>
@@ -1075,7 +1077,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 )}
                 <path transform={`translate(${left} ${top})`} d="M2 56Q5 44 28 44T54 56Z" fill="#613520"/>
                 <g style={{ transform: `translate(${left}px, ${padTop}px)`, transition: 'transform 120ms ease' }}>
-                  <path d={compact ? "M3 9L9 -4L44 -6L53 9Z" : "M3 9Q6 -6 28 -6T53 9Z"} fill={compact ? "url(#eveil-door)" : "url(#brass)"} stroke="#69321c" strokeWidth="2"/>
+                  <path d={paper ? (chapter<9 ? "M3 7L9 -3L44 -4L53 7Z" : "M3 6Q8 -7 28 -2Q47 -7 53 6L28 8Z") : "M3 9Q6 -6 28 -6T53 9Z"}
+                    fill={paper ? "url(#eveil-door)" : "url(#brass)"} stroke="#69321c" strokeWidth={paper?1:2}/>
                   <GlyphShape glyph={plate.glyph} cx={28} cy={2} size={5} stroke={active ? '#fff7bf' : '#592917'} fill={active ? '#fff49c' : '#673418'}/>
                 </g>
               </g>
@@ -1221,12 +1224,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           return (
             <g key={door.id} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
               <title>{doorTitle}</title>
-              {compact ? isFinalExit ?
-                <g transform={`translate(${left+11.2} ${top+29.68}) scale(.6 .47)`}>
-                  <PaperGate left={0} top={0} glyph={door.glyph} active={open} hovered={isHovered} warning={blinkingClose}/>
-                </g> :
-                <PaperPassage left={left} top={top} glyph={door.glyph} open={open} hovered={isHovered} warning={blinkingClose}/> :
-              paper ? <PaperGate left={left} top={top} active={open} hovered={isHovered} warning={blinkingClose}/> :
+              {paper ? <g transform={`translate(${left} ${top})`}>
+                {isFinalExit ?
+                  <Threshold chapter={chapter} compact={compact} lit={open} glyph={door.glyph}
+                    active={open} hovered={isHovered} warning={blinkingClose}/> :
+                  <Portcullis chapter={chapter} glyph={door.glyph} active={open} hovered={isHovered} warning={blinkingClose}/>}
+              </g> :
               <Gateway season={season} left={left} top={top} exit={isFinalExit} open={open} glyph={door.glyph}
                 hovered={isHovered} warning={blinkingClose} />}
             </g>
@@ -1437,7 +1440,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 transition: 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
               }}
             >
-              <MovableStone paper={compact} water={isWater} warning={Boolean(willFall)}/>
+              {paper ? <Slider chapter={chapter} water={isWater} warning={Boolean(willFall)}/> :
+                <MovableStone water={isWater} warning={Boolean(willFall)}/>}
               {willFall && (
                 <path
                   d={`M ${CELL / 2} ${CELL - 15} L ${CELL / 2} ${CELL - 5} M ${CELL / 2 - 4} ${CELL - 9} L ${CELL / 2} ${CELL - 5} L ${CELL / 2 + 4} ${CELL - 9}`}
@@ -1462,8 +1466,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const blinking =
             showRetractPreview &&
             retractionPreview?.deactivatingPlateIds.includes(plate.id);
-          if (paper && !compact) return <g key={plate.id} pointerEvents="none" transform={`translate(${left+CELL-9} ${top+10})`}>
-            <path d="M0 -9L8 0 0 9 -8 0Z" fill={blinking ? '#ff7562' : active ? '#6debd0' : '#126457'} stroke="#153435" strokeWidth="2"/>
+          if (paper) return <g key={plate.id} pointerEvents="none" transform={`translate(${left+CELL-10} ${top+10})`}>
+            <Seal glyph={plate.glyph} active={active} warning={blinking} hovered={hoveredPlateId===plate.id}/>
           </g>;
           const badgeColor = blinking
             ? '#F87171'
