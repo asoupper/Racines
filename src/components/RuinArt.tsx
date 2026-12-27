@@ -46,17 +46,11 @@ export function Kernel({ graft, fed, twin, selected, accent }: {
   );
 }
 
-export function MovableStone({ water, warning, paper }: { paper?: boolean; water: boolean; warning: boolean }) {
+export function MovableStone({ water, warning }: { water: boolean; warning: boolean }) {
   return (
     <g>
-      {paper ? <g filter="url(#eveil-cast)">
-        <path d="M2 12L8 2H47L54 10V42L47 54H9L2 47Z" fill={water ? '#215065' : 'url(#eveil-sand)'}
-          stroke={warning ? '#ff675c' : '#62361f'} strokeWidth={warning ? 3 : 1.5}/>
-        <path d="M2 12L8 2H47L38 7Z" fill="#ffe098"/>
-        <path d="M4 46L46 40L54 10V42L47 54H9Z" fill="#352635" opacity=".38"/>
-        <path d="M2 12L8 2H47L54 10V42L47 54H9L2 47Z" fill="url(#eveil-fibres)"/>
-      </g> : <rect x="2" y="3" width="52" height="51" rx="10" fill={water ? '#27464d' : 'url(#sandstone)'}
-        stroke={warning ? '#ff675c' : water ? '#9fae92' : '#703220'} strokeWidth={warning ? 3 : 1.7}/>}
+      <rect x="2" y="3" width="52" height="51" rx="10" fill={water ? '#27464d' : 'url(#sandstone)'}
+        stroke={warning ? '#ff675c' : water ? '#9fae92' : '#703220'} strokeWidth={warning ? 3 : 1.7}/>
       {water ? <>
         <rect x="9" y="9" width="38" height="38" rx="8" fill="#093743" stroke="#a2dfcb" strokeWidth="1.6"/>
         <path d="M10 31C24 26 30 39 46 28V39Q46 46 39 46H17Q10 46 10 39Z" fill="#0da5ae"/>
