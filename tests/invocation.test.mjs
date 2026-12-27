@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stance, knee } from '../src/components/bruineMotion.ts';
-import { beginInvocation, invoke, timing } from '../src/components/invocation.ts';
+import { beginInvocation, invoke, timing, waitForWater } from '../src/components/invocation.ts';
 
 const base = stance(300,400);
 for (const kind of ['grow','retract']) {
@@ -73,4 +73,59 @@ test('Rappel : remontée progressive, main au cœur pendant le redressement puis
   assert.equal(pose(1470).bend,0);
   assert.equal(pose(1710).heart,.5);
   assert.equal(pose(1950).heart,0);
+});
+
+// Horloge contrôlée, y compris le cas où une image est sautée.
+function frames(t) {
+  const callbacks = new Map();
+  let id = 0;
+  const oldRAF = globalThis.requestAnimationFrame;
+  const oldCancel = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = cb => { callbacks.set(++id,cb); return id; };
+  globalThis.cancelAnimationFrame = key => callbacks.delete(key);
+  t.after(() => {
+    globalThis.requestAnimationFrame = oldRAF;
+    globalThis.cancelAnimationFrame = oldCancel;
+  });
+  return now => {
+    const batch = Array.from(callbacks.values());
+    callbacks.clear();
+    for (const cb of batch) cb(now);
+  };
+}
+
+for (const kind of ['grow','retract']) {
+  test(kind+' : aucune modification avant la première arrivée, même après relâchement', t => {
+    const frame = frames(t);
+    const action = {kind,rootId:'A',start:110,release:130};
+    const {arrival} = timing(action);
+    const due = action.start + arrival;
+    const changes = [];
+    waitForWater(action,last => { changes.push(last); return true; });
+    frame(due-1);
+    assert.ok(invoke(base,action,due-1).phase < 1);
+    assert.deepEqual(changes,[]);
+    frame(due);
+    assert.equal(invoke(base,action,due).phase,1);
+    frame(due+200);
+    assert.deepEqual(changes,[true]);
+  });
+}
+
+test('Les appuis répétés restent espacés, une interruption annule la suite', t => {
+  const frame = frames(t);
+  const action = beginInvocation(null,'grow','A',0);
+  const changes = [];
+  const pending = waitForWater(action,last => { changes.push(last); return true; });
+  pending.addTap();
+  pending.addTap();
+  const due = timing(action).arrival;
+  assert.equal(pending.lastArrival,due+400);
+  frame(due+60);
+  frame(due+259);
+  assert.deepEqual(changes,[false]);
+  frame(due+260);
+  pending.cancel();
+  frame(due+500);
+  assert.deepEqual(changes,[false,false]);
 });
