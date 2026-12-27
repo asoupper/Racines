@@ -1,3 +1,4 @@
+import type { Invocation } from './invocation';
 import { WaterFlow } from './WaterFlow';
 import { Materials, Fracture, Kernel, MovableStone } from './RuinArt';
 import React from 'react';
@@ -38,6 +39,7 @@ import { soundEngine } from '../engine/audio';
 interface GameCanvasProps {
   firstSteps?: boolean;
   gesture: string;
+  invocation?: Invocation | null;
   thought?: string;
   highlight?: string;
   season: number;
@@ -135,6 +137,12 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret,
       setFallCells(drop);
       next = 'chute';
       duration = paper ? 70 + flightMs(drop) + recoveryMs + 24 : 200 + 75 * drop;
+    } else if (paper && (grown > 0 || closed.length > 0)) {
+      // Le geste a son propre rythme, même quand les segments se succèdent.
+      window.clearTimeout(poseTimer.current);
+      setPose('repos');
+      setLook(null);
+      return;
     } else if (grown > 0) {
       next = 'reveil';
       duration = 420;
@@ -455,7 +463,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   retractionPreview,
   showRetractPreview,
   dryPulse,
-  firstSteps, gesture, thought, highlight,
+  firstSteps, gesture, invocation, thought, highlight,
   grid, coords, showSeedLabels = false, showMechanismLinks = false,
   onSelectTarget,
   onStepDirection,
@@ -630,6 +638,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     return anchors;
   }, [level, zoneDividerX, zoneDividerY, svgWidth, waterStatus]);
 
+  const ritualRoot = invocation && level.roots.find(r => r.id === invocation.rootId);
+  const ritualSeed = ritualRoot ? toPx(ritualRoot.seedPos.x,ritualRoot.seedPos.y,level.height) : null;
   const creaturePx = toPx(state.creaturePos.x, state.creaturePos.y, level.height);
   const board = React.useRef<HTMLDivElement>(null);
   React.useEffect(()=>{
@@ -1625,6 +1635,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           {[0,1,2].map(i=><circle key={i} className="falling-dust" cx={i*6} r={3-i*.6} fill="#f3c88a" style={{animationDelay:i*.18+'s'}}/>)}
         </g>}
         <Bruine
+          invocation={pose === 'chute' ? null : invocation}
+          seed={ritualSeed}
           paper={paper} compact={compact}
           key={level.id}
           left={creaturePx.left}
