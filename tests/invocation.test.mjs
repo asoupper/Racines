@@ -23,7 +23,7 @@ for (const kind of ['grow','retract']) {
     const tap = {...action,release:40};
     const {end,leave} = timing(tap);
     assert.equal(invoke(base,tap,contact+100).touch,1);
-    assert.equal(invoke(base,tap,leave+380).heart,kind==='grow'?0:1);
+    assert.equal(invoke(base,tap,leave+620).heart,kind==='grow'?0:1);
     const rest=invoke(base,tap,end);
     assert.ok(rest.bend===0 && rest.touch===0 && rest.flow===0);
     for (const field in base) assert.ok(Math.abs(rest.f[field]-base[field])<1e-6);
@@ -33,6 +33,19 @@ for (const kind of ['grow','retract']) {
     assert.equal(beginInvocation(last,kind,'A',220).start,0);
     assert.equal(beginInvocation(last,kind,'B',220).start,220);
     assert.equal(beginInvocation(last,kind,'A',3000).start,3000);
+  });
+  test(kind+' : paume immobile avant le départ de l’eau même sur un appui bref',()=>{
+    const tap = {...action,start:500,release:540};
+    const {flowStart,leave} = timing(tap);
+    assert.equal(flowStart-contact,350);
+    for (let t=contact+40;t<=flowStart;t+=10) {
+      const pose=invoke(base,tap,tap.start+t);
+      assert.equal(pose.touch,1);
+      assert.equal(pose.flow,0);
+      assert.equal(pose.phase,0);
+    }
+    assert.equal(invoke(base,tap,tap.start+flowStart+100).flow,1);
+    assert.ok(leave-flowStart>=390);
   });
   test(kind+' : pose stable en mouvement réduit',()=>{
     assert.deepEqual(invoke(base,action,20,true),invoke(base,action,2500,true));
@@ -46,4 +59,18 @@ test('Inversion du courant en gardant le genou au sol',()=>{
   assert.equal(touch.bend,1);
   assert.equal(touch.recall,true);
   assert.equal(touch.f.sink,invoke(base,before,1000).f.sink);
+});
+
+test('Rappel : remontée progressive, main au cœur pendant le redressement puis détente',()=>{
+  const action = {kind:'retract',rootId:'A',start:200,release:2500};
+  const pose = ms => invoke(base,action,action.release+ms);
+  assert.equal(pose(310).heart,.5);
+  assert.equal(pose(620).bend,1);
+  for (let ms=620;ms<=1470;ms+=10) {
+    assert.equal(pose(ms).heart,1);
+    assert.equal(pose(ms).closed,1);
+  }
+  assert.equal(pose(1470).bend,0);
+  assert.equal(pose(1710).heart,.5);
+  assert.equal(pose(1950).heart,0);
 });
