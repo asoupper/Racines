@@ -1,5 +1,5 @@
 import React from 'react';
-import { blend, fall, figureScale, flightMs, knee, recoveryMs, stance, strideMs, walk, type Frame } from './bruineMotion';
+import { ankleAngle, blend, extendWalk, type WalkPlan, fall, figureScale, flightMs, knee, recoveryMs, stance, walkDuration, walk, type Frame } from './bruineMotion';
 
 export type BruinePose = 'repos' | 'marche' | 'reveil' | 'joie' | 'referme' | 'chute' | 'sonde';
 
@@ -232,11 +232,15 @@ function useMotion(props: PaperProps) {
   const current = React.useRef(frame);
   const facing = React.useRef(direction);
   const goalX = React.useRef(left);
+  const path = React.useRef<WalkPlan | null>(null);
   const scale = figureScale * (compact ? .58 : 1);
   React.useLayoutEffect(() => {
     const end = attitude(props);
     const start = {...current.current};
     if (direction !== facing.current) {
+      path.current = null;
+      start.hip *= -1;
+      start.sway *= -1;
       start.near *= -1;
       start.far *= -1;
       facing.current = direction;
@@ -246,8 +250,12 @@ function useMotion(props: PaperProps) {
     const distance = Math.abs(start.x-end.x)/cell;
     const dropping = pose === 'chute' && end.y>start.y;
     const moving = distance>.001 && !dropping;
+    const plan = moving && !reset && pose === 'marche'
+      ? extendWalk(path.current,start,end,cell,compact) : null;
+    path.current = plan;
+    const fromPhase = plan?.phase ?? 0;
     const duration = dropping ? 70+flightMs(fallCells)+recoveryMs
-      : moving ? strideMs(compact)/Math.max(1,distance**2)
+      : plan ? walkDuration(compact,distance)
       : pose === 'reveil' ? 230 : pose === 'joie' ? 330 : 180;
     let id = 0;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -256,20 +264,26 @@ function useMotion(props: PaperProps) {
       setFrame(next);
     };
     const finish = () => {
+      path.current = null;
       cancelAnimationFrame(id);
       publish(end);
     };
     // Ne jamais rejouer une traversée complète lors d'une réinitialisation.
-    if (reduced.matches || reset) { publish(end); return; }
+    if (reduced.matches || reset) { finish(); return; }
     if (Object.keys(end).every(k => start[k as keyof Frame] === end[k as keyof Frame])) return;
     const began = performance.now();
     const tick = (now: number) => {
       const elapsed = Math.max(0,now-began);
       const p = elapsed/duration;
-      if (p>=1) { publish(end); return; }
-      publish(dropping ? fall(start,end,elapsed,fallCells)
-        : moving ? walk(start,end,p,scale,direction)
-        : blend(start,end,p*p*(3-2*p)));
+      if (p>=1) { finish(); return; }
+      if (plan) {
+        plan.phase = fromPhase + (plan.steps-fromPhase)*p;
+        publish(walk(plan.origin,end,plan.phase/plan.steps,scale,direction,plan.steps));
+      } else if (dropping) {
+        publish(fall(start,end,elapsed,fallCells));
+      } else {
+        publish(blend(start,end,p*p*(3-2*p)));
+      }
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
@@ -283,15 +297,17 @@ function useMotion(props: PaperProps) {
 }
 
 function Leg({front,f}: {front:boolean; f:Frame}) {
-  const dx = front ? f.near : f.far;
+  const hip = front ? f.hip : -f.hip;
+  const dx = (front ? f.near : f.far) - hip;
   const up = front ? f.lift : f.backLift;
+  const angle = ankleAngle(up,(front ? f.toe : f.backToe) + f.air*24);
   const k = knee(dx,up,f.sink);
   const fill = front ? 'url(#eveil-skin)' : '#ae6744';
-  return <g transform={`translate(${front?295:283} ${443+f.sink})`}>
+  return <g transform={`translate(${(front?295:283)+hip} ${443+f.sink})`}>
     <path d={`M-6 -5L6 -5L${k.x+4} ${k.y}
       Q${dx+3} ${k.dy-13} ${dx+3} ${k.dy+1}
       H${dx-3} Q${dx-6} ${k.dy-17} ${k.x-5} ${k.y}Z`} fill={fill}/>
-    <g transform={`translate(${dx} ${k.dy}) rotate(${Math.min(26,up*1.65)})`}>
+    <g transform={`translate(${dx} ${k.dy}) rotate(${angle})`}>
       <path d="M-3 -4H3L4 0Q7 3 14 4Q18 7 13 7H-2Q-5 6 -3 -4" fill={fill}/>
     </g>
   </g>;
@@ -308,10 +324,10 @@ function PaperFigure(props: PaperProps) {
       <g filter="url(#eveil-cast)">
         <Leg front={false} f={f}/>
         <Leg front f={f}/>
-        <g transform={`translate(0 ${f.sink}) rotate(${f.lean} 290 451)`}>
+        <g transform={`translate(${f.sway} ${f.sink}) rotate(${f.lean} 290 451)`}>
           <g className={pose==='repos'?'bruine-breath':undefined}>
-            <g transform={`rotate(${-f.arm*.94} 288 355)`}>
-              <path d="M284 354L292 356L293 381L300 407Q299 414 295 410L284 385Z" fill="#ad6242"/>
+            <g transform={`rotate(${-f.arm*.84} 288 355)`}>
+              <path d="M284 354Q291 350 292 356L291 379Q292 391 298 402L298 408Q295 414 293 408L285 383Z" fill="#ad6242"/>
             </g>
             <g transform={`rotate(${f.hem} 290 386)`}>
             <g className="eveil-cloth">
@@ -353,7 +369,7 @@ function PaperFigure(props: PaperProps) {
               </g>
             <g transform={`rotate(${f.arm} 292 355)`}>
               <g transform={`rotate(${f.elbow} 291 379)`}>
-              <path d="M287 373L294 373Q294 383 296 391L298 399L301 405L299 404L298 410L296 413L293 409L293 400Q288 391 287 382Z" fill="url(#eveil-skin)"/>
+              <path d="M287 373L294 373Q292 384 296 396L298 401L300 405L298 404Q298 410 295 413L293 409L293 401Q286 386 287 373Z" fill="url(#eveil-skin)"/>
               </g>
               <path d="M285 352Q292 345 296 356L294 375L295 381L286 383L284 373Z" fill="url(#eveil-hem)" filter="url(#eveil-shadow)"/>
               <path d="M291 351Q296 354 295 361L293 377L291 382Q294 361 291 351" fill="#e66a31"/>
