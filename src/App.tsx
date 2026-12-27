@@ -711,6 +711,7 @@ export default function App() {
             showRetractPreview={showRetractPreview}
             dryPulse={dryPulse}
             showSeedLabels={drawerOpen}
+            showMechanismLinks={drawerOpen}
             grid={drawerOpen && grid}
             coords={drawerOpen && coords}
             onSelectTarget={(id) => {
