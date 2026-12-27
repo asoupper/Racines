@@ -17,12 +17,16 @@ const heartAt = 620;
 const heartUntil = heartAt + 850;
 const relax = 480;
 
+const transit = 390;
+export const segmentMs = 200;
+
 export function timing(action: Invocation) {
   const recall = action.kind === 'retract';
   const contact = recall ? 570 : 470;
   const flowStart = contact + 350;
-  const leave = Math.max(flowStart+440, (action.release ?? Infinity)-action.start);
-  return {contact, flowStart, leave, end:leave+(recall ? heartUntil + relax : 490)};
+  const arrival = flowStart + transit;
+  const leave = Math.max(arrival+50, (action.release ?? Infinity)-action.start);
+  return {contact, flowStart, arrival, leave, end:leave+(recall ? heartUntil + relax : 490)};
 }
 
 // Temps absolu pour qu'une nouvelle pousse, toutes les 200 ms, ne relance
@@ -39,7 +43,7 @@ export function invoke(base: Frame, action: Invocation, now: number, reduced = f
   const touch = ease((t-contact+40)/75)*(1-ease(release/105));
   const breath = reduced ? 0 : Math.sin((t-contact)*.005)*touch;
   const lift = recall ? 0 : ease((t-flowStart)/470)*(1-ease((release-95)/375));
-  const phase = Math.max(0,(t-flowStart)/390);
+  const phase = Math.max(0,(t-flowStart)/transit);
   const flow = ease((t-flowStart)/70)*(1-ease(release/100));
   const stride = ease(t/280)*(1-ease((release-(recall?950:195))/(recall?520:295)));
   const f = {...base};
@@ -77,4 +81,27 @@ export function beginInvocation(last: Invocation | null, kind: Invocation['kind'
     }
   }
   return {kind,rootId,start:now};
+}
+
+// Une pression brève survit au relâchement. Seule une interruption du geste
+// annule la commande. Ne jamais rattraper plusieurs segments sur la même image.
+export function waitForWater(action: Invocation, apply: (last: boolean) => boolean) {
+  let due = action.start + timing(action).arrival;
+  let taps = 1;
+  let frame = 0;
+  const tick = (now: number) => {
+    if (now >= due) {
+      taps--;
+      if (!apply(taps === 0) || !taps) return;
+      due = now + segmentMs;
+    }
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  return {
+    action,
+    addTap() { taps++; },
+    get lastArrival() { return due + (taps-1)*segmentMs; },
+    cancel() { cancelAnimationFrame(frame); },
+  };
 }
