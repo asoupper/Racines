@@ -1,4 +1,5 @@
 import React from 'react';
+import { blend, fall, figureScale, flightMs, knee, recoveryMs, stance, strideMs, walk, type Frame } from './bruineMotion';
 
 export type BruinePose = 'repos' | 'marche' | 'reveil' | 'joie' | 'referme' | 'chute' | 'sonde';
 
@@ -49,6 +50,11 @@ export const Bruine: React.FC<BruineProps> = ({
   paper = false,
   compact = false,
 }) => {
+  if (paper) return <PaperFigure
+    left={left} top={top} cell={cell} facing={facing} pose={pose} regret={regret}
+    look={look} beneath={beneath} sapColor={sapColor} fallCells={fallCells}
+    warning={warning} compact={compact} direction={look ?? facing}
+  />;
   const falling = pose === 'chute';
   const waking = pose === 'reveil';
   const probing = pose === 'sonde';
@@ -84,34 +90,19 @@ export const Bruine: React.FC<BruineProps> = ({
     <g
       style={{
         transform: `translateX(${left + cell / 2}px)`,
-        transition: paper ? 'transform 180ms linear' : 'transform 120ms cubic-bezier(0.16, 1, 0.3, 1)',
+        transition: 'transform 120ms cubic-bezier(0.16, 1, 0.3, 1)',
       }}
       pointerEvents="none"
       data-pose={pose}
     >
       <g
         style={{
-          transform: `translateY(${top + cell - (paper ? 0 : 4)}px)`,
+          transform: `translateY(${top + cell - 4}px)`,
           transition: falling
             ? `transform ${fallMs}ms cubic-bezier(0.45, 0, 0.75, 0.7) 70ms`
-            : paper ? 'transform 180ms ease-in-out' : 'transform 130ms cubic-bezier(0.16, 1, 0.3, 1)',
+            : 'transform 130ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
-        onTransitionEnd={paper ? event => {
-          if (!falling || event.target !== event.currentTarget || event.propertyName !== 'transform') return;
-          const figure = event.currentTarget.firstElementChild;
-          if (!figure) return;
-          figure.classList.add('eveil-land');
-        } : undefined}
-        onAnimationEnd={paper ? event => {
-          if (event.animationName === 'eveil-settle') event.currentTarget.firstElementChild?.classList.remove('eveil-land');
-        } : undefined}
       >
-        {paper ? (
-          <g transform={compact ? "scale(.58)" : undefined}>
-          <PaperFigure direction={look ?? facing} pose={pose} body={body} head={head} tilt={tilt}
-            crouching={crouching} hurried={hurried} warning={warning} sapColor={sapColor}/>
-          </g>
-        ) : <>
         <ellipse cx={0} cy={0} rx={falling ? 8 : 14} ry={3} fill="rgba(0,0,0,0.45)" />
 
         <g transform={`scale(${look ?? facing}, 1)`}>
@@ -203,7 +194,6 @@ export const Bruine: React.FC<BruineProps> = ({
             </g>
           </g>
         </g>
-        </>}
 
         {warning && (
           <path
@@ -219,49 +209,111 @@ export const Bruine: React.FC<BruineProps> = ({
   );
 };
 
-// Patron du profil sur la planche 1672 × 941. Les pieds sont en (290, 532),
-// le sommet du crâne en y=318. La mise à l'échelle reste uniforme.
-const figureScale = 392 / 941;
+type PaperProps = BruineProps & { direction: -1 | 1 };
 
-function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, warning, sapColor }: {
-  direction: -1 | 1; pose: BruinePose; body: string; head: string; tilt: number;
-  crouching: boolean; hurried: boolean; warning: boolean; sapColor: string;
-}) {
-  const walking = pose === 'marche';
-  const falling = pose === 'chute';
+function attitude(props: PaperProps) {
+  const { left, top, cell, pose, regret, beneath } = props;
+  const f = stance(left+cell/2,top+cell);
+  if (pose === 'sonde') Object.assign(f,{sink:15,lean:18,head:11,arm:-23,elbow:-12,braid:-12});
+  if (pose === 'reveil') Object.assign(f,{sink:22,lean:13,head:7,arm:-34,elbow:-12,braid:-10});
+  if (pose === 'joie') Object.assign(f,{lean:-2,head:-11,arm:4,elbow:-7});
+  if (pose === 'referme') {
+    if (regret === 'retient') Object.assign(f,{sink:beneath?19:3,lean:beneath?13:5,head:10,arm:-12,elbow:-15});
+    if (regret === 'detourne') Object.assign(f,{sink:4,lean:4,head:14,elbow:-14});
+    if (regret === 'presse') Object.assign(f,{sink:5,lean:10,arm:8,elbow:-21});
+    if (regret === 'regarde') f.head = 9;
+  }
+  return f;
+}
+
+function useMotion(props: PaperProps) {
+  const { left, top, cell, direction, pose, regret, beneath, compact = false, fallCells } = props;
+  const [frame,setFrame] = React.useState(() => attitude(props));
+  const current = React.useRef(frame);
+  const facing = React.useRef(direction);
+  const goalX = React.useRef(left);
+  const scale = figureScale * (compact ? .58 : 1);
+  React.useLayoutEffect(() => {
+    const end = attitude(props);
+    const start = {...current.current};
+    if (direction !== facing.current) {
+      start.near *= -1;
+      start.far *= -1;
+      facing.current = direction;
+    }
+    const reset = Math.abs(left-goalX.current)>cell;
+    goalX.current = left;
+    const distance = Math.abs(start.x-end.x)/cell;
+    const dropping = pose === 'chute' && end.y>start.y;
+    const moving = distance>.001 && !dropping;
+    const duration = dropping ? 70+flightMs(fallCells)+recoveryMs
+      : moving ? strideMs(compact)/Math.max(1,distance**2)
+      : pose === 'reveil' ? 230 : pose === 'joie' ? 330 : 180;
+    let id = 0;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const publish = (next: Frame) => {
+      current.current = next;
+      setFrame(next);
+    };
+    const finish = () => {
+      cancelAnimationFrame(id);
+      publish(end);
+    };
+    // Ne jamais rejouer une traversée complète lors d'une réinitialisation.
+    if (reduced.matches || reset) { publish(end); return; }
+    if (Object.keys(end).every(k => start[k as keyof Frame] === end[k as keyof Frame])) return;
+    const began = performance.now();
+    const tick = (now: number) => {
+      const elapsed = Math.max(0,now-began);
+      const p = elapsed/duration;
+      if (p>=1) { publish(end); return; }
+      publish(dropping ? fall(start,end,elapsed,fallCells)
+        : moving ? walk(start,end,p,scale,direction)
+        : blend(start,end,p*p*(3-2*p)));
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    reduced.addEventListener('change',finish);
+    return () => {
+      cancelAnimationFrame(id);
+      reduced.removeEventListener('change',finish);
+    };
+  },[left,top,cell,direction,pose,regret,beneath,compact,fallCells,scale]);
+  return {frame,scale};
+}
+
+function Leg({front,f}: {front:boolean; f:Frame}) {
+  const dx = front ? f.near : f.far;
+  const up = front ? f.lift : f.backLift;
+  const k = knee(dx,up,f.sink);
+  const fill = front ? 'url(#eveil-skin)' : '#ae6744';
+  return <g transform={`translate(${front?295:283} ${451+f.sink})`}>
+    <path d={`M-6 -5L6 -5L${k.x+4} ${k.y}
+      Q${dx+3} ${k.dy-13} ${dx+3} ${k.dy+1}
+      H${dx-3} Q${dx-6} ${k.dy-17} ${k.x-5} ${k.y}Z`} fill={fill}/>
+    <g transform={`translate(${dx} ${k.dy}) rotate(${Math.min(32,up*1.8)})`}>
+      <path d="M-3 -4H3L4 0Q7 3 14 4Q18 7 13 7H-2Q-5 6 -3 -4" fill={fill}/>
+    </g>
+  </g>;
+}
+
+function PaperFigure(props: PaperProps) {
+  const {direction,pose,warning,sapColor} = props;
   const waking = pose === 'reveil';
-  const arm = crouching ? -50 : falling ? -26 : 0;
-  const breeze = falling ? 55 : walking ? 11 : 0;
-  // Les articulations suivent les hanches, les épaules et la nuque du patron.
-  const leg = (front: boolean) => falling ? (front ? -12 : -39) : 0;
-  const legStyle = (front: boolean) => ({
-    transformOrigin: front ? '294px 451px' : '284px 451px',
-    transform: `rotate(${leg(front)}deg)`,
-    transition: 'transform 100ms ease-out',
-  });
-  return <g transform={`scale(${direction} 1)`}>
-    <ellipse rx={falling ? 5 : 10} ry="1.1" fill="#47291d" opacity=".37"/>
-    <g filter="url(#eveil-cast)" className={walking ? 'eveil-walk' : undefined}>
-      <g transform={`scale(${figureScale}) translate(-290 -532)`}>
-        <g style={legStyle(false)}>
-          <g className="eveil-far">
-            {crouching ? <path d="M277 445L289 445L302 483L287 522L300 531H282L283 520L291 484Z" fill="#ae6744"/> : (
-              <path d="M278 446L291 449Q288 468 287 478C283 490 286 508 288 520L289 524Q293 527 299 529L300 531H283Q280 530 281 526L282 522C281 507 275 495 277 482Z" fill="#ae6744"/>
-            )}
-          </g>
-        </g>
-        <g style={legStyle(true)}>
-          <g className={hurried ? 'eveil-near bruine-tap' : 'eveil-near'}>
-            {crouching ? <path d="M289 445L301 445L315 483L296 523L309 532H290L291 522L304 483Z" fill="url(#eveil-skin)"/> : <>
-              <path d="M288 448L300 448L299 471C301 486 295 504 296 521C297 525 301 527 307 529Q311 532 305 532H292Q289 532 290 527L291 521C291 505 285 494 288 480Z" fill="url(#eveil-skin)"/>
-              <path d="M288 481Q285 492 292 512L291 525Q289 500 288 481" fill="#ad6041"/>
-            </>}
-          </g>
-        </g>
-      </g>
-      <g style={{transformOrigin:'0px -44px', transform:body, transition:'transform 160ms ease-out'}}>
-        <g className={pose === 'repos' ? 'bruine-breath' : undefined}>
-          <g transform={`scale(${figureScale}) translate(-290 -532)`}>
+  const {frame:f,scale} = useMotion(props);
+  return <g transform={`translate(${f.x} ${f.y})`} data-pose={pose} pointerEvents="none">
+    {warning && <path d="M0 2V14M-4 10L0 14L4 10" stroke="#f87171" strokeWidth="2" fill="none"/>}
+    <g transform={`scale(${direction*scale} ${scale}) translate(-290 -532)`}>
+      <ellipse cx="290" cy="532" rx={24-f.air*12} ry="2.5" fill="#47291d" opacity={.37*(1-f.air)}/>
+      <g filter="url(#eveil-cast)">
+        <Leg front={false} f={f}/>
+        <Leg front f={f}/>
+        <g transform={`translate(0 ${f.sink}) rotate(${f.lean} 290 451)`}>
+          <g className={pose==='repos'?'bruine-breath':undefined}>
+            <g transform={`rotate(${-f.arm*.8} 288 355)`}>
+              <path d="M284 354L292 356L293 381L300 407Q299 414 295 410L284 385Z" fill="#ad6242"/>
+            </g>
+            <g transform={`rotate(${f.hem} 290 386)`}>
             <g className="eveil-cloth">
             <path d="M281 381C274 408 271 437 242 470L266 461L286 477L301 462L296 386Z" fill="#752c20"/>
             <path d="M284 349Q292 345 297 351C301 359 305 363 302 369Q298 377 298 385C299 412 304 435 302 459L286 477L278 461L251 462C268 445 274 426 276 407Q276 397 281 386C285 372 276 360 284 349Z" fill="url(#eveil-dress)"/>
@@ -273,14 +325,14 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
             <path d="M284 349L297 351L298 385L302 459L286 477L278 461L251 462Q271 438 276 407Z" fill="url(#eveil-pulp)" opacity=".66"/>
             <path d="M252 461L278 460L286 476L301 459" fill="none" stroke="#f29556" strokeWidth=".8"/>
             </g>
+            </g>
             <path d="M292 349Q285 377 271 404L268 405Q282 375 289 349Z" fill="#5c331e"/>
             <path d="M274 395C261 403 249 407 250 420C251 432 267 437 277 428Q282 422 274 395" fill="#8c451e" filter="url(#eveil-shadow)"/>
             <path d="M274 395C262 403 250 407 251 419Q253 431 268 429L276 424Q279 413 274 395" fill="url(#eveil-gourd)"/>
             <path d="M253 420Q249 410 273 396Q255 411 253 420" fill="#ffd275"/>
             <path d="M262 420Q257 414 267 408Q267 416 262 420M264 421Q265 414 272 414Q271 420 264 421" fill="#746829"/>
             <path d="M287 334L296 337Q293 345 297 349L282 352Q288 345 287 334" fill="#c88055"/>
-            <g style={{transformOrigin:'291px 345px', transform:head, transition:'transform 200ms'}}>
-              <g transform={`rotate(${tilt} 291 345)`}>
+            <g transform={`rotate(${f.head} 291 345)`}>
                 <path d="M283 329L299 322Q302 324 302 329L305.7 334L303.4 334.7L303 337L302 338Q303 343 299 342.8L294 341L287 337Z" fill="url(#eveil-skin)"/>
                 <path d="M278 338C275 328 282 317 294 318C299 318 301 322 302 325Q298 324 295 328Q291 333 289 341L284 345Z" fill="#122339"/>
                 <path d="M278 334Q278 319 295 318Q284 321 278 334M281 338Q286 321 300 323Q289 324 281 338" fill="#394457"/>
@@ -289,7 +341,7 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
                 <path d="M289 334L268 329L282 335L285 334L287 337Z" fill="#f7be86"/>
                 <path d="M297 330L301 329M298 332L301 332.6" stroke="#332128" strokeWidth="1.05" fill="none"/>
                 <path d="M300 336.5L303 336.2L302 337Z" fill="#a94e39"/>
-                <g style={{transformOrigin:'282px 338px', transform:`rotate(${falling ? 92 : walking ? 18 : 0}deg)`, transition:'transform 200ms'}}>
+                <g transform={`rotate(${f.braid} 282 338)`}>
                   <g className="eveil-plait">
                   <path d="M284 335C265 341 267 367 258 383Q255 397 245 417" fill="none" stroke="#112434" strokeWidth="4"/>
                   <path d="M285 337C278 335 270 344 272 353Q283 352 285 337M272 350Q261 356 265 365Q275 361 272 350M265 363Q257 369 261 378Q271 374 265 363M261 376Q252 380 257 390Q265 386 261 376M257 388Q248 393 253 401Q261 397 257 388M253 399Q245 402 248 411Q255 408 253 399M249 409Q242 412 244 420Q250 416 249 409" fill="#16283a"/>
@@ -299,14 +351,15 @@ function PaperFigure({ direction, pose, body, head, tilt, crouching, hurried, wa
                   </g>
                 </g>
               </g>
-            </g>
-            <g className="eveil-arm" style={{transformOrigin:'292px 355px', transform:`rotate(${arm}deg)`, transition:'transform 160ms'}}>
+            <g transform={`rotate(${f.arm} 292 355)`}>
+              <g transform={`rotate(${f.elbow} 291 379)`}>
               <path d="M287 373L294 373Q294 383 296 391L298 399L301 405L299 404L298 410L296 413L293 409L293 400Q288 391 287 382Z" fill="url(#eveil-skin)"/>
+              </g>
               <path d="M285 352Q292 345 296 356L294 375L295 381L286 383L284 373Z" fill="url(#eveil-hem)" filter="url(#eveil-shadow)"/>
               <path d="M291 351Q296 354 295 361L293 377L291 382Q294 361 291 351" fill="#e66a31"/>
               <path d="M286 381L295 379L295 382L286 384Z" fill="#bc4523"/>
             </g>
-            <g style={{transformOrigin:'287px 349px', transform:`rotate(${breeze}deg)`, transition:'transform 180ms'}}>
+            <g transform={`rotate(${f.silk} 287 349)`}>
               <g transform="translate(286 372)">
                 <g className="bruine-scarf">
                   <g transform="translate(-286 -372)">
