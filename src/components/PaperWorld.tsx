@@ -1,7 +1,6 @@
 import React from 'react';
 import type { LevelDef } from '../engine/types';
 import { getZoneAt } from '../engine/rules';
-import { Jewel } from './ChapterPaper';
 import { PaperDefs } from './PaperEveil';
 
 export function cutStone(level: LevelDef, cell: number) {
@@ -179,25 +178,6 @@ export function PaperBranch({ from, at, cell, palette, species, first, closing, 
         <path d="M-28 0Q-15 -4 0 0Q14 -4 28 0L0 2Z" fill={sun}/>
       </g></g>
       {isTip && <path className="plant-leaf" d="M0 3Q-8 -4 1 -15Q7 -4 0 3" fill={sun} stroke={shade}/>}
-    </g>
-  </g>;
-}
-
-export function PaperPassage({left,top,open,glyph,warning,hovered}: {
-  left: number; top: number; open: boolean; glyph: import('../engine/types').PlateDef['glyph'];
-  warning?: boolean; hovered: boolean;
-}) {
-  return <g transform={`translate(${left} ${top})`}>
-    <rect width="56" height="56" fill="transparent"/>
-    <path d="M3 56V6L12 1H51L54 56H46L44 12H12L10 56Z" fill="url(#eveil-door)" stroke="#60402e"/>
-    <g className="paper-door" style={{transform: open ? 'scaleY(.12)' : 'scaleY(1)', transition:'transform 250ms'}}>
-      {[16,28,40].map(x=><path key={x} transform={`translate(${x} 6)`} d="M-4 0H4L3 42L0 49L-4 42Z"
-        fill="url(#eveil-deep)" stroke="#bf8755"/>)}
-      <path d="M9 19H47V25H9Z" fill="url(#eveil-sand)"/>
-    </g>
-    <g transform="translate(28 11) scale(.85)">
-      <circle r="13" fill="url(#eveil-deep)" stroke="#f4c881"/>
-      <Jewel glyph={glyph} active={open} warning={warning} hovered={hovered}/>
     </g>
   </g>;
 }
