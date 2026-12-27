@@ -64,18 +64,48 @@ export function PaperVein({ x, y, dx, dy, compact, active, warning, hovered }: S
   </g>;
 }
 
-export function PaperThorns({ span, low }: { span: number; low: boolean }) {
+// Roncier continu : une liane derrière les pousses et une autre devant.
+// Les variations dépendent de la position, jamais du nombre de rendus.
+export const PaperThorns = React.memo(function PaperThorns({ span, low }: { span: number; low: boolean }) {
+  const count = Math.max(2, Math.round(span / 23));
+  const step = span / count;
+  const waves = Math.ceil(span / 56);
+  const weave = (y: number, rise: number) => {
+    const w = span / waves;
+    let d = 'M0 ' + y;
+    for (let i = 0; i < waves; i++) {
+      const h = rise * Math.cos(i * 2.6);
+      d += `c${w*.37} ${-h} ${w*.68} ${h} ${w} 0`;
+    }
+    return d;
+  };
   return <g filter="url(#eveil-cast)">
     <rect width={span} height="56" fill="transparent"/>
     <g transform={low ? 'scale(1 .38)' : undefined}>
-      <path d={`M0 40Q${span*.4} 28 ${span} 39V54L${span*.54} 46L0 55Z`} fill="#552d29"/>
-      {Array.from({length:span/28}, (_,i) => (
-        <g key={i} transform={`translate(${i*28} ${[0,4,-2,2][i%4]})`}>
-          <path d="M1 44Q15 32 10 5Q27 26 26 46Z" fill="#773e2b"/>
-          <path d="M10 5Q18 16 22 30L12 34Q14 23 10 5" fill="url(#eveil-lip)"/>
-          <path d="M10 5L15 32L12 34Z" fill="#fff8df"/>
-        </g>
-      ))}
+      <path d={weave(44, 16) + `L${span} 55L0 55Z`} fill="#352631"/>
+      <path d={weave(35, 21)} fill="none" stroke="#512732" strokeWidth="5"/>
+      {Array.from({length: count}, (_, i) => {
+        const x = step * (i+.5);
+        const side = i === 0 ? 1 : i === count-1 ? -1 : Math.sin(i*4.1) > 0 ? 1 : -1;
+        const h = .84 + .14*Math.cos(i*2.36);
+        const deep = i%3 === 1;
+        return <g key={i} transform={`translate(${x} 51) scale(${side*step/24} ${h})`}>
+          {/* Tige courbée, crochet terminal et deux aiguillons latéraux. */}
+          <path d="M-5 1C7 -17 -12 -29 4 -44L10 -49C-3 -28 11 -22 3 2Z" fill={deep ? '#502634' : '#732f32'}/>
+          <path d="M-2 -1C7 -19 -10 -28 10 -49C-5 -27 9 -21 -2 -1" fill="#cb6040"/>
+          <path d="M-2 -32Q2 -42 10 -49Q4 -39 3 -33L0 -29Z" fill="url(#eveil-lip)"/>
+          <path d="M1 -37Q4 -44 10 -49L4 -39Z" fill="#ffe4af"/>
+          <path d="M-2 -20Q-5 -29 -11 -35Q-4 -33 1 -28ZM3 -16Q6 -24 12 -26L5 -10Z" fill="#ad4634"/>
+          <path d="M-11 -35L-3 -29L-5 -29ZM12 -26L6 -18L7 -22Z" fill="#ffbf7c"/>
+          {/* Feuille lancéolée et nervure en papier clair. */}
+          <g transform={`translate(1 ${deep ? -8 : -4}) rotate(${8*Math.sin(i*3.7)})`}>
+            <path d="M0 0Q-9 -1 -10 -8L-9 -7L-11 -17Q-6 -12 -4 -12L-5 -14Q2 -9 0 0" fill={deep ? '#385143' : '#556342'}/>
+            <path d="M0 0Q-6 -6 -11 -17Q-3 -8 0 0" fill="#b6ae66"/>
+          </g>
+        </g>;
+      })}
+      <path d={weave(48,-13)} stroke="#45232a" strokeWidth="6" fill="none"/>
+      <path d={weave(46,-13)} stroke="#a3593e" strokeWidth="1.4" fill="none"/>
     </g>
   </g>;
-}
+});
