@@ -12,30 +12,36 @@ const ease = (x: number) => {
   return u*u*(3-2*u);
 };
 
+// Durées du rappel à partir du moment où la main quitte le sol (ms).
+const heartAt = 620;
+const heartUntil = heartAt + 850;
+const relax = 480;
+
 export function timing(action: Invocation) {
   const recall = action.kind === 'retract';
   const contact = recall ? 570 : 470;
-  const leave = Math.max(contact+440, (action.release ?? Infinity)-action.start);
-  return {contact, leave, end:leave+(recall ? 850 : 490)};
+  const flowStart = contact + 350;
+  const leave = Math.max(flowStart+440, (action.release ?? Infinity)-action.start);
+  return {contact, flowStart, leave, end:leave+(recall ? heartUntil + relax : 490)};
 }
 
 // Temps absolu pour qu'une nouvelle pousse, toutes les 200 ms, ne relance
 // ni la descente du genou ni la main remontant vers le cœur.
 export function invoke(base: Frame, action: Invocation, now: number, reduced = false) {
-  const {contact,leave} = timing(action);
+  const {contact,flowStart,leave} = timing(action);
   const ms = now-action.start;
   const recall = action.kind === 'retract';
   const t = reduced ? contact : Math.max(0,ms);
   const release = t-leave;
-  const bend = ease(t/(contact*.82))*(1-ease((release-(recall?360:45))/(recall?410:445)));
-  const reach = ease((t-70)/(contact-70))*(1-ease(release/(recall?345:340)));
-  const heart = recall ? ease(release/330)*(1-ease((release-530)/320)) : 0;
+  const bend = ease(t/(contact*.82))*(1-ease((release-(recall?heartAt+30:45))/(recall?720:445)));
+  const reach = ease((t-70)/(contact-70))*(1-ease(release/(recall?heartAt:340)));
+  const heart = recall ? ease(release/heartAt)*(1-ease((release-heartUntil)/relax)) : 0;
   const touch = ease((t-contact+40)/75)*(1-ease(release/105));
   const breath = reduced ? 0 : Math.sin((t-contact)*.005)*touch;
-  const lift = recall ? 0 : ease((t-contact)/470)*(1-ease((release-95)/375));
-  const phase = Math.max(0,(t-contact)/390);
-  const flow = ease((t-contact+35)/40)*(1-ease(release/100));
-  const stride = ease(t/280)*(1-ease((release-(recall?470:195))/(recall?380:295)));
+  const lift = recall ? 0 : ease((t-flowStart)/470)*(1-ease((release-95)/375));
+  const phase = Math.max(0,(t-flowStart)/390);
+  const flow = ease((t-flowStart)/70)*(1-ease(release/100));
+  const stride = ease(t/280)*(1-ease((release-(recall?950:195))/(recall?520:295)));
   const f = {...base};
   f.sway = base.sway*(1-bend)-25*bend;
   f.sink = base.sink*(1-bend)+58*bend;
@@ -45,13 +51,13 @@ export function invoke(base: Frame, action: Invocation, now: number, reduced = f
   f.backLift = base.backLift*(1-bend);
   f.lean = base.lean*(1-bend)+9*bend+58*reach;
   f.head = base.head*(1-bend)+14*bend-33*reach-14*lift+breath+5*heart;
-  f.arm = base.arm*(1-bend)-57*reach+35*heart;
-  f.elbow = base.elbow*(1-bend)-14*reach-141*heart;
+  f.arm = base.arm*(1-bend)*(1-heart)-57*reach+35*heart;
+  f.elbow = base.elbow*(1-bend)*(1-heart)-14*reach-150*heart;
   f.braid = base.braid*(1-bend) + (-f.lean-f.head-6+16*reach)*bend;
   f.silk = base.silk*(1-bend)-.14*bend;
   f.hem = base.hem*(1-bend)-2*bend;
   return { f, bend, reach, touch, heart, recall, phase, flow, breath,
-    closed:recall ? ease(release/150)*(1-ease((release-540)/310)) : 0,
+    closed:recall ? ease(release/260)*(1-ease((release-heartUntil)/400)) : 0,
     reduced };
 }
 export type Prayer = ReturnType<typeof invoke>;
