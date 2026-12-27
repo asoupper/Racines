@@ -12,7 +12,7 @@ const ease = (x: number) => {
   return u*u*(3-2*u);
 };
 
-// Durées du rappel à partir du moment où la main quitte le sol (ms).
+// Durées du rappel à partir du moment où la main remonte (ms).
 const heartAt = 620;
 const heartUntil = heartAt + 850;
 const relax = 480;
@@ -47,17 +47,19 @@ export function invoke(base: Frame, action: Invocation, now: number, reduced = f
   const flow = ease((t-flowStart)/70)*(1-ease(release/100));
   const stride = ease(t/280)*(1-ease((release-(recall?950:195))/(recall?520:295)));
   const f = {...base};
-  f.sway = base.sway*(1-bend)-25*bend;
-  f.sink = base.sink*(1-bend)+58*bend;
-  f.near = base.near*(1-stride)+33*stride;
-  f.far = base.far*(1-bend)-98*bend;
+  // Le genou arrière se pose sous la hanche, la cheville avant sous le genou levé.
+  f.sway = base.sway*(1-bend);
+  f.hip = base.hip*(1-bend);
+  f.sink = base.sink*(1-bend)+43*bend;
+  f.near = base.near*(1-stride)+36*stride;
+  f.far = base.far*(1-bend)-40*bend;
   f.lift = base.lift*(1-stride)+5*Math.sin(Math.PI*stride);
   f.backLift = base.backLift*(1-bend);
-  f.lean = base.lean*(1-bend)+9*bend+58*reach;
-  f.head = base.head*(1-bend)+14*bend-33*reach-14*lift+breath+5*heart;
-  f.arm = base.arm*(1-bend)*(1-heart)-57*reach+35*heart;
-  f.elbow = base.elbow*(1-bend)*(1-heart)-14*reach-150*heart;
-  f.braid = base.braid*(1-bend) + (-f.lean-f.head-6+16*reach)*bend;
+  f.lean = base.lean*(1-bend)+5*bend+13*reach;
+  f.head = base.head*(1-bend)+11*bend+3*reach-7*lift+breath+5*heart;
+  f.arm = base.arm*(1-bend)*(1-heart)+reach+35*heart;
+  f.elbow = base.elbow*(1-bend)*(1-heart)-22*reach-150*heart;
+  f.braid = base.braid*(1-bend) + (-f.lean-f.head-6+4*reach)*bend;
   f.silk = base.silk*(1-bend)-.14*bend;
   f.hem = base.hem*(1-bend)-2*bend;
   return { f, bend, reach, touch, heart, recall, phase, flow, breath,
