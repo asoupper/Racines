@@ -39,7 +39,7 @@ export function walk(a: Frame, b: Frame, progress: number, scale: number, direct
     const phase = clamp(t-step);
     const start = step < 2 ? offset : distance*(step-1)/(n-1);
     const end = step < 0 ? offset : distance*Math.min(1,(step+1)/(n-1));
-    const lift = Math.sin(Math.PI*phase)**2 * Math.min(23,span*.28);
+    const lift = Math.sin(Math.PI*phase)**2 * Math.min(15,span*.17);
     return [mix(start,end,ease(phase))-u*distance, lift + height*(1-ease(t))];
   };
   // Si une commande arrive en pleine foulée, repartir du pied en retrait.
@@ -49,14 +49,14 @@ export function walk(a: Frame, b: Frame, progress: number, scale: number, direct
   const moving = ease(t)*ease(n-t);
   const swing = (near-far)*.34*ease(t);
   const bob = Math.sin(Math.PI*t)**2;
-  const compression = 1 + (Math.hypot(74,span*.58)-73)*(1-bob);
+  const compression = 1 + (Math.hypot(82,span*.58)-81)*(1-bob);
   const f = blend(a,b,ease(t));
   return balance({...f,x:mix(a.x,b.x,u),y:mix(a.y,b.y,ease(progress)),
     near,far,lift,backLift,
     sink:f.sink + moving*compression, lean:f.lean + moving*4,
-    arm:f.arm + swing, elbow:f.elbow-moving*16,
+    arm:f.arm + swing*.86, elbow:f.elbow-moving*20,
     braid:f.braid + moving*(12 - swing*.16),
-    silk:f.silk + moving*(7 + Math.sin(Math.PI*t-1)*3),
+    silk:f.silk + moving*(4 + Math.sin(Math.PI*t-1)*1.6),
     hem:f.hem + moving*4 + swing*.12, head:f.head - moving*2 });
 }
 
@@ -69,7 +69,7 @@ export function blend(a: Frame, b: Frame, progress: number): Frame {
 // Longueur de chaque segment de jambe : 37,25. Le bassin descend juste
 // assez pour que les pieds ne glissent pas et que les genoux restent souples.
 function balance(f: Frame): Frame {
-  const lower = (dx: number, up: number) => 74-up-Math.sqrt(Math.max(0,74.5**2-dx**2));
+  const lower = (dx: number, up: number) => 82-up-Math.sqrt(Math.max(0,82.5**2-dx**2));
   // Arrondir les changements d'appui avant l'extension maximale du genou.
   const smoothMax = (x: number,y: number) => Math.max(x,y) + Math.max(0,4-Math.abs(x-y))**2/16;
   const limit = Math.max(lower(f.near,f.lift),lower(f.far,f.backLift));
@@ -79,9 +79,9 @@ function balance(f: Frame): Frame {
 }
 
 export function knee(dx: number, up: number, sink: number) {
-  const dy = 74-up-sink;
+  const dy = 82-up-sink;
   const length = Math.max(1,Math.hypot(dx,dy));
-  const bend = Math.sqrt(Math.max(0,37.25**2-length**2/4))/length;
+  const bend = Math.sqrt(Math.max(0,41.25**2-length**2/4))/length;
   return { x:dx/2+dy*bend, y:dy/2-dx*bend, dy };
 }
 
@@ -94,9 +94,9 @@ export function fall(a: Frame, b: Frame, ms: number, cells: number): Frame {
   const f = blend(a,b,ease(ms/130));
   return balance({...f, x:mix(a.x,b.x,ease(ms/175)),y:mix(a.y,b.y,p*p),
     near:f.near+air*18, far:f.far-air*23,
-    lift:f.lift+air*7,backLift:f.backLift+air*24,
+    lift:f.lift+air*7,backLift:f.backLift+air*18,
     sink:f.sink+impact, lean:f.lean+impact*.38+air*4,
     head:f.head+impact*.19+air*5, arm:f.arm-air*28+impact*.32,
-    elbow:f.elbow-air*9, silk:f.silk+air*33-impact*.35,
-    braid:f.braid+air*47-impact*.7, hem:f.hem+air*8, air });
+    elbow:f.elbow-air*9, silk:f.silk+air*23-impact*.29,
+    braid:f.braid+air*39-impact*.46, hem:f.hem+air*8, air });
 }
