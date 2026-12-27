@@ -2,7 +2,7 @@
 import { makeScarf } from '../src/components/bruineScarf.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { strideMs, walkDuration, ankleAngle, extendWalk, stance, walk, fall, knee, figureScale, flightMs, recoveryMs } from '../src/components/bruineMotion.ts';
+import { nextWalkBeat, strideMs, walkDuration, ankleAngle, extendWalk, stance, walk, fall, knee, figureScale, flightMs, recoveryMs } from '../src/components/bruineMotion.ts';
 
 const close = (a,b) => assert.ok(Math.abs(a-b)<1e-6, a+' ≠ '+b);
 const legs = [['near','lift'],['far','backLift']];
@@ -128,4 +128,25 @@ test('Les deux pans évoluent séparément et supportent une reprise après paus
   assert.notEqual(first[2],after[2]);
   assert.notEqual(after[0],after[2]);
   assert.ok(after.every(d=>!d.includes('NaN')));
+});
+
+test('Maintenir une direction garde la cadence, même avec un clavier très rapide', () => {
+  for (const compact of [false,true]) {
+    for (const interval of [8,16,33,50]) {
+      const times = [];
+      let due = 0;
+      for (let ms=0;ms<6000;ms+=interval) {
+        const next = nextWalkBeat(ms,due,ms>0,compact);
+        if (next===null) continue;
+        times.push(ms);
+        due = next;
+      }
+      const period = compact ? 900 : 600;
+      for (let i=1;i<times.length;i++) {
+        assert.ok(times[i] >= i*period-60);
+        assert.ok(times[i] < i*period);
+      }
+      assert.notEqual(nextWalkBeat(20,900,false,compact),null);
+    }
+  }
 });
