@@ -1708,6 +1708,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         </svg>;
       })}
       <WaterFlow key={level.id} level={level} state={state} kind={gesture}
+        invocation={paper && pose !== 'chute' ? invocation : null}
         center={pt=>toPx(pt.x,pt.y,level.height)}/>
     </div>
   );
