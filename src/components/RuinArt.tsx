@@ -71,7 +71,12 @@ export function MovableStone({ water, warning }: { water: boolean; warning: bool
   );
 }
 
-export function Fracture() {
+export function Fracture({paper}: {paper?: boolean}) {
+  if (paper) return <g filter="url(#eveil-cast)">
+    <path d="M0 0H29L21 9L28 15L19 25L3 20ZM33 0H56L51 22L25 25L34 14L27 9Z" fill="url(#eveil-sand)" stroke="#683523"/>
+    <path d="M0 0H29L23 5L3 7ZM33 0H56L31 5Z" fill="#ffdf94"/>
+    <path d="M24 29L31 30L27 36L21 32ZM33 41L38 42L34 46Z" fill="#813f27"/>
+  </g>;
   return (
     <g>
       <path d="M0 10Q0 1 8 1H49Q56 1 56 10L50 22L34 25L28 21L20 25L5 23Z" fill="url(#sandstone)" stroke="#72321e"/>
