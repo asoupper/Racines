@@ -1,3 +1,4 @@
+import { invoke, timing, type Invocation, type Prayer } from './invocation';
 import { makeScarf } from "./bruineScarf";
 import React from 'react';
 import { ankleAngle, blend, extendWalk, type WalkPlan, fall, figureScale, flightMs, knee, recoveryMs, stance, walkDuration, walk, type Frame } from './bruineMotion';
@@ -24,6 +25,8 @@ interface BruineProps {
   /** Cases parcourues pendant la chute en cours. */
   fallCells: number;
   warning: boolean;
+  invocation?: Invocation | null;
+  seed?: {cx:number; cy:number} | null;
   paper?: boolean;
   compact?: boolean;
 }
@@ -48,13 +51,13 @@ export const Bruine: React.FC<BruineProps> = ({
   sapColor,
   fallCells,
   warning,
-  paper = false,
+  invocation, seed, paper = false,
   compact = false,
 }) => {
   if (paper) return <PaperFigure
     left={left} top={top} cell={cell} facing={facing} pose={pose} regret={regret}
     look={look} beneath={beneath} sapColor={sapColor} fallCells={fallCells}
-    warning={warning} compact={compact} direction={look ?? facing}
+    invocation={invocation} seed={seed} warning={warning} compact={compact} direction={look ?? facing}
   />;
   const falling = pose === 'chute';
   const waking = pose === 'reveil';
@@ -297,18 +300,26 @@ function useMotion(props: PaperProps) {
   return {frame,scale};
 }
 
-function Leg({front,f}: {front:boolean; f:Frame}) {
-  const hip = front ? f.hip : -f.hip;
+function Leg({front,f,bend}: {front:boolean; f:Frame; bend:number}) {
+  const hip = (front ? f.hip : -f.hip)+bend*f.sway;
   const dx = (front ? f.near : f.far) - hip;
   const up = front ? f.lift : f.backLift;
   const angle = ankleAngle(up,(front ? f.toe : f.backToe) + f.air*24);
   const k = knee(dx,up,f.sink);
+  const thigh = Math.atan2(k.y,k.x)*180/Math.PI;
+  const shin = Math.atan2(k.dy-k.y,dx-k.x)*180/Math.PI;
   const fill = front ? 'url(#eveil-skin)' : '#ae6744';
   return <g transform={`translate(${(front?295:283)+hip} ${443+f.sink})`}>
-    <path d={`M-6 -5L6 -5L${k.x+4} ${k.y}
+    {bend>0 && <g opacity={Math.min(1,bend*3)} transform={`rotate(${thigh})`}>
+      <path d="M-4 -6L40 -4Q48 -3 43 4L-4 6Z" fill={fill}/>
+    </g>}
+    <path opacity={front?1:Math.max(0,1-bend*1.5)} d={`M-6 -5L6 -5L${k.x+4} ${k.y}
       Q${dx+3} ${k.dy-13} ${dx+3} ${k.dy+1}
       H${dx-3} Q${dx-6} ${k.dy-17} ${k.x-5} ${k.y}Z`} fill={fill}/>
-    <g transform={`translate(${dx} ${k.dy}) rotate(${angle})`}>
+    {!front && bend>0 && <g opacity={Math.min(1,bend*3)} transform={`translate(${k.x} ${k.y}) rotate(${shin})`}>
+      <path d="M-4 -1Q-4 -6 5 -5Q20 -5 42 -3V3Q25 6 4 5Q-5 5 -4 -1Z" fill={fill}/>
+    </g>}
+    <g transform={`translate(${dx} ${k.dy}) rotate(${angle}) scale(${front?1:1-2*bend} 1)`}>
       <path d="M-3 -4H3L4 0Q7 3 14 4Q18 7 13 7H-2Q-5 6 -3 -4" fill={fill}/>
     </g>
   </g>;
@@ -350,24 +361,76 @@ function PaperScarf({ frame }: { frame: Frame }) {
   </g>;
 }
 
+function usePrayer(frame: Frame, action?: Invocation | null) {
+  const [clock,setClock] = React.useState({now:0,reduced:false});
+  React.useLayoutEffect(() => {
+    if (!action) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let id = 0;
+    const tick = () => {
+      cancelAnimationFrame(id);
+      const now = performance.now();
+      setClock({now,reduced:media.matches});
+      if (!media.matches && now-action.start<timing(action).end)
+        id = requestAnimationFrame(tick);
+    };
+    tick();
+    media.addEventListener('change',tick);
+    return () => {
+      cancelAnimationFrame(id);
+      media.removeEventListener('change',tick);
+    };
+  },[action]);
+  return action ? invoke(frame,action,clock.now,clock.reduced) : null;
+}
+
+function PalmLight({prayer,seed,direction,scale}: {
+  prayer: Prayer; seed: PaperProps['seed']; direction: number; scale: number;
+}) {
+  const {f,phase,recall,touch,flow,reduced} = prayer;
+  const x = direction*scale*65;
+  const dx = seed ? seed.cx-f.x-x : 0;
+  const dy = seed ? seed.cy-f.y : 0;
+  const glow = reduced ? 1 : .82+.18*Math.cos(phase*Math.PI*2);
+  return <g transform={`translate(${x} 0)`}>
+    <g opacity={touch*glow}>
+      <ellipse rx={scale*37} ry={scale*9} fill="#45e6d2" opacity=".48"/>
+      <ellipse rx={scale*21} ry={scale*4} fill="#e4fff2"/>
+    </g>
+    {seed && !reduced && flow>0 && [0,.08,.16,.25].map((lag,i) => {
+      if (phase<lag) return null;
+      const p = (phase-lag)%1;
+      const t = recall ? 1-p : p;
+      const arc = Math.min(24,Math.hypot(dx,dy)*.22);
+      return <circle key={i} cx={t*dx} cy={t*dy+Math.sin(t*Math.PI)*arc}
+        r={2.6-i*.5} fill={i?'#59ead3':'#edfff5'} stroke="#269d91" strokeWidth=".6"
+        opacity={flow*Math.sin(p*Math.PI)}/>;
+    })}
+  </g>;
+}
+
 function PaperFigure(props: PaperProps) {
   const {direction,pose,warning,sapColor} = props;
-  const waking = pose === 'reveil';
-  const {frame:f,scale} = useMotion(props);
+  const {frame,scale} = useMotion(props);
+  const prayer = usePrayer(frame,props.invocation);
+  const f = prayer?.f ?? frame;
+  const bend = prayer?.bend ?? 0;
+  const waking = !!prayer && !prayer.recall && prayer.touch>0;
   return <g transform={`translate(${f.x} ${f.y})`} data-pose={pose} pointerEvents="none">
     {warning && <path d="M0 2V14M-4 10L0 14L4 10" stroke="#f87171" strokeWidth="2" fill="none"/>}
+    {prayer && <PalmLight prayer={prayer} seed={props.seed} direction={direction} scale={scale}/>}
     <g transform={`scale(${direction*scale} ${scale}) translate(-290 -532)`}>
-      <ellipse cx="290" cy="532" rx={24-f.air*12} ry="2.5" fill="#47291d" opacity={.37*(1-f.air)}/>
+      <ellipse cx={290-22*bend} cy="532" rx={24-f.air*12+53*bend} ry="2.5" fill="#47291d" opacity={.37*(1-f.air)}/>
       <g filter="url(#eveil-cast)">
-        <Leg front={false} f={f}/>
-        <Leg front f={f}/>
+        <Leg front={false} f={f} bend={bend}/>
+        <Leg front f={f} bend={bend}/>
         <g transform={`translate(${f.sway} ${f.sink}) rotate(${f.lean} 290 451)`}>
-          <g className={pose==='repos'?'bruine-breath':undefined}>
-            <g transform={`rotate(${-f.arm*.84} 288 355)`}>
+          <g className={!prayer && pose==='repos'?'bruine-breath':undefined}>
+            <g transform={`rotate(${-f.arm*.84*(1-bend)-30*bend+(prayer?.breath ?? 0)*2} 288 355)`}>
               <path d="M284 354Q291 350 292 356L291 379Q292 391 298 402L298 408Q295 414 293 408L285 383Z" fill="#ad6242"/>
             </g>
             <g transform={`rotate(${f.hem} 290 386)`}>
-            <g className="eveil-cloth">
+            <g className={prayer ? undefined : 'eveil-cloth'}>
             <path d="M281 381C274 408 271 437 242 470L266 461L286 477L301 462L296 386Z" fill="#752c20"/>
             <path d="M284 349Q292 345 297 351C301 359 305 363 302 369Q298 377 298 385C299 412 304 435 302 459L286 477L278 461L251 462C268 445 274 426 276 407Q276 397 281 386C285 372 276 360 284 349Z" fill="url(#eveil-dress)"/>
             <path d="M285 352C291 368 290 380 283 396L271 432Q276 417 276 407Q276 397 281 386Q284 379 280 364Z" fill="#872e1c"/>
@@ -394,7 +457,7 @@ function PaperFigure(props: PaperProps) {
                 <path d="M289 334L268 329L282 335L285 334L287 337Z" fill="#f7be86"/>
                 <path d="M297 330L301 329M298 332L301 332.6" stroke="#332128" strokeWidth="1.05" fill="none"/>
                 <path d="M300 336.5L303 336.2L302 337Z" fill="#a94e39"/>
-                <g transform={`rotate(${f.braid} 282 338)`}>
+                <g transform={`translate(282 338) rotate(${f.braid}) scale(1 ${1-.34*bend}) translate(-282 -338)`}>
                   <g className="eveil-plait">
                   <path d="M284 335C265 341 267 367 258 383Q255 397 245 417" fill="none" stroke="#112434" strokeWidth="4"/>
                   <path d="M285 337C278 335 270 344 272 353Q283 352 285 337M272 350Q261 356 265 365Q275 361 272 350M265 363Q257 369 261 378Q271 374 265 363M261 376Q252 380 257 390Q265 386 261 376M257 388Q248 393 253 401Q261 397 257 388M253 399Q245 402 248 411Q255 408 253 399M249 409Q242 412 244 420Q250 416 249 409" fill="#16283a"/>
@@ -404,15 +467,25 @@ function PaperFigure(props: PaperProps) {
                   </g>
                 </g>
               </g>
-            <g transform={`rotate(${f.arm} 292 355)`}>
+            <g transform={`translate(292 355) rotate(${f.arm}) scale(1 ${1+.055*(prayer?.reach ?? 0)}) translate(-292 -355)`}>
               <g transform={`rotate(${f.elbow} 291 379)`}>
-              <path d="M287 373L294 373Q292 384 296 396L298 401L300 405L298 404Q298 410 295 413L293 409L293 401Q286 386 287 373Z" fill="url(#eveil-skin)"/>
+                <path d="M287 373L294 373Q292 384 296 396L298 401L300 405L298 404Q298 410 295 413L293 409L293 401Q286 386 287 373Z" fill="url(#eveil-skin)"/>
+                {prayer && <g opacity={prayer.reach*(1-prayer.closed)} transform={`rotate(${(prayer.breath-1)*1.8} 295 410)`}>
+                  <path d="M293 405L299 404L306 407L315 409L315 411L299 412L295 411Z" fill="url(#eveil-skin)"/>
+                  <path d="M300 409L312 412M297 410L307 414" fill="none" stroke="#ffc083" strokeWidth="1.8" strokeLinecap="round"/>
+                </g>}
+                {prayer && <>
+                  <circle cx="296" cy="406" r="5" opacity={prayer.closed} fill="url(#eveil-skin)"/>
+                  <circle cx="298" cy="406" r="7" opacity={prayer.heart*.48} fill="#91f7d2"/>
+                </>}
               </g>
               <path d="M285 352Q292 345 296 356L294 375L295 381L286 383L284 373Z" fill="url(#eveil-hem)" filter="url(#eveil-shadow)"/>
               <path d="M291 351Q296 354 295 361L293 377L291 382Q294 361 291 351" fill="#e66a31"/>
               <path d="M286 381L295 379L295 382L286 384Z" fill="#bc4523"/>
             </g>
-            <PaperScarf frame={f}/>
+            <g transform={`translate(286 350) rotate(${-f.lean*bend} ) scale(${1-.18*bend} ${1-.26*bend}) translate(-286 -350)`}>
+              <PaperScarf frame={f}/>
+            </g>
             <path d="M281 344Q291 342 298 346L297 352L278 355L281 349Z" fill="url(#eveil-silk)"/>
             <path d="M280 348Q288 344 298 347L283 348Z" fill="#ffdf79"/>
             {warning && <path d="M253 462L278 460L286 477L303 459" fill="none" stroke="#ff9471" strokeWidth="3"/>}
