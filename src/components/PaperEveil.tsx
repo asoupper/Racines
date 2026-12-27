@@ -156,31 +156,6 @@ export const PaperEveil = React.memo(function PaperEveil({ dry, warning }: {
   </g>;
 });
 
-export function PaperExit({left, top, lit}: {left: number; top: number; lit: boolean}) {
-  return <g pointerEvents="none" className={lit ? 'eveil-exit-lit' : undefined} transform={`translate(${left} ${top})`}>
-    <path d="M-7 56V-46L65 -51V56Z" fill="url(#eveil-deep)"/>
-    <path d="M9 56V-39L46 -41V56Z" fill="url(#eveil-light)"/>
-    <g filter="url(#eveil-shadow)">
-      {[-1,1].map(side => <g key={side} transform={`translate(${side < 0 ? 56 : 0} 0) scale(${side} 1)`}>
-        <path d="M-12 56L-9 -43H3V56Z" fill="#c3854c"/>
-        <path d="M-10 56L-7 -42L1 -44L-2 -14L2 1L-1 37L-3 56Z" fill="url(#eveil-door)"/>
-        <path d="M2 -40L13 -37V54L2 56Z" fill="url(#eveil-slate)"/>
-        <path d="M7 47Q13 32 7 13T7 -27" stroke="#efc47d" fill="none" strokeWidth="1"/>
-        <path className="eveil-inlay" d="M7 14Q0 10 3 3Q8 7 7 14M7 3Q14 -1 11 -8Q7 -6 7 3M5 -9Q0 -13 4 -21Q8 -15 5 -9" fill="#ffe0a6"/>
-        <path d="M-15 56L-8 42L3 40L7 56Z" fill="url(#eveil-sand)"/>
-        <path d="M-15 56L-8 42L-4 51L7 56Z" fill="url(#eveil-lip)"/>
-      </g>)}
-      <path d="M-18 -40L-8 -55L72 -62L76 -45L14 -40Z" fill="#b57845"/>
-      <path d="M-18 -40L-6 -57L72 -62L49 -50L37 -52L23 -46Z" fill="url(#eveil-door)"/>
-      <path d="M-8 56L17 50H43L57 56Z" fill="#fff1ba"/>
-    </g>
-    <path d="M-18 -40L-6 -57L72 -62L76 -45L65 -44L68 42L72 56H-16L-9 -41Z" fill="url(#eveil-fibres)" opacity=".88"/>
-    <path d="M-18 -40L-6 -57L72 -62M-10 39L-7 -39M46 -37V49" fill="none" stroke="#fff0bd" strokeWidth=".7"/>
-    <path className="eveil-ray" d="M13 -37L43 -40V51L-20 56L13 49Z" fill="#fff2bf" opacity=".25"/>
-    <path d="M24 0L32 8 24 16" stroke="#96501f" strokeWidth="2" fill="none"/>
-  </g>;
-}
-
 export function PaperSeed({ selected, awake, accent, growing }: {
   growing: boolean;
   selected: boolean; awake: boolean; accent: string;
