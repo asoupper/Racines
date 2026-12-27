@@ -30,6 +30,7 @@ import {
   ZonePalette,
 } from '../engine/types';
 import { getChapterForLevel } from '../engine/levels';
+import { flightMs, recoveryMs, strideMs } from './bruineMotion';
 import { Bruine, BruinePose, BruineRegret } from './Bruine';
 import { PlantSegment, PlantSpecies } from './PlantSegment';
 import { soundEngine } from '../engine/audio';
@@ -80,7 +81,7 @@ interface ClosingSegment {
 }
 
 /** Déduit l'attitude de Bruine et les segments en train de se refermer de deux états successifs. */
-function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret) {
+function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret, paper: boolean, compact: boolean) {
   const [pose, setPose] = React.useState<BruinePose>('repos');
   const [fallCells, setFallCells] = React.useState(0);
   /** Côté vers lequel elle se tourne pendant une attitude ; `null` : sa direction de marche. */
@@ -133,7 +134,7 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret)
     if (fell) {
       setFallCells(drop);
       next = 'chute';
-      duration = 200 + 75 * drop;
+      duration = paper ? 70 + flightMs(drop) + recoveryMs + 24 : 200 + 75 * drop;
     } else if (grown > 0) {
       next = 'reveil';
       duration = 420;
@@ -142,7 +143,7 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret)
       duration = REGRET_MS;
     } else if (walked) {
       next = 'marche';
-      duration = 210;
+      duration = paper ? strideMs(compact) + 24 : 210;
     }
     if (next) {
       window.clearTimeout(poseTimer.current);
@@ -171,7 +172,7 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret)
         }
       }, duration);
     }
-  }, [level, state, regret]);
+  }, [level, state, regret, paper, compact]);
 
   React.useEffect(
     () => () => {
@@ -484,12 +485,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const chapter = getChapterForLevel(level.id).index;
   const regret: BruineRegret =
     chapter <= 2 ? 'retient' : chapter <= 5 ? 'detourne' : chapter <= 17 ? 'presse' : 'regarde';
-  const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret);
   const { phase, timing } = useAwakening(level, state);
   const sprouts = useSprouts(level, state);
   const paper = level.index >= 1 &&
     new URLSearchParams(window.location.search).get('art') !== 'classic';
   const compact = paper && level.index > 4;
+  const { pose, look, beneath, fallCells, closing } = useSceneMotion(level, state, regret, paper, compact);
   const Shoot: React.ComponentType<React.ComponentProps<typeof PlantSegment> & { first?: boolean }> =
     compact ? PaperBranch : paper ? PaperShoot : PlantSegment;
   const asleep = phase === 'endormie' || phase === 'arrivee';
