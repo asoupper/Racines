@@ -702,7 +702,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               let end = x + 1;
               while (level.cells[y][end] === 'void') end++;
               const span = (end - x) * CELL;
-              const hint = 'Pieux · Une chute ramène Bruine au dernier endroit sûr.';
+              const hint = (paper ? 'Ronces' : 'Pieux') + ' · Une chute ramène Bruine au dernier endroit sûr.';
               return (
                 <g key={`abyss-${x}-${y}`} transform={`translate(${left} ${top})`}
                   onMouseEnter={() => onInspectMechanism?.(hint)} onMouseLeave={() => onInspectMechanism?.(null)}>
