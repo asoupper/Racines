@@ -1,8 +1,8 @@
 // Coordonnées du patron de Bruine. Les deux chevilles sont à sept unités du sol.
 export const figureScale = 392 / 941;
-export const strideMs = (compact: boolean) => compact ? 780 : 600;
-export const flightMs = (cells: number) => 110 + 75 * cells;
-export const recoveryMs = 190;
+export const strideMs = (compact: boolean) => compact ? 1200 : 900;
+export const flightMs = (cells: number) => 145 + 88 * cells;
+export const recoveryMs = 260;
 
 export type Frame = {
   x: number; y: number; near: number; far: number; lift: number; backLift: number;
@@ -77,7 +77,7 @@ export function walk(a: Frame, b: Frame, progress: number, scale: number, direct
     lean:f.lean + 1.8*moving - 1.2*wave(.72),
     arm:f.arm + 14*swing, elbow:f.elbow - 11*moving + 4*wave(.85),
     braid:f.braid + 7*moving - 3*wave(.9),
-    silk:f.silk + 3*moving + 1.8*wave(1.15),
+    silk:f.silk + .19*moving + .105*wave(1.15),
     hem:f.hem + 2*moving + 2.8*wave(.75),
     head:f.head - 2.7*moving + 1.56*wave(.72) });
 }
@@ -119,7 +119,7 @@ export function fall(a: Frame, b: Frame, ms: number, cells: number): Frame {
     lift:f.lift+air*7,backLift:f.backLift+air*18,
     sink:f.sink+impact, lean:f.lean+impact*.38+air*4,
     head:f.head+impact*.19+air*5, arm:f.arm-air*28+impact*.32,
-    elbow:f.elbow-air*9, silk:f.silk+air*23-impact*.29,
+    elbow:f.elbow-air*9, silk:f.silk + (1.08*ease(p/.84))*(1-ease(land/.56)) - impact*.012,
     braid:f.braid+air*39-impact*.46, hem:f.hem+air*8, air });
 }
 
