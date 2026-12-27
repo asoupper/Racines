@@ -1,5 +1,5 @@
 import React from 'react';
-import { Landscape, PaperDefs, PaperExit } from './PaperEveil';
+import { Landscape, PaperDefs } from './PaperEveil';
 
 // Silhouettes continues en coordonnées du plateau, hors marge (56 unités par case).
 // Le premier tracé découpe la roche. Les deux suivants soulèvent ses strates.
@@ -50,63 +50,7 @@ export const ChapterPaper = React.memo(function ChapterPaper({ room, width, heig
   </g>;
 });
 
-type Signal = { glyph?: import('../engine/types').PlateDef['glyph']; latch?: boolean; active: boolean; warning?: boolean; hovered?: boolean };
-
-export function Jewel({ active, warning, hovered, glyph, latch }: Signal) {
-  if (glyph) {
-    const mark = {
-      diamond: 'M0 -10L9 0 0 10 -9 0Z',
-      triangle: 'M0 -10L10 7H-10Z',
-      square: 'M-8 -8H8V8H-8Z',
-      crescent: 'M4 -9A10 10 0 1 0 4 9A8 9 0 0 1 4 -9Z',
-    }[glyph];
-    return <g>
-      {latch && <path d="M-13 -4V6L-8 10M13 -4V6L8 10" fill="none" stroke="#ffd078" strokeWidth="2"/>}
-      <path d={mark} fill={warning ? '#ff6752' : active ? '#fff7bc' : latch ? '#f6b452' : '#5bd2bd'}
-        stroke={hovered ? '#fff' : '#442825'} strokeWidth="1.5"/>
-    </g>;
-  }
-  return <g>
-    <path d="M0 -10L9 0 0 10 -9 0Z" stroke={warning ? '#ff7562' : hovered ? '#fff' : '#f5d49e'}
-      strokeWidth={hovered || warning ? 2 : 1} fill={warning ? '#a93429' : active ? '#6debd0' : '#126457'}/>
-    <path d="M0 -9V0L-8 0Z" fill="#c6fff1" opacity=".73"/>
-    <path d="M0 9V0H8Z" fill="#0b3837" opacity=".55"/>
-  </g>;
-}
-
-export function PaperSwitch({ mount, ...signal }: Signal & { mount: { angle: number; length: number } }) {
-  return <g filter="url(#eveil-cast)">
-    <g transform={`rotate(${mount.angle})`}>
-      <path d={`M-5 0L-8 ${mount.length}h16L5 0Z`} fill="url(#eveil-sand)"/>
-      <path d={`M0 0V${mount.length}`} stroke={signal.active ? '#91fbe0' : '#724a29'} strokeWidth="2"/>
-      <path transform={`translate(0 ${mount.length})`} d="M-15 2L-10 -6H10L15 2Z" fill="url(#eveil-door)"/>
-    </g>
-    <path d="M-20 13L-16 -10L12 -16L19 -7L21 12L-8 17Z" fill="url(#eveil-sand)"/>
-    <g className="paper-switch" style={{transform: signal.active ? 'translateY(3px)' : 'translateY(-3px)', transition:'transform 150ms'}}>
-      <path d="M-18 9L-15 -12L11 -14L17 -8L16 10L-6 13Z" fill="url(#eveil-deep)" stroke="#edca90"/>
-      <Jewel {...signal}/>
-    </g>
-  </g>;
-}
-
-export function PaperGate({ left, top, ...signal }: Signal & { left: number; top: number }) {
-  return <g transform={`translate(${left} ${top})`}>
-    <rect width="56" height="56" fill="transparent"/>
-    <PaperExit left={0} top={0} lit={signal.active}/>
-    <g pointerEvents="none">
-      {[-1,1].map(side => (
-        <g key={side} transform={`translate(${side === 1 ? 12 : 44} -38) scale(${side} 1)`}>
-          <g className="paper-door" style={{transform: signal.active ? 'scaleX(.04)' : 'scaleX(1)', transition:'transform 290ms ease-in-out'}}>
-            <path d="M0 -2H16.5V94H0Z" fill="url(#eveil-deep)" stroke="#ba824c"/>
-            <path d="M0 -2H16V94H0Z" fill="url(#eveil-fibres)"/>
-            <path d="M4 83Q15 72 8 44T12 9M8 44Q0 40 3 30Q9 34 8 44M9 59Q15 57 14 50Q9 52 9 59" stroke="#e4ac62" fill="none"/>
-          </g>
-        </g>
-      ))}
-      <g transform={signal.glyph ? "translate(28 -40) scale(1.6 1.95)" : "translate(28 -50)"}>{signal.glyph && <circle r="11" fill="#243441"/>}<Jewel {...signal}/></g>
-    </g>
-  </g>;
-}
+type Signal = { active: boolean; warning?: boolean; hovered?: boolean };
 
 export function PaperVein({ x, y, dx, dy, compact, active, warning, hovered }: Signal & {
   x: number; y: number; dx: number; dy: number; compact?: boolean;
