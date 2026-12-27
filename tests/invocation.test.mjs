@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stance, knee } from '../src/components/bruineMotion.ts';
+import { makeScarf } from '../src/components/bruineScarf.ts';
+import { stance, knee, figureScale } from '../src/components/bruineMotion.ts';
 import { beginInvocation, invoke, timing, waitForWater } from '../src/components/invocation.ts';
 
 const base = stance(300,400);
@@ -128,4 +129,29 @@ test('Les appuis répétés restent espacés, une interruption annule la suite',
   pending.cancel();
   frame(due+500);
   assert.deepEqual(changes,[false,false]);
+});
+
+test('Invocation : un seul genou posé et les deux pieds dans la case', () => {
+  const limit = 28 / figureScale;
+  for (const kind of ['grow','retract']) {
+    const action = {...beginInvocation(null,kind,'A',0),release:2400};
+    const scarf = makeScarf();
+    for (let ms=0;ms<=timing(action).end;ms+=16) {
+      const {f,bend} = invoke(base,action,ms);
+      assert.ok(f.lean <= 18);
+      assert.ok(f.near+18+5 < limit && f.far-18-7 > -limit);
+      if (bend === 1) {
+        const front = knee(f.near,f.lift,f.sink);
+        const rear = knee(f.far,f.backLift,f.sink);
+        assert.ok(rear.y-front.y > 35);
+        assert.ok(Math.abs(443+f.sink+rear.y+5-532) < 1);
+      }
+      for (const path of scarf(16,f,true)) {
+        const coords = path.match(/-?[0-9.]+/g).map(Number);
+        const neck = -4*Math.cos(f.lean*Math.PI/180)+101*Math.sin(f.lean*Math.PI/180);
+        for (let i=0;i<coords.length;i+=2)
+          assert.ok(Math.abs(neck+coords[i]-286) < limit);
+      }
+    }
+  }
 });
