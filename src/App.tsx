@@ -1,3 +1,4 @@
+import { beginInvocation, timing, type Invocation } from './components/invocation';
 import { useDiscovery } from './components/Discovery';
 import React from 'react';
 import {
@@ -134,6 +135,17 @@ export default function App() {
   const targetRef = React.useRef(selectedTargetId);
   targetRef.current = selectedTargetId;
 
+  const [invocation, setInvocation] = React.useState<Invocation | null>(null);
+  React.useEffect(() => {
+    if (!invocation || invocation.release === undefined) return;
+    const delay = invocation.start + timing(invocation).end - performance.now();
+    const timer = window.setTimeout(() => {
+      setInvocation(current => current === invocation ? null : current);
+    }, Math.max(0,delay));
+    return () => window.clearTimeout(timer);
+  }, [invocation]);
+
+  const holdPointer = React.useRef<number | null>(null);
   const holdIntervalRef = React.useRef<number | null>(null);
   const holdActiveRef = React.useRef<'grow' | 'retract' | null>(null);
   const holdRootIdRef = React.useRef<string | null>(null);
@@ -249,21 +261,40 @@ export default function App() {
     }
   }, [won, level.id, appendLog]);
 
+  const stopRepeat = React.useCallback(() => {
+    if (holdIntervalRef.current !== null) window.clearInterval(holdIntervalRef.current);
+    holdIntervalRef.current = null;
+  }, []);
+
   const stopHold = React.useCallback(() => {
-    if (holdIntervalRef.current !== null) {
-      window.clearInterval(holdIntervalRef.current);
-      holdIntervalRef.current = null;
-    }
+    const release = performance.now();
+    setInvocation(prev => prev && prev.release === undefined ? {...prev,release} : prev);
+    stopRepeat();
     if (holdActiveRef.current === 'retract') {
       setShowRetractPreview(false);
     }
+    holdPointer.current = null;
     holdActiveRef.current = null;
     holdRootIdRef.current = null;
-  }, []);
+  }, [stopRepeat]);
+
+  // Le dernier segment peut désactiver le bouton avant le pointerup.
+  React.useEffect(() => {
+    const release = (event: PointerEvent) => {
+      if (event.pointerId === holdPointer.current) stopHold();
+    };
+    window.addEventListener('pointerup',release,true);
+    window.addEventListener('pointercancel',release,true);
+    return () => {
+      window.removeEventListener('pointerup',release,true);
+      window.removeEventListener('pointercancel',release,true);
+    };
+  },[stopHold]);
 
   const loadLevel = React.useCallback(
     (idx: number) => {
       stopHold();
+      setInvocation(null);
       report('enter');
       const nextLvl = LEVELS[idx];
       const initial = createInitialState(nextLvl);
@@ -281,6 +312,7 @@ export default function App() {
 
   const handleReset = React.useCallback(() => {
     stopHold();
+    setInvocation(null);
     const initial = createInitialState(levelRef.current);
     setUndoStack((prev) => [...prev, stateRef.current]);
     setState(initial);
@@ -298,6 +330,7 @@ export default function App() {
 
   const handleUndo = React.useCallback(() => {
     stopHold();
+    setInvocation(null);
     setUndoStack((prev) => {
       if (prev.length === 0) return prev;
       const last = prev[prev.length - 1];
@@ -321,6 +354,7 @@ export default function App() {
       if (isGoalReached(levelRef.current, stateRef.current)) return;
       const prev = stateRef.current;
       const res = moveCreature(levelRef.current, prev, dx);
+      setInvocation(null);
       if (res.moved) {
         setUndoStack((stack) => [...stack, prev]);
         setState(res.state);
@@ -366,6 +400,12 @@ export default function App() {
         if (outcome.pushedBlock) {
           soundEngine.playBlockThud();
         }
+        const drop = curr.creaturePos.y - next.creaturePos.y;
+        if (drop > 0) setInvocation(null);
+        else if (!isContinuation) {
+          const now = performance.now();
+          setInvocation(last => beginInvocation(last,'grow',rootId,now));
+        }
         appendLog('grow', rootId);
         return true;
       }
@@ -399,6 +439,12 @@ export default function App() {
         }
         setState(next);
         soundEngine.playRetract(Math.max(0, prevLen - 1));
+        const drop = curr.creaturePos.y - next.creaturePos.y;
+        if (drop > 1) setInvocation(null);
+        else if (!isContinuation) {
+          const now = performance.now();
+          setInvocation(last => beginInvocation(last,'retract',rootId,now));
+        }
         appendLog('retract', rootId);
         return true;
       }
@@ -426,9 +472,9 @@ export default function App() {
     holdIntervalRef.current = window.setInterval(() => {
       if (!holdRootIdRef.current) return;
       const contOk = executeGrowStep(holdRootIdRef.current, true);
-      if (!contOk) stopHold();
+      if (!contOk) stopRepeat();
     }, 200);
-  }, [executeGrowStep, stopHold]);
+  }, [executeGrowStep, stopHold, stopRepeat]);
 
   const startHoldRetract = React.useCallback(() => {
     if (holdActiveRef.current === 'retract') return;
@@ -450,9 +496,9 @@ export default function App() {
     holdIntervalRef.current = window.setInterval(() => {
       if (!holdRootIdRef.current) return;
       const contOk = executeRetractStep(holdRootIdRef.current, true);
-      if (!contOk) stopHold();
+      if (!contOk) stopRepeat();
     }, 200);
-  }, [executeRetractStep, stopHold]);
+  }, [executeRetractStep, stopHold, stopRepeat]);
 
   // Dismiss quick audio controls without consuming the next game action.
   React.useEffect(() => {
@@ -638,6 +684,7 @@ export default function App() {
   React.useEffect(() => {
     if (!paused) return;
     stopHold();
+    setInvocation(null);
     setShowRetractPreview(false);
     const started = Date.now();
     const originalStart = roomStartTimeRef.current;
@@ -673,6 +720,7 @@ export default function App() {
 
   function playStep(step: SolverStep) {
     stopHold();
+    setInvocation(null);
     if (step.action === 'left' || step.action === 'right') {
       handleMove(step.action === 'left' ? -1 : 1);
       return;
@@ -689,6 +737,10 @@ export default function App() {
     setUndoStack((stack) => [...stack, state]);
     setSelectedTargetId(id);
     setState(next);
+    if (state.creaturePos.y-next.creaturePos.y <= (growing ? 0 : 1)) {
+      const start = performance.now();
+      setInvocation({kind:growing?'grow':'retract',rootId:id,start,release:start});
+    }
     appendLog(growing ? 'grow' : 'retract', step.label);
   }
 
@@ -698,6 +750,7 @@ export default function App() {
       <main className="player">
         <div className="stage" ref={stage} tabIndex={-1}>
           <GameCanvas
+            invocation={invocation}
             gesture={event.action}
             firstSteps={prompt.instruction==='← → · Rejoins la graine'}
             thought={prompt.thought}
@@ -856,6 +909,7 @@ export default function App() {
             onPointerDown={(e) => {
               e.preventDefault();
               startHoldGrow();
+              holdPointer.current = e.pointerId;
             }}
             onPointerUp={stopHold}
             onPointerCancel={stopHold}
@@ -878,6 +932,7 @@ export default function App() {
             onPointerDown={(e) => {
               e.preventDefault();
               startHoldRetract();
+              holdPointer.current = e.pointerId;
             }}
             onPointerUp={stopHold}
             onPointerCancel={stopHold}
