@@ -17,7 +17,7 @@ const LINES: string[] = [
   "Sous ses pieds, Bruine sent deux filets d’eau qui coulent côte à côte sans se mélanger.",
   "Sur la pointe des pieds, Bruine effleure le trait qui marque l’ancien niveau de l’eau.",
   "Encore une peinture du jardin. Cette fois, les bassins ne sont qu’à moitié pleins.",
-  "Une minuscule pousse violette sort du fond de la citerne. Bruine passe sans la voir.",
+  "Dans la vase sèche, au fond de la citerne, Bruine trouve un coquillage. Elle le garde.",
   // IV · Le quartier effondré
   "Les maisons se sont écroulées. Bruine grimpe sur ce qui reste des murs.",
   "Quelqu’un avait gravé son nom sur le seuil. Les pas en ont effacé les dernières lettres.",
@@ -71,7 +71,7 @@ const LINES: string[] = [
   "Sur les dalles qui restent, Bruine retrouve les petits pas de Rosée.",
   "Le chemin s’effondre derrière Bruine. Il faudra rentrer par une autre route.",
   "Bruine compte jusqu’à neuf avant d’entendre la pierre toucher le fond.",
-  "Une pousse violette entre deux dalles. Puis trois autres. Cette fois, Bruine s’arrête.",
+  "Le coquillage lui échappe et roule dans une fissure. Bruine tend la main, puis la retire.",
   "Au bout du passage, une vieille calebasse porte les mêmes feuilles que la sienne.",
   // XIII · Les vannes de Rosée
   "« Que chaque goutte retourne au bassin. » Bruine reconnaît l’écriture de Rosée.",
@@ -109,7 +109,7 @@ const LINES: string[] = [
   "Bruine ouvre la main. La plante suit le mouvement de ses doigts.",
   "Sous ses pieds nus, Bruine sent une grande nappe d’eau. Elle ne bouge pas.",
   "Bruine laisse les tiges se replier derrière elle. Ses mains ne tremblent plus.",
-  "Une pousse violette a pris racine dans une empreinte de Rosée.",
+  "Les empreintes de Rosée montent vers le jardin. Vingt fois, elles en redescendent.",
   "La nuit tombe. Tout en bas, sous le pont, quelqu’un allume une lampe.",
   "Bruine s’assied un instant. De si haut, elle voit la lumière de chez elle.",
   // XVIII · Le seuil
@@ -133,6 +133,6 @@ export function getStoryLine(index: number): string {
 export const EPILOGUE: string[] = [
   "Bruine reste auprès de chaque plante jusqu’à ce que la dernière feuille se replie.",
   "L’eau traverse la ville haute, dévale la falaise et rejoint le village. Sous le pont, le sable disparaît peu à peu.",
-  "Là-haut, dans la terre humide, des pousses violettes sortent toutes seules. Il n’y en a pas deux pareilles.",
+  "Là-haut, dans la terre humide, une plante sort toute seule. Ses feuilles ne sont peintes sur aucune calebasse.",
   "Au village, Giboulée prend un pinceau. Pour la première fois, elle peint une feuille sans la copier.",
 ];

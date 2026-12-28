@@ -59,9 +59,6 @@ interface GameCanvasProps {
   onInspectMechanism?: (label: string | null) => void;
 }
 
-/** Le chapitre des plantes déjà debout, où rien de nouveau ne pousse. */
-const STANDING_CHAPTER_ID = 'chapitre-15';
-
 const CELL = 56;
 const PAD_X = 28;
 const PAD_Y = 28;
@@ -258,29 +255,6 @@ const WATER: Record<
   amber: { stone: '#955748', stoneEdge: '#8A5B30', bevel: '#e0a261', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', moss: '#7D5C2B', mossDry: '#564E43', air: 'rgba(142, 91, 43, 0.06)', airZoned: 'rgba(245, 158, 50, 0.14)', halo: 'rgba(245, 158, 11, 0.14)' },
   azure: { stone: '#465081', stoneEdge: '#3D5690', bevel: '#85a7d5', bright: '#93C5FD', mid: '#60A5FA', deep: '#1D4ED8', moss: '#334E85', mossDry: '#4A4C52', air: 'rgba(59, 91, 160, 0.08)', airZoned: 'rgba(60, 90, 215, 0.17)', halo: 'rgba(96, 165, 250, 0.16)' },
 };
-
-/**
- * Pousses nouvelles : là où une plante s'est entièrement refermée, quelque chose que
- * personne n'a appelé sort de la pierre. Indice de l'histoire, sans effet sur le jeu.
- */
-function useSprouts(level: LevelDef, state: GameState): Set<string> {
-  const levelIdRef = React.useRef(level.id);
-  const grownRef = React.useRef(new Set<string>());
-  if (levelIdRef.current !== level.id) {
-    levelIdRef.current = level.id;
-    grownRef.current = new Set();
-  }
-  const sprouts = new Set<string>();
-  // Aucune dans le premier chapitre ; aucune non plus chez les plantes jamais refermées
-  const chapter = getChapterForLevel(level.id);
-  const barren = chapter.index < 2 || chapter.id === STANDING_CHAPTER_ID;
-  for (const root of level.roots) {
-    const len = state.rootLengths[root.id] ?? 0;
-    if (len > 0) grownRef.current.add(root.id);
-    else if (!barren && !root.isGraft && grownRef.current.has(root.id)) sprouts.add(root.id);
-  }
-  return sprouts;
-}
 
 function toPx(x: number, y: number, height: number): { cx: number; cy: number; left: number; top: number } {
   const left = PAD_X + x * CELL;
@@ -494,7 +468,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const regret: BruineRegret =
     chapter <= 2 ? 'retient' : chapter <= 5 ? 'detourne' : chapter <= 17 ? 'presse' : 'regarde';
   const { phase, timing } = useAwakening(level, state);
-  const sprouts = useSprouts(level, state);
   const paper = level.index >= 1 &&
     new URLSearchParams(window.location.search).get('art') !== 'classic';
   const compact = paper && level.index > 4;
@@ -1294,25 +1267,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           return (
             <g key={`root-${root.id}`}>
-              {!paper && sprouts.has(root.id) && (
-                <g
-                  className="new-sprout"
-                  transform={`translate(${seedPx.left + CELL - 11}, ${seedPx.top + CELL - 7})`}
-                  pointerEvents="none"
-                >
-                  <path d="M 0 0 Q -1.5 -7 1 -13" fill="none" stroke="#9bca7d" strokeWidth={1.8} strokeLinecap="round" />
-                  <path d="M 0 -6 Q -8 -7 -9 -13 Q -2 -13 0 -6 Z" fill="#6baa75" />
-                  <path d="M 0.5 -9 Q 6 -10 7.5 -16 Q 1 -16 0.5 -9 Z" fill="#bbed95" />
-                </g>
-              )}
               {/* Seed Bulb inside stone (or floating Graft Bud when root.isGraft) */}
               <g
                 onClick={() => isTargetable && onSelectTarget(unitId)}
                 className={isTargetable ? 'cursor-pointer' : undefined}
               >
-                <title>{!paper && sprouts.has(root.id)
-                  ? 'Petite pousse après rétraction complète · Décor sans effet sur le jeu'
-                  : root.twinId ? 'Graines jumelles · Elles poussent et se rétractent ensemble'
+                <title>{root.twinId
+                  ? 'Graines jumelles · Elles poussent et se rétractent ensemble'
                   : 'Graine · Une goutte par case de pousse'}</title>
                 <g transform={`translate(${seedPx.cx} ${seedPx.cy})`}>
                   {highlight===root.id && !asleep && <circle className="seed-call" r="23" fill="none" stroke={seedWater.bright} strokeWidth="2" pointerEvents="none"/>}
