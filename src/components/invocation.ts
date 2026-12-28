@@ -22,8 +22,8 @@ export const segmentMs = 200;
 
 export function timing(action: Invocation) {
   const recall = action.kind === 'retract';
-  const contact = recall ? 570 : 470;
-  const flowStart = contact + 350;
+  const contact = recall ? 480 : 400;
+  const flowStart = contact + 290;
   const arrival = flowStart + transit;
   const leave = Math.max(arrival+50, (action.release ?? Infinity)-action.start);
   return {contact, flowStart, arrival, leave, end:leave+(recall ? heartUntil + relax : 490)};
