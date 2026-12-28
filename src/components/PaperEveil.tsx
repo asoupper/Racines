@@ -114,8 +114,8 @@ export const Landscape = React.memo(function Landscape() {
   </>;
 });
 
-export const PaperEveil = React.memo(function PaperEveil({ dry, warning }: {
-  dry: boolean; warning: boolean;
+export const PaperEveil = React.memo(function PaperEveil({ dry }: {
+  dry: boolean;
 }) {
   return <g pointerEvents="none" aria-hidden="true">
     <PaperDefs/>
@@ -143,7 +143,7 @@ export const PaperEveil = React.memo(function PaperEveil({ dry, warning }: {
       <path d="M-400 279H930V291L442 286 340 304 378 285 240 291 134 285 79 300 91 284H-400Z"/>
       <path d="M449 249L552 208 474 248 494 231ZM79 365L186 311 134 349 142 339Z"/>
     </g>
-    <g fill={warning ? '#aaffed' : dry ? '#cc9a72' : 'url(#eveil-lip)'} style={{transition:'fill 450ms'}}>
+    <g fill={dry ? '#cc9a72' : 'url(#eveil-lip)'} style={{transition:'fill 450ms'}}>
       <path d="M224 168H930V172L443 175 407 171 352 175 300 172 224 175Z"/>
       <path d="M-400 280H930V285L413 283 356 287 308 283 205 286 169 282 129 287 89 284H-400Z"/>
     </g>

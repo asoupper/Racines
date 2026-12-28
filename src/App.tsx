@@ -1,3 +1,4 @@
+import { nextWalkBeat } from './components/bruineMotion';
 import { beginInvocation, segmentMs, timing, waitForWater, type Invocation } from './components/invocation';
 import { useDiscovery } from './components/Discovery';
 import React from 'react';
@@ -371,6 +372,7 @@ export default function App() {
     appendLog('undo');
   }, [interrupt, appendLog]);
 
+  const walkBeat = React.useRef({ direction: 0, due: 0 });
   const handleMove = React.useCallback(
     (dx: -1 | 1) => {
       if (isGoalReached(levelRef.current, stateRef.current)) return;
@@ -561,14 +563,16 @@ export default function App() {
       const withModifier = e.ctrlKey || e.metaKey || e.altKey;
       const isUndoShortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z';
       if (withModifier && !isUndoShortcut) return;
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      const left = e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a';
+      if (left || e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
         e.preventDefault();
-        handleMove(-1);
-        return;
-      }
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-        e.preventDefault();
-        handleMove(1);
+        const direction = left ? -1 : 1;
+        const beat = walkBeat.current;
+        const due = nextWalkBeat(performance.now(), beat.due,
+          e.repeat && beat.direction === direction, levelRef.current.index > 4);
+        if (due === null) return;
+        walkBeat.current = {direction, due};
+        handleMove(direction);
         return;
       }
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {

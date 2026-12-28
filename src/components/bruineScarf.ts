@@ -16,7 +16,7 @@ function step(tail: Tail, short: boolean, dt: number, force: number) {
 }
 
 // Le bord éclairé et le revers utilisent les mêmes normales que le tissu.
-function ribbon(tail: Tail, short: boolean, time: number) {
+function ribbon(tail: Tail, short: boolean, time: number, foldAmount: number) {
   let x = 286, y = 350;
   type Point = [number, number];
   const edge: Point[] = [], fold: Point[] = [], back: Point[] = [];
@@ -26,10 +26,14 @@ function ribbon(tail: Tail, short: boolean, time: number) {
     const u = (i+.5)/count;
     const wave = time*3.1 - u*5.7 + (short ? 1.3 : 0);
     const rest = short ? .34-.27*Math.cos(6*u) : .06+.29*Math.cos(6*u);
-    const angle = rest - tail.turn[i] + (.12+.15*u)*Math.sin(wave)
+    // À genoux, les pans retombent dans le dos. Le pli de l'encolure
+    // s'ouvre en premier et les extrémités restent libres de frémir.
+    const hanging = .58 + .98*(1-Math.exp(-5*u)) + .115*Math.sin(wave) - .09*tail.turn[i];
+    const flying = rest - tail.turn[i] + (.12+.15*u)*Math.sin(wave)
       + .085*Math.sin(1.7*wave+.7);
+    const angle = flying + (hanging-flying)*foldAmount;
     const c = Math.cos(angle), s = Math.sin(angle);
-    const length = (short ? 114 : 163)/count;
+    const length = (short ? 114 : 163)*(1-.28*foldAmount)/count;
     x -= c*length;
     y += s*length;
     if (i===count-1) break;
@@ -54,9 +58,12 @@ function ribbon(tail: Tail, short: boolean, time: number) {
 export function makeScarf() {
   const long = makeTail(), short = makeTail();
   let time = 0;
-  return (elapsedMs: number, f: Frame) => {
+  let foldAmount = 0;
+  return (elapsedMs: number, f: Frame, gathered = false, reduced = false) => {
     // Pas bornés pour que la soie reste stable après un changement d'onglet.
     let remaining = Math.min(.1,Math.max(0,elapsedMs/1000));
+    // Après le geste, la soie reprend le vent sur 420 ms.
+    foldAmount = gathered ? 1 : reduced ? 0 : Math.max(0,foldAmount-remaining/.42);
     while (remaining>0) {
       const dt = Math.min(remaining,1/180);
       step(long,false,dt,f.silk);
@@ -64,6 +71,6 @@ export function makeScarf() {
       time += dt;
       remaining -= dt;
     }
-    return [...ribbon(long,false,time), ...ribbon(short,true,time)];
+    return [...ribbon(long,false,time,foldAmount), ...ribbon(short,true,time,foldAmount)];
   };
 }

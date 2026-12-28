@@ -25,11 +25,11 @@ const scenes: Record<number, { rock: string; ridge: string; face: string; edges:
   },
 };
 
-export const ChapterPaper = React.memo(function ChapterPaper({ room, width, height, dry, warning }: {
-  room: number; width: number; height: number; dry: boolean; warning: boolean;
+export const ChapterPaper = React.memo(function ChapterPaper({ room, width, height, dry }: {
+  room: number; width: number; height: number; dry: boolean;
 }) {
   const art = scenes[room];
-  const rim = warning ? '#aaffed' : dry ? '#c79263' : 'url(#eveil-lip)';
+  const rim = dry ? '#c79263' : 'url(#eveil-lip)';
   return <g pointerEvents="none" aria-hidden="true">
     <PaperDefs wide/>
     <g transform={`scale(${width/504} ${height/336})`}>
@@ -64,18 +64,76 @@ export function PaperVein({ x, y, dx, dy, compact, active, warning, hovered }: S
   </g>;
 }
 
-export function PaperThorns({ span, low }: { span: number; low: boolean }) {
-  return <g filter="url(#eveil-cast)">
-    <rect width={span} height="56" fill="transparent"/>
-    <g transform={low ? 'scale(1 .38)' : undefined}>
-      <path d={`M0 40Q${span*.4} 28 ${span} 39V54L${span*.54} 46L0 55Z`} fill="#552d29"/>
-      {Array.from({length:span/28}, (_,i) => (
-        <g key={i} transform={`translate(${i*28} ${[0,4,-2,2][i%4]})`}>
-          <path d="M1 44Q15 32 10 5Q27 26 26 46Z" fill="#773e2b"/>
-          <path d="M10 5Q18 16 22 30L12 34Q14 23 10 5" fill="url(#eveil-lip)"/>
-          <path d="M10 5L15 32L12 34Z" fill="#fff8df"/>
-        </g>
-      ))}
-    </g>
-  </g>;
+// Arceaux en papier. Chaque épine suit la normale à l'ellipse, sur
+// l'extrados ou l'intrados. La galerie de la salle 4 reste libre en dessous.
+function brambles(span: number, low: boolean) {
+  const height = low ? 21 : 56;
+  const unit = low ? .52 : 1;
+  const layers = [
+    { pitch: 47, crown: 30, width: 3, bark: '#885644', shade: '#61382d', light: '#b77a5a' },
+    { pitch: 77, crown: 13, width: 5, bark: '#65392d', shade: '#361e1b', light: '#a6654c' },
+    { pitch: 54, crown: 40, width: 4, bark: '#573025', shade: '#2f1915', light: '#90523c' },
+    { pitch: 91, crown: 26, width: 7, bark: '#753e2e', shade: '#3b1d18', light: '#bd7052' },
+  ];
+  return layers.map((layer, row) => {
+    const pitch = layer.pitch * unit;
+    const width = layer.width * unit;
+    const count = Math.ceil(span / pitch) + 2;
+    const arches = Array.from({length: count}, (_, i) => {
+      const cx = (i - .5 + [0, .29, -.18, .04][row]) * pitch;
+      const rx = pitch * (.64 + .07 * Math.sin(3.7*i + row));
+      const base = height + 9*unit;
+      const variation = Math.cos(i*2.4 + row);
+      const top = unit * (low
+        ? 15 + (layer.crown-13)*.66 + 3*variation
+        : layer.crown + 5 + 6*variation);
+      const ry = base - top;
+      const arc = `M${cx-rx} ${base}a${rx} ${ry} 0 0 1 ${2*rx} 0`;
+      const teeth = row === 1 || row === 3 ? 10 : 7;
+      let spikes = '', facets = '';
+      for (let j=1; j<teeth; j++) {
+        const angle = Math.PI * (j + .13*Math.sin(7*i+4*j+row)) / teeth;
+        const c = Math.cos(angle), s = Math.sin(angle);
+        const x = cx - rx*c, y = base - ry*s;
+        const length = Math.hypot(rx*s, ry*c);
+        const tx = rx*s/length, ty = -ry*c/length;
+        const inward = j%3 === 1;
+        const size = (inward ? -1 : 1) * (width/2 + unit*(6.8+2.4*Math.sin(3*i+5*j)));
+        const skew = unit*3*Math.sin(i+j*2.6);
+        const half = unit*(inward ? 1.8 : 2.5);
+        const tip = `${x+ty*size+tx*skew} ${y-tx*size+ty*skew}`;
+        const left = `${x-tx*half} ${y-ty*half}`;
+        spikes += `M${left}L${tip}L${x+tx*half} ${y+ty*half}Z`;
+        facets += `M${left}L${tip}L${x} ${y}Z`;
+      }
+      return { arc, spikes, facets };
+    });
+    return {...layer, width, arches};
+  });
 }
+
+export const PaperThorns = React.memo(function PaperThorns({ span, low }: { span: number; low: boolean }) {
+  const height = low ? 21 : 56;
+  return <g>
+    <rect width={span} height="56" fill="transparent"/>
+    <svg width={span} height={height} overflow="hidden" pointerEvents="none">
+      {brambles(span, low).map(({ arches, width, bark, shade, light }, row) =>
+        <g key={row} filter="url(#eveil-cast)">
+          {arches.map(({ arc, spikes, facets }, i) => (
+            <g key={i}>
+              <path d={spikes} fill={shade}/>
+              <path d={facets} fill={bark}/>
+              <g fill="none" strokeWidth={width}>
+                <path d={arc} stroke={shade} transform={`translate(0 ${width*.3})`}/>
+                <path d={arc} stroke={bark}/>
+                <path d={arc} stroke={shade} strokeWidth={width*.48} transform={`translate(0 ${width*.26})`}/>
+                <path d={arc} stroke={light} strokeWidth={width*.14} transform={`translate(0 ${-width*.44})`}/>
+                <path d={arc} stroke="url(#eveil-pulp)" opacity=".75"/>
+              </g>
+            </g>
+          ))}
+        </g>
+      )}
+    </svg>
+  </g>;
+});

@@ -259,6 +259,8 @@ function useMotion(props: PaperProps) {
     path.current = plan;
     const fromPhase = plan?.phase ?? 0;
     const duration = dropping ? 70+flightMs(fallCells)+recoveryMs
+      // Un maintien prolonge le cycle en cours sans accélérer les appuis restants.
+      : plan && fromPhase > 0 ? (plan.steps-fromPhase)*300
       : plan ? walkDuration(compact,distance)
       : pose === 'reveil' ? 230 : pose === 'joie' ? 330 : 180;
     let id = 0;
@@ -325,8 +327,9 @@ function Leg({front,f,bend}: {front:boolean; f:Frame; bend:number}) {
   </g>;
 }
 
-function PaperScarf({ frame }: { frame: Frame }) {
+function PaperScarf({ frame, gathered }: { frame: Frame; gathered: boolean }) {
   const group = React.useRef<SVGGElement>(null);
+  const cloth = React.useRef<ReturnType<typeof makeScarf> | null>(null);
   const pose = React.useRef(frame);
   React.useLayoutEffect(() => { pose.current = frame; },[frame]);
 
@@ -335,16 +338,16 @@ function PaperScarf({ frame }: { frame: Frame }) {
     const paths = group.current!.querySelectorAll('path');
     let id = 0;
     let previous = 0;
-    let scarf = makeScarf();
+    const scarf = (cloth.current ??= makeScarf());
     const draw = (now: number) => {
       const elapsed = previous ? now-previous : 0;
       previous = now;
-      scarf(elapsed,pose.current).forEach((d,i) => paths[i].setAttribute('d',d));
+      scarf(elapsed,pose.current,gathered,reduced.matches).forEach((d,i) => paths[i].setAttribute('d',d));
       if (!reduced.matches) id = requestAnimationFrame(draw);
     };
     const restart = () => {
       cancelAnimationFrame(id);
-      scarf = makeScarf();
+
       previous = 0;
       draw(performance.now());
     };
@@ -354,7 +357,7 @@ function PaperScarf({ frame }: { frame: Frame }) {
       cancelAnimationFrame(id);
       reduced.removeEventListener('change',restart);
     };
-  },[]);
+  },[gathered]);
   return <g ref={group}>
     <path fill="url(#eveil-silk)"/><path fill="#ffdb71"/>
     <path fill="#d98217"/><path fill="#ffbd43"/>
@@ -388,13 +391,17 @@ function PalmLight({prayer,seed,direction,scale}: {
   prayer: Prayer; seed: PaperProps['seed']; direction: number; scale: number;
 }) {
   const {f,phase,recall,touch,flow,reduced} = prayer;
-  const x = direction*scale*65;
+  const x = direction*scale*40;
   const dx = seed ? seed.cx-f.x-x : 0;
   const dy = seed ? seed.cy-f.y : 0;
   const glow = reduced ? 1 : .82+.18*Math.cos(phase*Math.PI*2);
   return <g transform={`translate(${x} 0)`}>
     <g opacity={touch*glow}>
-      <ellipse rx={scale*37} ry={scale*9} fill="#45e6d2" opacity=".48"/>
+      <g transform={`scale(${scale*direction} ${scale})`}>
+        <path d="M0 -73C13 -59 15 -38 10 -24Q6 -9 0 0" stroke="#8fffe1" opacity=".78" strokeWidth="1.7" fill="none"/>
+        <ellipse cy="-73" rx="9" ry="3" fill="#b8fff2"/>
+      </g>
+      <ellipse rx={scale*24} ry={scale*9} fill="#45e6d2" opacity=".48"/>
       <ellipse rx={scale*21} ry={scale*4} fill="#e4fff2"/>
     </g>
     {seed && !reduced && flow>0 && [0,.08,.16,.25].map((lag,i) => {
@@ -415,18 +422,25 @@ function PaperFigure(props: PaperProps) {
   const prayer = usePrayer(frame,props.invocation);
   const f = prayer?.f ?? frame;
   const bend = prayer?.bend ?? 0;
+  const bounds = React.useId();
   const waking = !!prayer && !prayer.recall && prayer.touch>0;
   return <g transform={`translate(${f.x} ${f.y})`} data-pose={pose} pointerEvents="none">
     {warning && <path d="M0 2V14M-4 10L0 14L4 10" stroke="#f87171" strokeWidth="2" fill="none"/>}
     {prayer && <PalmLight prayer={prayer} seed={props.seed} direction={direction} scale={scale}/>}
+    {/* Limiter aussi les ombres et les transitions depuis une marche en cours.
+        Le courant vers la graine reste hors de cette limite. */}
+    {prayer && <clipPath id={bounds}>
+      <rect x={-props.cell/2} y={-2*props.cell} width={props.cell} height={2*props.cell+6}/>
+    </clipPath>}
+    <g clipPath={prayer ? `url(#${bounds})` : undefined}>
     <g transform={`scale(${direction*scale} ${scale}) translate(-290 -532)`}>
-      <ellipse cx={290-22*bend} cy="532" rx={24-f.air*12+53*bend} ry="2.5" fill="#47291d" opacity={.37*(1-f.air)}/>
+      <ellipse cx={290-3*bend} cy="532" rx={24-f.air*12+36*bend} ry="2.5" fill="#47291d" opacity={.37*(1-f.air)}/>
       <g filter="url(#eveil-cast)">
         <Leg front={false} f={f} bend={bend}/>
         <Leg front f={f} bend={bend}/>
         <g transform={`translate(${f.sway} ${f.sink}) rotate(${f.lean} 290 451)`}>
           <g className={!prayer && pose==='repos'?'bruine-breath':undefined}>
-            <g transform={`rotate(${-f.arm*.84*(1-bend)-30*bend+(prayer?.breath ?? 0)*2} 288 355)`}>
+            <g transform={`rotate(${-f.arm*.84*(1-bend)-15*bend+(prayer?.breath ?? 0)*2} 288 355)`}>
               <path d="M284 354Q291 350 292 356L291 379Q292 391 298 402L298 408Q295 414 293 408L285 383Z" fill="#ad6242"/>
             </g>
             <g transform={`rotate(${f.hem} 290 386)`}>
@@ -483,8 +497,8 @@ function PaperFigure(props: PaperProps) {
               <path d="M291 351Q296 354 295 361L293 377L291 382Q294 361 291 351" fill="#e66a31"/>
               <path d="M286 381L295 379L295 382L286 384Z" fill="#bc4523"/>
             </g>
-            <g transform={`translate(286 350) rotate(${-f.lean*bend} ) scale(${1-.18*bend} ${1-.26*bend}) translate(-286 -350)`}>
-              <PaperScarf frame={f}/>
+            <g transform={`translate(286 350) rotate(${prayer ? -f.lean : 0}) translate(-286 -350)`}>
+              <PaperScarf frame={f} gathered={!!prayer}/>
             </g>
             <path d="M281 344Q291 342 298 346L297 352L278 355L281 349Z" fill="url(#eveil-silk)"/>
             <path d="M280 348Q288 344 298 347L283 348Z" fill="#ffdf79"/>
@@ -492,6 +506,7 @@ function PaperFigure(props: PaperProps) {
           </g>
         </g>
       </g>
+    </g>
     </g>
   </g>;
 }
