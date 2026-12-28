@@ -31,7 +31,7 @@ import {
   ZonePalette,
 } from '../engine/types';
 import { getChapterForLevel } from '../engine/levels';
-import { flightMs, recoveryMs, strideMs } from './bruineMotion';
+import { flightMs, recoveryMs, walkPoseMs } from './bruineMotion';
 import { Bruine, BruinePose, BruineRegret } from './Bruine';
 import { PlantSegment, PlantSpecies } from './PlantSegment';
 import { soundEngine } from '../engine/audio';
@@ -151,7 +151,7 @@ function useSceneMotion(level: LevelDef, state: GameState, regret: BruineRegret,
       duration = REGRET_MS;
     } else if (walked) {
       next = 'marche';
-      duration = paper ? strideMs(compact) + 24 : 210;
+      duration = paper ? walkPoseMs(compact) : 210;
     }
     if (next) {
       window.clearTimeout(poseTimer.current);
