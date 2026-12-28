@@ -2,7 +2,7 @@
 import { makeScarf } from '../src/components/bruineScarf.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextWalkBeat, strideMs, walkDuration, ankleAngle, extendWalk, stance, walk, fall, knee, figureScale, flightMs, recoveryMs } from '../src/components/bruineMotion.ts';
+import { nextWalkBeat, stepMs, strideMs, walkClock, walkPoseMs, walkDuration, ankleAngle, extendWalk, stance, walk, fall, knee, figureScale, flightMs, recoveryMs } from '../src/components/bruineMotion.ts';
 
 const close = (a,b) => assert.ok(Math.abs(a-b)<1e-6, a+' ≠ '+b);
 const legs = [['near','lift'],['far','backLift']];
@@ -141,7 +141,7 @@ test('Maintenir une direction garde la cadence, même avec un clavier très rapi
         times.push(ms);
         due = next;
       }
-      const period = compact ? 900 : 600;
+      const period = compact ? 795 : 530;
       for (let i=1;i<times.length;i++) {
         assert.ok(times[i] >= i*period-60);
         assert.ok(times[i] < i*period);
@@ -150,3 +150,35 @@ test('Maintenir une direction garde la cadence, même avec un clavier très rapi
     }
   }
 });
+
+for (const compact of [false,true]) {
+  test('Raccord sans perte de temps entre deux cases, compact='+compact, () => {
+    const scale = figureScale*(compact ? .58 : 1);
+    const count = compact ? 3 : 2;
+    for (const fps of [30,60,120]) {
+      for (const dir of [-1,1]) {
+        const start = stance(0,0);
+        const end = stance(56*dir,0);
+        const goal = stance(112*dir,0);
+        const plan = extendWalk(null,start,end,56,compact);
+        const due = nextWalkBeat(0,0,false,compact);
+        const frameMs = 1000/fps;
+        for (const late of [0,17,49]) {
+          const command = due+late;
+          const last = Math.floor(command/frameMs)*frameMs;
+          plan.sampledAt = last;
+          plan.phase = last/stepMs;
+          const before = walk(start,end,plan.phase/plan.steps,scale,dir,plan.steps);
+          const next = extendWalk(plan,before,goal,56,compact);
+          const clock = walkClock(next,compact,Math.abs(goal.x-before.x)/56,command);
+          const time = last+frameMs;
+          const phase = next.phase+(next.steps-next.phase)*(time-clock.began)/clock.duration;
+          const after = walk(next.origin,goal,phase/next.steps,scale,dir,next.steps);
+          close(phase,time/stepMs);
+          close((after.x-before.x)*dir,56*frameMs/(count*stepMs));
+          assert.ok(command+walkPoseMs(compact)>clock.began+clock.duration);
+        }
+      }
+    }
+  });
+}
