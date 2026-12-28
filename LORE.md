@@ -6,6 +6,8 @@ Ce document est écrit pour l'équipe, pas pour le joueur.
 
 **Changement du 24 décembre 2026.** Alban a demandé que l'histoire soit racontée à travers les tableaux, avant toute passe graphique. Le jeu n'est donc plus tout à fait muet : une phrase s'affiche sous le titre de chaque salle, et un court épilogue suit la dernière (`src/story.ts`). Deux limites : une phrase raconte et n'aide jamais à résoudre (la première d'un chapitre peut nommer sa règle, que l'écran énonce déjà juste au-dessus), et personne ne parle à Bruine. Quand les décors existeront, beaucoup de ces phrases pourront disparaître : ce qui se voit n'a plus besoin d'être écrit.
 
+**Changement du 28 décembre 2026.** Alban abandonne les petites pousses violettes qui devaient annoncer la fin tout au long du voyage. La fin ne change pas : laisser tout se refermer réveille la source, et une plante nouvelle pousse. Elle n'apparaît plus que là.
+
 Quatre statuts, à ne pas mélanger :
 
 - **Demande** : ce qu'Alban a fixé ou validé. Ne change pas sans lui.
@@ -71,7 +73,8 @@ La végétation revient bien, et le peuple est sauvé. Mais ce n'est pas l'ancie
 
 ### Les indices
 
-- **La pousse sans pointillé.** Là où une plante s'est refermée, une minuscule pousse d'une couleur inconnue sort de la pierre. Bruine n'en tire jamais de conclusion, même quand une phrase de salle la montre. **Fait** : une pousse violette apparaît, dès le repli complet, là où une plante s'est entièrement refermée, à partir du chapitre II (le premier apprend encore ce qu'est une graine). Aucune au chapitre XV, où rien n'a jamais été refermé. C'est l'indice principal : il montre que l'eau rendue sert à autre chose. Il est décoratif et ne doit jamais ressembler à une graine utilisable.
+- **Rosée.** Ses mots gravés, ses vannes, ses empreintes : quelqu'un, déjà, voulait rendre l'eau. C'est désormais l'indice principal.
+- **Le coquillage.** Bruine le ramasse au chapitre III et le garde. Au chapitre XII, il lui échappe et elle ne le rattrape pas : elle apprend à laisser partir avant de savoir pourquoi. **Fait**, dans les phrases des salles seulement ; proposition à valider.
 - **Les peintures murales.** Au chapitre II, un jardin et des bassins pleins. Au chapitre III, le même jardin, exactement identique, et des bassins à moitié. Au chapitre VI, toujours le même jardin, et des bassins vides. Rien n'a changé dans le jardin : c'est cela qui doit finir par gêner.
 
 ### Son attitude, qui change sans qu'elle comprenne
@@ -87,7 +90,6 @@ Chaque attitude dure environ deux secondes, ou jusqu'au prochain geste du joueur
 
 - Une plante se **referme** : feuilles qui se plient, tige qui rentre. Jamais de brun ni de chute de feuilles. Si le geste a l'air d'une mort, le joueur se sentira puni pendant 99 salles.
 - Les plantes d'avant sont **exactement identiques** à chaque fois qu'on les relève. Pas de variation aléatoire : elles se répètent, c'est leur nature.
-- La pousse nouvelle a une couleur réservée, qui n'apparaît nulle part ailleurs. Un violet conviendrait : le rendu actuel n'en utilise aucun. Elle bouge un peu, toute seule.
 
 ---
 
@@ -232,11 +234,11 @@ Ce n'est pas une énigme, et cela ne doit pas en être une. Le joueur connaît d
 ### La fin
 **Fait, en version minimale** : un épilogue de quatre phrases sur la carte de fin. Rien n'est dessiné.
 
-L'eau descend à travers tous les lieux, dans l'ordre inverse du voyage. Les plantes d'avant ne se relèvent pas. Ce sont les petites pousses aperçues en route qui grandissent, sans pointillés, chacune différente. En bas, l'eau passe sous le pont. Au village, quelqu'un peint sur une calebasse une feuille nouvelle.
+L'eau descend à travers tous les lieux, dans l'ordre inverse du voyage. Les plantes d'avant ne se relèvent pas. D'autres sortent de terre à leur place, sans pointillés, chacune différente. En bas, l'eau passe sous le pont. Au village, quelqu'un peint sur une calebasse une feuille nouvelle.
 
 La dernière image doit être plus verte et plus vivante que tout ce que le jeu a montré. C'est ce qui empêche la fin d'être seulement un deuil.
 
-**Coût** : c'est l'élément le plus cher du projet, puisque les pousses nouvelles n'existent pas encore. Version minimale : l'eau, le pont, une seule plante nouvelle.
+**Coût** : c'est l'élément le plus cher du projet, puisque rien n'en est dessiné. Version minimale : l'eau, le pont, une seule plante nouvelle.
 
 ---
 
@@ -249,7 +251,6 @@ La priorité 1 est faite (`Bruine.tsx`, `PlantSegment.tsx`, éveil des salles da
 | Personnage | Bruine : calebasse, tresse, pieds nus, accroupissement ; son attitude change selon le chapitre | — | Fait |
 | Racines | Plantes à quatre sortes de feuilles, qui s'ouvrent à la pousse et se ferment au repli | — | Fait |
 | Entrée des salles | Pierre sèche ; Bruine la touche et une onde révèle l'eau | L'ouverture au village (section 6) | 2 |
-| Pousses sans pointillé | Une pousse violette là où une plante s'est refermée | Les faire grandir et varier au fil des chapitres | 3 |
 | Jardin d'avant | Salle 100, jouable | La mise en scène (section 6) | 2 |
 | Fin | Épilogue écrit, quatre phrases | Descente de l'eau, pont, plante nouvelle | 2 |
 | Arrière-plan | Fond sombre uni | Un lieu par chapitre (18), pont au loin. À regrouper, sinon le coût explose | 2 |

@@ -58,7 +58,7 @@ Toute modification de règle ou de salle doit être revalidée ainsi sur les 100
 - `conduitPos` : la racine se commande depuis sa bouche ou sa pointe, plus depuis sa graine.
 - `twinId` : deux racines avancent et reculent ensemble, ou l'action est refusée. Seule la première déclarée est ciblable.
 - `slabs` : dalles qui se brisent quand la créature les quitte (pas quand un bloc les quitte).
-- `startLength` : racine déjà poussée à l'entrée. `chapitre-15` est cité en dur dans `GameCanvas.tsx` (pas de pousse violette).
+- `startLength` : racine déjà poussée à l'entrée.
 
 ## Invariants de conception à préserver
 
