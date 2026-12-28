@@ -38,7 +38,9 @@ for (const kind of ['grow','retract']) {
   test(kind+' : paume immobile avant le départ de l’eau même sur un appui bref',()=>{
     const tap = {...action,start:500,release:540};
     const {flowStart,leave} = timing(tap);
-    assert.equal(flowStart-contact,350);
+    assert.equal(flowStart,kind==='grow' ? 690 : 770);
+    assert.equal(flowStart-contact,290);
+    assert.equal(timing(tap).arrival-flowStart,390);
     for (let t=contact+40;t<=flowStart;t+=10) {
       const pose=invoke(base,tap,tap.start+t);
       assert.equal(pose.touch,1);
