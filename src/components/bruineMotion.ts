@@ -1,13 +1,19 @@
 // Coordonnées du patron de Bruine. Les deux chevilles sont à sept unités du sol.
 export const figureScale = 392 / 941;
-export const strideMs = (compact: boolean) => compact ? 1200 : 900;
+export const stepMs = 265;
+const stepsPerCell = (compact: boolean) => compact ? 3 : 2;
+const leadMs = 60;
+export const strideMs = (compact: boolean) => (stepsPerCell(compact)+1)*stepMs;
+// La prochaine commande arrive avant le freinage. Laisser finir ce décalage
+// et deux images à 60 Hz avant de revenir au repos.
+export const walkPoseMs = (compact: boolean) => strideMs(compact)+leadMs+34;
 // La première case inclut le départ et l'arrêt. En continu on prolonge
 // la trajectoire juste avant le dernier appui, sans dépendre de l'OS.
 export function nextWalkBeat(now: number, due: number, repeat: boolean, compact: boolean) {
   if (repeat && now < due) return null;
-  const period = strideMs(compact) - 300;
+  const period = stepsPerCell(compact) * stepMs;
   // Tolérer la quantification des événements, sans accumuler de retard.
-  return (repeat && now - due < 80 ? due : now - 60) + period;
+  return (repeat && now - due < 80 ? due : now - leadMs) + period;
 }
 
 export const flightMs = (cells: number) => 145 + 88 * cells;
@@ -140,10 +146,10 @@ export function ankleAngle(up: number, pitch: number) {
 
 // Tant que le freinage n'a pas commencé, prolonger la même trajectoire.
 // Une case de plus ajoute deux appuis (trois pour le petit patron).
-export type WalkPlan = { origin: Frame; goal: number; steps: number; phase: number };
+export type WalkPlan = { origin: Frame; goal: number; steps: number; phase: number; sampledAt?: number };
 
 export function extendWalk(previous: WalkPlan | null, start: Frame, end: Frame, cell: number, compact: boolean): WalkPlan {
-  const count = compact ? 3 : 2;
+  const count = stepsPerCell(compact);
   const delta = end.x-start.x;
   if (previous && previous.phase <= previous.steps-1 &&
       Math.abs(end.x-previous.goal) === cell && (end.x-previous.goal)*delta > 0 &&
@@ -157,7 +163,16 @@ export function extendWalk(previous: WalkPlan | null, start: Frame, end: Frame, 
 // Une deuxième commande au dernier appui prolonge le mouvement à la
 // même vitesse. N'accélérer que si les commandes prennent de l'avance.
 export function walkDuration(compact: boolean, distance: number) {
-  const lastSupport = 1 + .85/(compact ? 3 : 2);
+  const lastSupport = 1 + .85/stepsPerCell(compact);
   const hurry = Math.max(0,distance-lastSupport);
   return strideMs(compact)*Math.min(1,.32+.68*distance)/(1+4*hurry*hurry);
+}
+
+// À la jonction de deux cases, conserver l'heure de la dernière image.
+// Repartir de l'heure du clavier raccourcirait le premier déplacement
+// d'une fraction d'image à chaque prolongement.
+export function walkClock(plan: WalkPlan, compact: boolean, distance: number, now: number) {
+  if (plan.sampledAt !== undefined && plan.phase > 0)
+    return { began: plan.sampledAt, duration: (plan.steps-plan.phase)*stepMs };
+  return { began: now, duration: walkDuration(compact,distance) };
 }
