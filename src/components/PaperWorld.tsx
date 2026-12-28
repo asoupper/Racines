@@ -125,7 +125,7 @@ const Theatre = React.memo(function Theatre({ level, chapter, cell }: Scene) {
   </g>;
 });
 
-export function PaperWorld({ level, chapter, cell, dry, warning }: Scene & { dry: string[]; warning?: string }) {
+export function PaperWorld({ level, chapter, cell, dry }: Scene & { dry: string[] }) {
   const masks = React.useMemo(() => level.zones.map(zone => {
     let d = '';
     level.cells.forEach((row,y)=>row.forEach((kind,x)=>{
@@ -139,8 +139,8 @@ export function PaperWorld({ level, chapter, cell, dry, warning }: Scene & { dry
     <g clipPath="url(#cut-wall)">
       {level.zones.map(({id,palette},i)=>
         <path key={id} d={masks[i]} style={{transition:'fill 320ms, opacity 320ms'}}
-          opacity={warning===id ? .51 : dry.includes(id) ? .44 : masks.length>1 ? .23 : 0}
-          fill={warning===id ? '#ff9978' : dry.includes(id) ? '#903f44' :
+          opacity={dry.includes(id) ? .44 : masks.length>1 ? .23 : 0}
+          fill={dry.includes(id) ? '#903f44' :
             ({emerald:'#13aa83',amber:'#ffaf46',azure:'#469bfe'})[palette]}/>)}
     </g>
   </g>;

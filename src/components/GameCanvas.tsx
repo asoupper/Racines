@@ -682,15 +682,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         <Materials />
         <Geology />
+        {/* L’aperçu du rappel signale les objets affectés et la réserve.
+            Les falaises conservent la teinte de leur état d’hydratation. */}
         {paper && <g transform={`translate(${PAD_X} ${PAD_Y})`}>
-          {level.index === 1 ? <PaperEveil dry={asleep || waterStatus[level.zones[0].id].remainingDrops === 0}
-            warning={Boolean(showRetractPreview && retractionPreview)}/> :
+          {level.index === 1 ? <PaperEveil dry={asleep || waterStatus[level.zones[0].id].remainingDrops === 0}/> :
             compact ? <PaperWorld level={level} chapter={chapter} cell={CELL}
-              dry={level.zones.filter(z => asleep || waterStatus[z.id].remainingDrops === 0).map(z => z.id)}
-              warning={showRetractPreview ? retractionPreview?.zoneId : undefined}/> :
+              dry={level.zones.filter(z => asleep || waterStatus[z.id].remainingDrops === 0).map(z => z.id)}/> :
             <ChapterPaper room={level.index} width={level.width * CELL} height={level.height * CELL}
-              dry={asleep || waterStatus[level.zones[0].id].remainingDrops === 0}
-              warning={Boolean(showRetractPreview && retractionPreview)}/>}
+              dry={asleep || waterStatus[level.zones[0].id].remainingDrops === 0}/>}
         </g>}
         {/* Subtle interior ruin grid */}
         {Array.from({ length: level.height }).map((_, y) =>
@@ -702,7 +701,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               let end = x + 1;
               while (level.cells[y][end] === 'void') end++;
               const span = (end - x) * CELL;
-              const hint = 'Pieux · Une chute ramène Bruine au dernier endroit sûr.';
+              const hint = (paper ? 'Ronces' : 'Pieux') + ' · Une chute ramène Bruine au dernier endroit sûr.';
               return (
                 <g key={`abyss-${x}-${y}`} transform={`translate(${left} ${top})`}
                   onMouseEnter={() => onInspectMechanism?.(hint)} onMouseLeave={() => onInspectMechanism?.(null)}>
@@ -806,14 +805,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const wakeDelay = waking
               ? Math.hypot(x - level.startPos.x, y - level.startPos.y + 1) * timing.msPerCell
               : 0;
-            const isIlluminated =
-              showRetractPreview && retractionPreview?.zoneId === zoneId;
 
             const water = WATER[zone.palette];
             return (
               <Cliff key={`rock-${x}-${y}`} level={level} x={x} y={y} left={left} top={top}
                 size={CELL} palette={zone.palette} color={isDry ? '#615060' : water.stone}
-                rim={isDry ? '#ac8181' : water.bevel} highlight={isIlluminated ? water.bright : undefined}
+                rim={isDry ? '#ac8181' : water.bevel}
                 dry={isDry} season={season} delay={wakeDelay} waking={waking} />
             );
           })

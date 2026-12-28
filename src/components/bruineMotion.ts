@@ -1,6 +1,15 @@
 // Coordonnées du patron de Bruine. Les deux chevilles sont à sept unités du sol.
 export const figureScale = 392 / 941;
 export const strideMs = (compact: boolean) => compact ? 1200 : 900;
+// La première case inclut le départ et l'arrêt. En continu on prolonge
+// la trajectoire juste avant le dernier appui, sans dépendre de l'OS.
+export function nextWalkBeat(now: number, due: number, repeat: boolean, compact: boolean) {
+  if (repeat && now < due) return null;
+  const period = strideMs(compact) - 300;
+  // Tolérer la quantification des événements, sans accumuler de retard.
+  return (repeat && now - due < 80 ? due : now - 60) + period;
+}
+
 export const flightMs = (cells: number) => 145 + 88 * cells;
 export const recoveryMs = 260;
 
@@ -148,7 +157,7 @@ export function extendWalk(previous: WalkPlan | null, start: Frame, end: Frame, 
 // Une deuxième commande au dernier appui prolonge le mouvement à la
 // même vitesse. N'accélérer que si les commandes prennent de l'avance.
 export function walkDuration(compact: boolean, distance: number) {
-  const lastSupport = 1 + .5/(compact ? 3 : 2);
+  const lastSupport = 1 + .85/(compact ? 3 : 2);
   const hurry = Math.max(0,distance-lastSupport);
   return strideMs(compact)*Math.min(1,.32+.68*distance)/(1+4*hurry*hurry);
 }
