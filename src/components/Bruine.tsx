@@ -1,7 +1,7 @@
 import { invoke, timing, type Invocation, type Prayer } from './invocation';
 import { makeScarf } from "./bruineScarf";
 import React from 'react';
-import { ankleAngle, blend, extendWalk, type WalkPlan, fall, figureScale, flightMs, knee, recoveryMs, stance, walkDuration, walk, type Frame } from './bruineMotion';
+import { ankleAngle, blend, extendWalk, type WalkPlan, fall, figureScale, flightMs, knee, recoveryMs, stance, walkClock, walk, type Frame } from './bruineMotion';
 
 export type BruinePose = 'repos' | 'marche' | 'reveil' | 'joie' | 'referme' | 'chute' | 'sonde';
 
@@ -258,10 +258,11 @@ function useMotion(props: PaperProps) {
       ? extendWalk(path.current,start,end,cell,compact) : null;
     path.current = plan;
     const fromPhase = plan?.phase ?? 0;
+    const now = performance.now();
+    const clock = plan ? walkClock(plan,compact,distance,now) : null;
+    const began = clock?.began ?? now;
     const duration = dropping ? 70+flightMs(fallCells)+recoveryMs
-      // Un maintien prolonge le cycle en cours sans accélérer les appuis restants.
-      : plan && fromPhase > 0 ? (plan.steps-fromPhase)*300
-      : plan ? walkDuration(compact,distance)
+      : clock ? clock.duration
       : pose === 'reveil' ? 230 : pose === 'joie' ? 330 : 180;
     let id = 0;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -277,12 +278,12 @@ function useMotion(props: PaperProps) {
     // Ne jamais rejouer une traversée complète lors d'une réinitialisation.
     if (reduced.matches || reset) { finish(); return; }
     if (Object.keys(end).every(k => start[k as keyof Frame] === end[k as keyof Frame])) return;
-    const began = performance.now();
     const tick = (now: number) => {
       const elapsed = Math.max(0,now-began);
       const p = elapsed/duration;
       if (p>=1) { finish(); return; }
       if (plan) {
+        plan.sampledAt = now;
         plan.phase = fromPhase + (plan.steps-fromPhase)*p;
         publish(walk(plan.origin,end,plan.phase/plan.steps,scale,direction,plan.steps));
       } else if (dropping) {
