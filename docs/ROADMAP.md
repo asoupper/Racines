@@ -14,6 +14,13 @@ La critique décrit une version antérieure. Avant de rouvrir un point, vérifie
 | Posture sur un genou, ronces, fin du surlignage des falaises | [PR 16](https://github.com/asoupper/Racines/pull/16) |
 | Raccord des pas et démarrage des pouvoirs | [PR 17](https://github.com/asoupper/Racines/pull/17) |
 
+## L’Écoute · principe validé, à intégrer
+
+Après essai du [prototype #21](https://github.com/asoupper/Racines/pull/21), le joueur confirme que l’Écoute rend la résolution plus exigeante et apprécie ce défi. En vue normale, les graines et les trajectoires de croissance restent cachées. En écoutant, Bruine perçoit les points de départ, les chemins possibles et les zones d’eau. Le ciblage de proximité reste disponible hors Écoute.
+
+- **À arbitrer** — nombre d’écoutes par salle et persistance des tracés au retour au paysage. Aucune variante définitive n’a été choisie.
+- **À vérifier** — le joueur n’a pas terminé la salle 65, cinquième du prototype. Le parcours automatisé aboutit, mais un problème de lisibilité ou d’interaction reste possible. Rejouer manuellement avant l’intégration, en conservant les règles et la carte.
+
 ## Propositions à arbitrer
 
 1. **Vérifier les dernières intégrations.** Exécuter la compilation et les tests du dépôt, puis filmer une traversée des salles 1 à 5 en navigateur. Noter les écarts au lieu de corriger plusieurs paramètres ensemble.
