@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Racines · L’Écoute</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at top, #233f42, #101f26 75%);
+      color: #f8eacf;
+      font:
+        15px system-ui,
+        sans-serif;
+      min-height: 100vh;
+    }
+    main {
+      max-width: 1140px;
+      margin: auto;
+      padding: 20px 3vw;
+    }
+    header,
+    nav,
+    .tools,
+    .actions,
+    .bar,
+    .panel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    .bar {
+      justify-content: space-between;
+    }
+    h1,
+    h2 {
+      font:
+        normal 34px Georgia,
+        serif;
+      margin: 0;
+    }
+    h1 small {
+      display: block;
+      color: #e6b775;
+      font: 600 11px system-ui;
+      letter-spacing: 0.35em;
+      margin-bottom: 4px;
+    }
+    h2 {
+      font-size: 22px;
+    }
+    button,
+    select {
+      background: #20363d;
+      color: inherit;
+      border: 1px solid #476066;
+      border-radius: 12px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font: inherit;
+      touch-action: manipulation;
+    }
+    button:hover,
+    select:hover {
+      border-color: #efd69d;
+    }
+    :focus-visible {
+      outline: 3px solid #fbd793;
+      outline-offset: 2px;
+    }
+    button[aria-pressed="true"],
+    .main {
+      background: #9be0ce;
+      color: #112c30;
+      border-color: transparent;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    kbd {
+      font: 12px system-ui;
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid currentColor;
+      border-radius: 5px;
+      opacity: 0.8;
+    }
+    .bar {
+      margin: 15px 0 10px;
+      min-height: 32px;
+    }
+    #stage {
+      position: relative;
+      background: #102027;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 12px 36px #030e1433;
+    }
+    #board {
+      display: block;
+      width: 100%;
+      height: clamp(290px, 53vh, 630px);
+    }
+    #scene {
+      transition: filter 0.35s;
+    }
+    .night #scene {
+      filter: saturate(0.47) brightness(0.55);
+    }
+    .night #sense {
+      animation: appear 0.42s ease-out;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0.15;
+      }
+    }
+    @keyframes wave {
+      from {
+        opacity: 0.85;
+        transform: scale(0.05);
+      }
+      to {
+        opacity: 0;
+        transform: scale(1);
+      }
+    }
+    .wave {
+      animation: wave 1.45s ease-out both;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    #water {
+      display: flex;
+      gap: 16px;
+      font-size: 14px;
+    }
+    #water span {
+      font-weight: 600;
+    }
+    #limit {
+      color: #efc47d;
+      min-width: 100px;
+    }
+    #hint {
+      color: #c2d9d6;
+      font-size: 14px;
+    }
+    #msg {
+      min-height: 30px;
+      margin: 8px 0 0;
+      text-align: center;
+      color: #ffe3ae;
+    }
+    .actions {
+      justify-content: center;
+    }
+    .panel {
+      justify-content: space-between;
+      border-top: 1px solid #3e5459;
+      padding-top: 12px;
+      margin-top: 14px;
+    }
+    dialog {
+      color: #18343a;
+      background: #fff1da;
+      border: 0;
+      border-radius: 16px;
+      max-width: min(90%, 540px);
+      line-height: 1.55;
+    }
+    dialog::backdrop {
+      background: #09151bcc;
+    }
+    dialog button {
+      color: #fff;
+    }
+    #end {
+      position: absolute;
+      inset: 0;
+      background: #092028ce;
+      text-align: center;
+      padding: 5%;
+      align-content: center;
+    }
+    #end h2 {
+      font-size: 36px;
+    }
+    #end button {
+      margin: 6px;
+    }
+    @media (max-width: 740px) {
+      main {
+        padding: 10px;
+      }
+      button,
+      select {
+        font-size: 14px;
+        padding: 10px;
+      }
+      h1 {
+        font-size: 26px;
+      }
+      kbd {
+        display: none;
+      }
+      #board {
+        height: clamp(225px, 59vw, 390px);
+      }
+      .actions {
+        gap: 5px;
+      }
+      .panel {
+        margin-top: 6px;
+      }
+      .tools {
+        gap: 5px;
+      }
+      .bar {
+        margin-top: 9px;
+      }
+      #water {
+        gap: 8px;
+      }
+      #msg {
+        font-size: 13px;
+      }
+      #hint {
+        font-size: 13px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+        animation: none !important;
+      }
+      .wave {
+        display: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1><small>RACINES</small>L’Écoute</h1>
+      <nav aria-label="Tableaux"></nav>
+      <div class="tools">
+        <select id="mode" aria-label="Variante">
+          <option value="A">A · Illimitée</option>
+          <option value="B" selected>B · Cinq écoutes</option>
+          <option value="C">C · Cinq + mémoire</option></select
+        ><button id="help">Aide</button>
+      </div>
+    </header>
+    <div class="bar">
+      <h2 id="title"></h2>
+      <div id="water"></div>
+    </div>
+    <div id="stage">
+      <svg
+        id="board"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Plateau de jeu"
+      ></svg>
+      <div id="end" hidden>
+        <h2>Passage ouvert</h2>
+        <p id="score"></p>
+        <button id="again">Rejouer</button
+        ><button id="next" class="main">Tableau suivant →</button>
+      </div>
+    </div>
+    <div id="msg" role="status"></div>
+    <div class="actions">
+      <button data-do="left" aria-label="Gauche">←</button
+      ><button data-do="right" aria-label="Droite">→</button>
+      <button data-do="listen" class="main" id="listen"></button
+      ><span id="limit"></span>
+      <button data-do="target">Cible <kbd>T</kbd></button>
+      <button data-do="grow">Pousser <kbd>↑</kbd></button>
+      <button data-do="retract">Rétracter <kbd>↓</kbd></button>
+    </div>
+    <div class="panel">
+      <span id="hint"></span>
+      <div class="tools">
+        <button id="sound">Son coupé</button
+        ><button data-do="undo">Annuler <kbd>Z</kbd></button
+        ><button data-do="reset">Recommencer <kbd>R</kbd></button>
+      </div>
+    </div>
+    <dialog id="guide">
+      <h2>Écouter la pierre</h2>
+      <p>
+        Rejoins la porte dorée. Avance avec ← →. Place-toi sur la fissure avant
+        de faire pousser une tige sous tes pieds pour t’élever.
+      </p>
+      <p>
+        <b>E</b> ouvre ou ferme l’Écoute. Le temps de réflexion est libre. Les
+        pointillés indiquent les trajets possibles, les anneaux les graines et
+        les losanges roses les greffes. Une tige doit atteindre la greffe pour
+        la réveiller.
+      </p>
+      <p>
+        Les réserves I, II et III sont indépendantes. Chaque segment emprunte
+        une goutte à la zone traversée. Rétracter la rend. Un socle doré
+        commande la porte portant le même symbole.
+      </p>
+      <p>
+        Au repos, le repère doré indique la cible locale. <b>T</b> change de
+        cible. <b>↑ / ↓</b> ajoutent ou retirent un segment. Tu peux aussi
+        toucher une cible proche. La portée est de deux cases.
+      </p>
+      <p>
+        A permet d’écouter sans limite. B et C offrent cinq écoutes. C garde un
+        trait gravé sur les trajets observés. Annuler ne rend aucune écoute.
+        Changer de mode ou de tableau recommence l’essai.
+      </p>
+      <form method="dialog"><button>Retour au jeu</button></form>
+    </dialog>
+  </main>
+  <script type="module">
+    import { LEVELS } from "../../src/engine/levels.ts";
+    import {
+      createInitialState,
+      getWaterStatus,
+      isPlateActive,
+      isDoorOpen,
+      isGoalReached,
+      moveCreature,
+      getRootCommandPoint,
+      isGraftFed,
+      getTargetableRootIds,
+      pickPreferredTarget,
+      growRoot,
+      retractRoot,
+    } from "../../src/engine/rules.ts";
+    /* ENGINE */
+    {
+      const el = (id) => document.getElementById(id);
+      const rooms = [1, 9, 26, 28, 65].map((n) =>
+        LEVELS.find((l) => l.index === n),
+      );
+      const mode = () => el("mode").value;
+      const targetIds = () => getTargetableRootIds(level, state, "halo");
+      let level,
+        state,
+        historyStack,
+        target,
+        listening,
+        spent,
+        seen,
+        steps,
+        sound,
+        context;
+      const palette = ["#71ebd5", "#ffbf70", "#c9b2ff"],
+        symbols = ["I", "II", "III"];
+      const X = (p) => p.x * 80 + 40,
+        Y = (p) => (level.height - 1 - p.y) * 80 + 40;
+      const group = (x, y, body, s = 1) =>
+        `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
+      const path = (d, fill, extra = "") =>
+        `<path d="${d}" fill="${fill}" ${extra}/>`;
+      const stroke = (d, color, w, extra = "") =>
+        path(
+          d,
+          "none",
+          `stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}`,
+        );
+      const circle = (x, y, r, fill, extra = "") =>
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
+      const label = (x, y, s, c, size = 19) =>
+        `<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="middle" font-weight="bold">${s}</text>`;
+      const pos = (p) => X(p) + " " + Y(p);
+      const defs = `<defs>
+<filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".56" numOctaves="3" stitchTiles="stitch"/></filter>
+<filter id="relief" x="-50%" y="-60%" width="220%" height="250%"><feDropShadow dx="3" dy="6" stdDeviation="4" flood-color="#241315" flood-opacity=".32"/></filter>
+<linearGradient id="sunset" x2="0" y2="1"><stop stop-color="#ffe9ca"/><stop offset="1" stop-color="#faf2da"/></linearGradient>
+<linearGradient id="rock" x2=".2" y2="1"><stop stop-color="#385361"/><stop offset="1" stop-color="#12232f"/></linearGradient>
+</defs>`;
+      const relief = 'filter="url(#relief)"';
+      function sky(w, h) {
+        let s =
+          path("M0 0H" + w + "V" + h + "H0Z", "url(#sunset)") +
+          circle(
+            w * 0.36,
+            h * 0.315,
+            Math.min(w, h) * 0.115,
+            "#efac7e",
+            relief,
+          );
+        for (let i = 0; i < 3; i++)
+          s +=
+            `<g transform="translate(0 ${h * (0.48 + i * 0.103)}) scale(${w / 1000} ${h / 580})">` +
+            path(
+              "M0 30L155 8 214 -23 251 -25 270 -60 304 -66 320 -9 419 12 552 25 653 2 712 -24 719 -56 732 -57 744 -20 900 22 1000 0V600H0Z".replace(
+                "155 8",
+                155 + i * 91 + " 8",
+              ),
+              ["#e9bf9c", "#efd2aa", "#f9dfba"][i],
+              relief,
+            ) +
+            "</g>";
+        return s;
+      }
+      function terrain() {
+        let rock = "",
+          rim = "",
+          sense = "",
+          objects = "";
+        const stone = (x, y) => level.cells[y]?.[x] === "stone";
+        level.cells.forEach((row, y) =>
+          row.forEach((c, x) => {
+            const p = { x, y },
+              a = X(p) - 40,
+              b = Y(p) - 40;
+            const zone = level.zones.findIndex((z) => z.contains(x, y)),
+              tint = palette[zone];
+            if (c === "stone") {
+              rock += "M" + a + " " + b + "h80v80h-80Z";
+              if (!stone(x, y + 1))
+                rim += group(
+                  a,
+                  b,
+                  path("M0 0H80L46 5 10 10 0 7Z", "#edbe83") +
+                    path("M0 7L72 2 0 26Z", "#466170"),
+                );
+              if (!stone(x + 1, y))
+                rim += group(a, b, path("M80 0V80L69 78 74 32Z", "#172735"));
+              if (!stone(x - 1, y))
+                rim += group(a, b, path("M0 0L11 8 0 74Z", "#5d7580"));
+              if ((x + 3 * y) % 4 === 0)
+                rim += group(
+                  a,
+                  b,
+                  path("M0 67L80 28 32 58Z", "#627987", 'opacity=".44"'),
+                );
+            }
+            if (c === "void")
+              objects += group(
+                a,
+                b,
+                path("M0 80L11 20 22 68 40 7 55 65 70 14 80 80Z", "#904536") +
+                  stroke("M0 76Q40 6 80 76", "#492b29", 9),
+              );
+            if (c === "exit") objects += portal(p);
+            if (listening) {
+              sense += group(
+                a,
+                b,
+                path("M0 0H80V80H0Z", tint, 'opacity=".125"'),
+              );
+              if ((x === 0 || !level.zones[zone].contains(x - 1, y)) && x > 0)
+                sense += stroke(
+                  "M" + a + " " + b + "v80",
+                  tint,
+                  3,
+                  'stroke-dasharray="6 5"',
+                );
+              if (y > 0 && !level.zones[zone].contains(x, y - 1))
+                sense += stroke(
+                  "M" + a + " " + (b + 80) + "h80",
+                  tint,
+                  3,
+                  'stroke-dasharray="6 5"',
+                );
+              if (c === "stone" && (x + y) % 3 === 0)
+                sense += group(
+                  a,
+                  b,
+                  stroke(
+                    "M6 52Q36 46 47 30L72 24M47 30L49 16",
+                    tint,
+                    2,
+                    'opacity=".42"',
+                  ),
+                );
+            }
+          }),
+        );
+        for (const [i, z] of level.zones.entries()) {
+          const cells = [];
+          level.cells.forEach((row, y) =>
+            row.forEach((c, x) => {
+              if (c === "stone" && z.contains(x, y)) cells.push({ x, y });
+            }),
+          );
+          const p = cells.sort((a, b) => a.x - b.x || b.y - a.y)[0];
+          if (p && listening)
+            sense += group(
+              X(p),
+              Y(p),
+              circle(0, 0, 22, "#132735") + label(0, 7, symbols[i], palette[i]),
+            );
+        }
+        for (const p of level.plates) {
+          const active = isPlateActive(level, state, p.id);
+          objects += group(
+            X(p.pos),
+            Y(p.pos),
+            path("M-33 36L-25 22H25L33 36Z", "#bd814a") +
+              path("M-33 30L-24 18H24L33 30Z", "#ffe4a4") +
+              path(
+                "M0 1L14 15 0 28 -14 15Z",
+                active ? "#61fbd6" : "#724926",
+                'stroke="#ffdd93" stroke-width="3"',
+              ) +
+              label(
+                0,
+                -3,
+                p.type === "held" ? "Maintien" : "Verrou",
+                "#ffd089",
+                14,
+              ),
+          );
+        }
+        return [path(rock, "url(#rock)", relief) + rim + objects, sense];
+      }
+      function portal(p) {
+        const open = level.doors.every((d) => isDoorOpen(level, state, d.id));
+        let door =
+          path("M-38 40V-31L0 -46 38 -31V40Z", "#cb8951") +
+          path("M-32 40V-29L0 -39 32 -29V40Z", "#f7d39b") +
+          path("M-25 40V-23L0 -32 25 -23V40Z", open ? "#fff2bd" : "#172e37");
+        for (const s of [-1, 1])
+          door +=
+            `<g transform="scale(${s} 1)">` +
+            stroke(
+              "M4 39V-24M4 22Q18 16 19 3M4 3Q15 -6 14 -15",
+              open ? "#c98b47" : "#eec07d",
+              2.5,
+            ) +
+            "</g>";
+        return group(
+          X(p),
+          Y(p),
+          "<g " +
+            relief +
+            ">" +
+            door +
+            path(
+              "M0 -47L10 -37 0 -27 -10 -37Z",
+              open ? "#26a9a6" : "#774329",
+              'stroke="#ffe1a4" stroke-width="2"',
+            ) +
+            "</g>",
+        );
+      }
+      function bruine() {
+        const p = state.creaturePos;
+        const legs = listening
+          ? "M-10 -22L-22 -6H0L6 -20 18 -19 20 0H29L26 -27 1 -30Z"
+          : "M-9 -31L-6 0H3L-2 -4 0 -27 7 -4 7 0H17L12 -4 9 -30Z";
+        const tilt = listening ? "translate(2 13) rotate(15 0 -30)" : "";
+        return group(
+          X(p),
+          Y(p) + 39,
+          `<g transform="scale(${state.facing} 1)" ${relief}>` +
+            path(legs, "#c47b52") +
+            `<g transform="${tilt}">` +
+            path(
+              "M-3 -66Q-18 -47 -24 -39T-34 -21Q-24 -22 -13 -40L0 -59Z",
+              "#17283d",
+            ) +
+            path(
+              "M-7 -56L6 -57 10 -38 14 -23 -14 -14 -8 -27 -19 -22 -9 -40Z",
+              "#ba3e22",
+            ) +
+            path("M-7 -53L-1 -40 -16 -22 9 -35 4 -52Z", "#ed6a37") +
+            path("M-4 -72L9 -72 13 -64 9 -64 8 -59 0 -59 -4 -55Z", "#e1a579") +
+            path(
+              "M-7 -58Q-17 -80 5 -78L10 -72 3 -71 -5 -63 -17 -68Z",
+              "#162942",
+            ) +
+            stroke("M6 -67h2", "#292430", 1.3) +
+            path(
+              "M7 -56Q-6 -64 -24 -53T-71 -53Q-48 -40 -22 -48T6 -53M-5 -56Q-36 -56 -41 -43T-83 -32Q-54 -29 -39 -38T-5 -56",
+              "#efaa2c",
+            ) +
+            stroke(
+              listening ? "M4 -50L17 -36 29 -24" : "M4 -50L8 -39 10 -32",
+              "#d8976b",
+              4,
+            ) +
+            circle(-10, -34, 6, "#e6a341") +
+            "</g></g>",
+        );
+      }
+      function plants() {
+        let stems = "",
+          marks = "",
+          focus = "";
+        for (const root of level.roots) {
+          const n = state.rootLengths[root.id] || 0;
+          const nodes = [root.seedPos, ...root.path];
+          const from = root.seedPos,
+            live = isGraftFed(level, state, root);
+          const memory = mode() === "C" && seen && !listening;
+          if (listening || memory) {
+            for (let i = 1; i < nodes.length; i++) {
+              const p = nodes[i],
+                zone = level.zones.findIndex((z) => z.contains(p.x, p.y));
+              const d = "M" + pos(nodes[i - 1]) + " L" + pos(p);
+              marks += stroke(
+                d,
+                listening ? palette[zone] : "#95663e",
+                listening ? 4 : 2,
+                listening
+                  ? 'stroke-dasharray="4 10"'
+                  : 'opacity=".44" stroke-dasharray="2 6"',
+              );
+              if (listening) marks += circle(X(p), Y(p), 5, palette[zone]);
+            }
+            if (listening)
+              marks += group(
+                X(from),
+                Y(from),
+                (root.isGraft
+                  ? path(
+                      "M0 -20L20 0 0 20 -20 0Z",
+                      "#572e50",
+                      'stroke="#ffb9ce" stroke-width="3"',
+                    )
+                  : circle(
+                      0,
+                      0,
+                      17,
+                      "#122733",
+                      'stroke="#94eed4" stroke-width="3"',
+                    )) + label(0, 6, root.id, "#fff6df"),
+              );
+          }
+          for (let i = 1; i <= n; i++) {
+            const a = nodes[i - 1],
+              b = nodes[i],
+              angle = (Math.atan2(Y(b) - Y(a), X(b) - X(a)) * 180) / Math.PI;
+            const leaf =
+              path("M0 0Q13 -28 47 -21Q24 -16 0 0", "#778032") +
+              path("M0 0Q20 -18 47 -21Q32 -4 0 0", "#a4a34b");
+            stems += group(
+              X(a),
+              Y(a),
+              `<g transform="rotate(${angle})" ${relief}>` +
+                stroke("M0 0Q20 -10 40 0T80 0", "#3d5022", 11) +
+                stroke("M0 -3Q20 -13 40 -3T80 -3", "#b7a854", 3) +
+                '<g transform="translate(7 -4)">' +
+                leaf +
+                '</g><g transform="translate(32 -2) scale(.9 -1)">' +
+                leaf +
+                "</g></g>",
+            );
+          }
+          if (root.isGraft && live)
+            stems += group(
+              X(from),
+              Y(from),
+              path(
+                "M0 4Q-23 -5 0 -24Q18 -9 0 4",
+                "#b27660",
+                'stroke="#f6d096" stroke-width="3"',
+              ),
+            );
+          if (!listening && targetIds().includes(root.id)) {
+            const chosen = root.id === target,
+              p = getRootCommandPoint(level, state, root.id);
+            focus += group(
+              X(p),
+              Y(p),
+              stroke(
+                "M-20 -8L-11 -17M-19 7L-10 15M20 -8L11 -17M19 7L10 15",
+                chosen ? "#ffe091" : "#f9deb0",
+                chosen ? 4 : 2,
+                'opacity="' + (chosen ? 1 : 0.52) + '"',
+              ) +
+                (chosen
+                  ? circle(
+                      0,
+                      0,
+                      6,
+                      "#64e1dc",
+                      'stroke="#163440" stroke-width="2"',
+                    )
+                  : ""),
+            );
+          }
+        }
+        return [stems, marks, focus];
+      }
+      function draw(info = "") {
+        const w = level.width * 80,
+          h = level.height * 80,
+          p = state.creaturePos,
+          won = isGoalReached(level, state);
+        const [land, veins] = terrain(),
+          [stems, marks, focus] = plants();
+        const board = el("board");
+        board.setAttribute("viewBox", "0 0 " + w + " " + h);
+        el("stage").classList.toggle("night", listening);
+        board.innerHTML =
+          defs +
+          '<g id="scene">' +
+          sky(w, h) +
+          land +
+          stems +
+          `<rect width="100%" height="100%" filter="url(#paper)" opacity=".24" style="mix-blend-mode:multiply"/>` +
+          '</g><g id="sense">' +
+          veins +
+          marks +
+          (listening
+            ? circle(
+                X(p),
+                Y(p),
+                w,
+                "none",
+                'stroke="#b5fced" stroke-width="5" class="wave"',
+              )
+            : "") +
+          "</g>" +
+          bruine() +
+          focus;
+        const water = getWaterStatus(level, state);
+        el("water").innerHTML = listening
+          ? level.zones
+              .map(
+                (z, i) =>
+                  `<span style="color:${palette[i]}">${symbols[i]} · ${water[z.id].remainingDrops}/${water[z.id].maxDrops} gouttes</span>`,
+              )
+              .join("")
+          : "";
+        el("title").textContent =
+          String(level.index).padStart(2, "0") + " · " + level.title;
+        el("listen").innerHTML =
+          (listening ? "Revenir" : "Écouter") + " <kbd>E</kbd>";
+        el("limit").textContent =
+          mode() === "A"
+            ? "∞ · " + spent + " utilisée" + (spent === 1 ? "" : "s")
+            : "✦ ".repeat(5 - spent) + (5 - spent) + "/5";
+        el("hint").textContent =
+          {
+            A: "Écoute libre",
+            B: "Les tracés disparaissent au retour.",
+            C: "Les trajets observés restent gravés.",
+          }[mode()] +
+          " · " +
+          steps +
+          " actions";
+        el("msg").textContent =
+          info ||
+          (listening
+            ? "Écoute · E pour revenir au paysage. Les pointillés indiquent les chemins possibles."
+            : target
+              ? "Cible " +
+                target +
+                " à portée · ↑ pour faire pousser" +
+                (targetIds().length > 1 ? " · T pour changer" : "")
+              : "Approche-toi d’un appel pour faire pousser une plante.");
+        el("end").hidden = !won;
+        el("score").textContent = steps + " actions · " + spent + " écoute(s)";
+        document.querySelectorAll("[data-do]").forEach((b) => {
+          let a = b.dataset.do;
+          b.disabled =
+            a === "reset"
+              ? false
+              : won ||
+                (a === "listen"
+                  ? !listening && mode() !== "A" && spent === 5
+                  : listening ||
+                    (a === "target" && targetIds().length < 2) ||
+                    (a === "undo" && !historyStack.length) ||
+                    (["grow", "retract"].includes(a) && !target));
+        });
+        document
+          .querySelectorAll("nav button")
+          .forEach((b) =>
+            b.setAttribute(
+              "aria-pressed",
+              String(+b.textContent === level.index),
+            ),
+          );
+      }
+      function start(l) {
+        level = l;
+        state = createInitialState(l);
+        historyStack = [];
+        listening = false;
+        seen = false;
+        spent = steps = 0;
+        target = pickPreferredTarget(level, state, "halo", null);
+        draw();
+      }
+      function pulse(hz) {
+        if (!sound) return;
+        const o = context.createOscillator(),
+          g = context.createGain(),
+          t = context.currentTime;
+        o.frequency.setValueAtTime(hz, t);
+        o.frequency.exponentialRampToValueAtTime(hz * 1.45, t + 0.14);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.052, t + 0.026);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+        o.connect(g).connect(context.destination);
+        o.start();
+        o.stop(t + 0.56);
+      }
+      function act(a) {
+        if (a === "reset") return start(level);
+        if (isGoalReached(level, state)) return;
+        if (a === "listen") {
+          if (!listening) {
+            if (mode() !== "A" && spent >= 5)
+              return draw(
+                "Plus d’écoute. Le ciblage local reste disponible. R pour recommencer.",
+              );
+            spent++;
+            seen = true;
+          }
+          listening = !listening;
+          pulse(listening ? 370 : 220);
+          return draw();
+        }
+        if (listening) return;
+        if (a === "target") {
+          const ids = targetIds();
+          target = ids[(ids.indexOf(target) + 1) % ids.length] || null;
+          return draw();
+        }
+        let info = "";
+        if (a === "undo") {
+          if (!historyStack.length) return;
+          ({ state, target } = historyStack.pop());
+          steps--;
+        } else {
+          let result;
+          if (a === "left" || a === "right") {
+            result = moveCreature(level, state, a === "left" ? -1 : 1);
+            if (result.fellToVoid) info = "Chute · retour au dernier appui.";
+            else if (!result.moved) return draw("Passage bloqué.");
+          } else {
+            if (!target) return draw("Aucun appel à portée.");
+            result = (a === "grow" ? growRoot : retractRoot)(
+              level,
+              state,
+              target,
+              "halo",
+            );
+            const status = result.outcome.status;
+            if (status !== "ok")
+              return draw(
+                {
+                  dry: "Réserve épuisée. Rétracte un segment.",
+                  blocked: "Chemin bloqué.",
+                  max: "Pousse complète.",
+                  min: "La plante est déjà repliée.",
+                }[status] || "Hors de portée.",
+              );
+            pulse(a === "grow" ? 510 : 290);
+          }
+          historyStack.push({ state, target });
+          state = result.state;
+          steps++;
+        }
+        target = pickPreferredTarget(level, state, "halo", target);
+        draw(info);
+      }
+      for (const l of rooms) {
+        const b = document.createElement("button");
+        b.textContent = l.index;
+        b.title = l.title;
+        b.onclick = () => start(l);
+        document.querySelector("nav").append(b);
+      }
+      el("mode").onchange = () => {
+        el("mode").blur();
+        start(level);
+      };
+      el("help").onclick = () => el("guide").showModal();
+      el("sound").onclick = () => {
+        context ??= new AudioContext();
+        context.resume();
+        sound = !sound;
+        el("sound").textContent = sound ? "Son activé" : "Son coupé";
+        pulse(396);
+      };
+      el("again").onclick = () => start(level);
+      el("next").onclick = () =>
+        start(rooms[(rooms.indexOf(level) + 1) % rooms.length]);
+      document
+        .querySelectorAll("[data-do]")
+        .forEach((b) => (b.onclick = () => act(b.dataset.do)));
+      el("board").onclick = (ev) => {
+        if (listening || isGoalReached(level, state)) return;
+        const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(
+          el("board").getScreenCTM().inverse(),
+        );
+        const id = targetIds().find((id) => {
+          const at = getRootCommandPoint(level, state, id);
+          return Math.hypot(X(at) - p.x, Y(at) - p.y) < 39;
+        });
+        if (id) {
+          target = id;
+          draw();
+        }
+      };
+      document.addEventListener("keydown", (ev) => {
+        if (el("guide").open || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+        if (
+          ev.target === el("mode") &&
+          ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(ev.key)
+        )
+          return;
+        if (ev.key === "Escape" && listening) return act("listen");
+        const a = {
+          arrowleft: "left",
+          arrowright: "right",
+          arrowup: "grow",
+          arrowdown: "retract",
+          e: "listen",
+          t: "target",
+          z: "undo",
+          r: "reset",
+        }[ev.key.toLowerCase()];
+        if (!a) return;
+        ev.preventDefault();
+        if (!ev.repeat || a === "left" || a === "right") act(a);
+      });
+      start(rooms[0]);
+    }
+  </script>
+</html>
