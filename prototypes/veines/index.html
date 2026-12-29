@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Racines · Les deux veines</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #112329;
+      color: #ffebcb;
+      font: 16px system-ui;
+    }
+    main {
+      width: min(1100px, 96%);
+      margin: 3vh auto;
+    }
+    header,
+    section,
+    footer,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    small {
+      color: #f1bd74;
+      letter-spacing: 0.23em;
+      font-size: 11px;
+    }
+    h1 {
+      font: normal clamp(26px, 4vw, 39px) Georgia;
+      margin: 5px 0;
+    }
+    button {
+      color: inherit;
+      border: 1px solid #516466;
+      border-radius: 9px;
+      padding: 12px 16px;
+      background: #20363a;
+      cursor: pointer;
+      font: inherit;
+    }
+    button:hover {
+      border-color: #ffe0ac;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    button[aria-pressed="true"],
+    #grow {
+      background: #a7e2d3;
+      color: #102c2d;
+    }
+    #hear {
+      color: #f4c37e;
+    }
+    #hear[aria-pressed="true"] {
+      background: #f4c37e;
+      color: #172c30;
+    }
+    nav button {
+      font-size: 14px;
+      padding: 9px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      border-radius: 14px;
+      background: #fbe0bf;
+      margin: 18px 0;
+    }
+    section {
+      justify-content: center;
+    }
+    p {
+      text-align: center;
+      color: #d3e2da;
+      min-height: 1.5em;
+    }
+    footer {
+      font-size: 13px;
+      border-top: 1px solid #375054;
+      padding: 14px 0;
+      color: #bad0ce;
+    }
+    footer button {
+      padding: 7px 10px;
+    }
+    #fog,
+    #seam,
+    #dark,
+    .mineral {
+      transition: opacity 0.35s;
+    }
+    #land[data-style="0"] #fog,
+    #land[data-style="0"] #seam,
+    #land[data-style="1"] #seam,
+    #land[data-style="2"] #fog {
+      opacity: 0;
+    }
+    #land[data-style="1"] #fog {
+      opacity: 0.48;
+    }
+    #seam {
+      opacity: 0.62;
+    }
+    #dark {
+      opacity: 0;
+    }
+    .on #dark {
+      opacity: 0.65;
+    }
+    .dry .mineral {
+      opacity: 0.1;
+    }
+    .on .mineral {
+      stroke-width: 5;
+    }
+    .on .dry .mineral {
+      opacity: 0.25;
+    }
+    .cut {
+      filter: url(#shadow);
+    }
+    .hud {
+      font: 20px system-ui;
+      letter-spacing: 2px;
+      fill: #ffefd5;
+    }
+    @media (max-width: 680px) {
+      main {
+        margin: 12px auto;
+      }
+      button,
+      nav button {
+        padding: 10px;
+        font-size: 13px;
+      }
+      section,
+      nav {
+        gap: 5px;
+      }
+      p {
+        font-size: 14px;
+      }
+      svg {
+        margin: 10px 0;
+      }
+      .hud {
+        font-size: 23px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>RACINES　/　ÉTUDE 31</small>
+        <h1>Les deux veines</h1>
+      </div>
+      <nav aria-label="Frontière dans le vide">
+        <button>Roche seule</button><button>Brume</button
+        ><button>Découpe</button>
+      </nav>
+    </header>
+    <svg
+      id="land"
+      viewBox="0 0 1200 540"
+      role="img"
+      aria-label="Bruine sur la falaise de droite. Une liane peut rejoindre la rive de gauche."
+    >
+      <defs>
+        <filter id="paper">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency=".46"
+            numOctaves="4"
+            stitchTiles="stitch"
+          />
+        </filter>
+        <filter id="shadow" x="-35%" y="-40%" width="180%" height="200%">
+          <feDropShadow
+            dx="2"
+            dy="7"
+            stdDeviation="5"
+            flood-color="#280f06"
+            flood-opacity=".38"
+          />
+        </filter>
+        <linearGradient id="haze">
+          <stop stop-color="#317e84" />
+          <stop offset=".48" stop-color="#71c8bc" />
+          <stop offset=".52" stop-color="#f6bb65" />
+          <stop offset="1" stop-color="#c57034" />
+        </linearGradient>
+        <linearGradient id="sky" x2="0" y2="1">
+          <stop stop-color="#f5d4ab" />
+          <stop offset=".6" stop-color="#ffefda" />
+          <stop offset="1" stop-color="#db9965" />
+        </linearGradient>
+        <clipPath id="wave">
+          <circle id="radius" cx="958" cy="291" r="0" />
+        </clipPath>
+        <path id="drop" d="M0 -13Q-19 10 0 12Q19 10 0 -13" stroke-width="2" />
+        <path
+          id="limit"
+          d="M590 -5L607 96 597 150 602 184 590 264 602 318 593 377 614 460 596 551"
+        />
+        <g id="leaf">
+          <path fill="#66702e" d="M0 0Q24 -38 78 -34Q54 -7 0 0" />
+          <path fill="#a1a34a" d="M0 0Q24 -38 78 -34Q35 -27 0 0" />
+        </g>
+      </defs>
+      <path fill="url(#sky)" d="M0 0H1200V540H0Z" />
+      <circle class="cut" cx="442" cy="123" r="74" fill="#f4ad79" />
+      <g class="cut" stroke="#ffe6c6" stroke-width="2">
+        <path
+          fill="#e8be97"
+          d="M0 238L218 161 280 185 294 147 309 137 352 207 495 243 708 156 727 120 740 119 747 147 777 144 784 102 838 91 855 157 1030 228 1210 160V550H0Z"
+        />
+        <path
+          fill="#f2d3ac"
+          d="M0 292Q209 170 396 235T792 225T1200 198V550H0Z"
+        />
+        <path
+          fill="#ce9668"
+          d="M0 304Q210 232 529 340L960 213 1200 301V550H0Z"
+        />
+        <path
+          fill="#edbc8e"
+          d="M0 510L144 402Q338 280 538 356T888 295L1200 460V550H0Z"
+        />
+        <path
+          fill="#b67552"
+          d="M0 540L235 386 442 465 830 356 1200 510V560H0Z"
+        />
+      </g>
+      <path id="fog" fill="url(#haze)" d="M0 0H1200V540H0Z" />
+      <g id="seam">
+        <path
+          d="M590 -5L607 96 597 150 602 184 590 264 602 318 593 377 614 460 596 551H1200V-5Z"
+          fill="#bb672c"
+          opacity=".19"
+        />
+        <use
+          href="#limit"
+          stroke="#fff6dd"
+          fill="none"
+          stroke-width="3"
+          class="cut"
+        />
+      </g>
+      <g id="dark"><rect width="1200" height="540" fill="#102431" /></g>
+      <g id="banks"></g>
+      <g id="echo" clip-path="url(#wave)">
+        <rect width="1200" height="540" fill="url(#haze)" opacity=".23" />
+        <use href="#limit" stroke="#fff8cd" stroke-width="3" fill="none" />
+        <path
+          id="future"
+          fill="none"
+          stroke="#fff8d5"
+          stroke-width="4"
+          stroke-dasharray="3 12"
+          stroke-linecap="round"
+        />
+        <g id="dots"></g>
+        <circle cx="861" cy="300" r="13" fill="#f7bf66" stroke="#fff" />
+        <circle
+          id="ring"
+          cx="958"
+          cy="291"
+          r="0"
+          fill="none"
+          stroke="#fff5da"
+          stroke-width="6"
+        />
+      </g>
+      <g id="memory"></g>
+      <g id="vine" class="cut"></g>
+      <g transform="translate(963 302) scale(-1.45 1.45)" class="cut">
+        <path
+          fill="#aa6038"
+          d="M-7 -35L-4 0H4L0 -4 1 -29 9 -2 17 0 12 -4 9 -37Z"
+        />
+        <g id="body">
+          <path
+            fill="#142536"
+            d="M-4 -81Q-22 -64 -24 -48T-39 -22Q-24 -26 -19 -46L0 -76"
+          />
+          <path
+            fill="#a4361b"
+            d="M-6 -69L6 -68 9 -47 13 -19 -13 -11 -6 -29 -24 -18 -9 -46Z"
+          />
+          <path fill="#dc5629" d="M-6 -66L0 -45 -22 -22 10 -42 3 -65Z" />
+          <path
+            fill="#e2a070"
+            d="M-6 -87L8 -87 13 -79 10 -79 8 -72 2 -72 1 -66 -5 -68Z"
+          />
+          <path
+            fill="#15283e"
+            d="M-9 -72Q-16 -95 4 -92L10 -87 3 -86 -4 -77 -20 -82Z"
+          />
+          <path stroke="#252338" d="M6 -81h2" />
+          <path
+            fill="#d88c26"
+            d="M8 -68Q-3 -76 -26 -65T-99 -70Q-59 -53 -29 -60T8 -65"
+          />
+          <path
+            fill="#f6af35"
+            d="M6 -67Q-18 -73 -39 -54T-117 -42Q-64 -31 -39 -46T6 -67"
+          />
+          <path
+            id="arm"
+            fill="none"
+            stroke="#bd7046"
+            stroke-width="4"
+            stroke-linecap="round"
+            d="M5 -61L9 -44 12 -32"
+          />
+          <ellipse cx="-10" cy="-42" rx="7" ry="9" fill="#d68d2d" />
+        </g>
+      </g>
+      <rect
+        width="100%"
+        height="100%"
+        filter="url(#paper)"
+        opacity=".34"
+        style="mix-blend-mode: multiply"
+        pointer-events="none"
+      />
+      <g id="particles"></g>
+      <g id="hud"></g>
+    </svg>
+    <section>
+      <button id="hear"></button><button id="grow">↑ Pousser</button
+      ><button id="back">↓ Rétracter</button
+      ><button id="reset" aria-label="Recommencer">↻ Recommencer</button>
+    </section>
+    <p id="msg" role="status"></p>
+    <footer>
+      <span>La Dernière Gorgée · Plante S · Extrait du tableau 31</span
+      ><button id="sound" aria-pressed="false">Son coupé</button>
+    </footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      buttons = [...document.querySelectorAll("nav button")],
+      colors = ["#87e5d9", "#ffc67c"],
+      names = ["Ardoise", "Ocre"],
+      reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const path =
+      "M860 300C815 274 777 313 730 300S652 277 600 300S519 313 470 300S382 284 340 300";
+    $("future").setAttribute("d", path);
+    const point = (t) =>
+      $("future").getPointAtLength(
+        $("future").getTotalLength() * Math.max(0, Math.min(1, t / 4)),
+      );
+    for (let i = 0; i < 2; i++) {
+      const [a, b, c] = i
+        ? ["#764737", "#955c3a", "#493336"]
+        : ["#233f48", "#34565b", "#142b34"];
+      $("banks").innerHTML +=
+        `<g id="bank${i}" transform="${i ? "translate(1200 0) scale(-1 1)" : ""}">
+<g class="cut"><path fill="${c}" d="M-10 298L340 299 287 381 331 417 267 505 416 493 342 560H-10Z"/>
+<path fill="${b}" d="M-10 310L340 300 220 372 88 391 -10 450Z"/>
+<path fill="${a}" d="M-10 299L340 300 138 330 -10 406ZM-10 466L156 387 300 373 241 444 109 473 -10 543ZM-10 550L198 467 342 417 274 509 110 556Z"/>
+<path fill="#f3bc78" d="M0 291L94 297 202 288 269 297 340 298 233 306 135 304 0 316ZM-10 464L104 403 238 382 125 413ZM103 522L335 422 266 464Z"/>
+<path fill="${b}" d="M95 551L278 486 327 486 388 466 295 548Z"/>
+</g><g class="mineral" stroke="${colors[i]}" stroke-width="3" fill="none"><path d="M-5 526L82 473 111 437 195 409 212 377 302 326 334 301M111 437L157 391 166 350 196 313M80 474L201 451 244 414M191 451L249 470 272 463"/>
+<path d="${i ? "M157 391l-14 -13 14 -13 14 13Z M212 377l-13 -13 13 -13 13 13Z" : "M157 391q-30 -14 -14 -29q16 1 14 29M212 377q-24 -16 -7 -29q16 12 7 29"}" fill="${colors[i]}"/></g></g>`;
+      const p = point(i + 0.5),
+        q = point(i + 2.5);
+      for (const a of [p, q])
+        $("dots").innerHTML +=
+          '<circle cx="' +
+          a.x +
+          '" cy="' +
+          a.y +
+          '" r="8" fill="' +
+          colors[+(a.x > 600)] +
+          '" stroke="#fff"/>';
+    }
+    function choose(i) {
+      $("land").dataset.style = i;
+      buttons.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+    }
+    buttons.forEach((b, i) => (b.onclick = () => choose(i)));
+    choose(2);
+    let n = 0,
+      known = 0,
+      spent = 0,
+      hearing = false,
+      busy = false,
+      token = 0,
+      ctx,
+      sound = false;
+    function tone(f) {
+      if (!sound) return;
+      let o = ctx.createOscillator(),
+        g = ctx.createGain(),
+        t = ctx.currentTime;
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * 1.6, t + 0.32);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(0.07, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.64);
+      o.connect(g).connect(ctx.destination);
+      o.start();
+      o.stop(t + 0.66);
+    }
+    $("sound").onclick = () => {
+      ctx ??= new AudioContext();
+      ctx.resume();
+      sound = !sound;
+      $("sound").setAttribute("aria-pressed", sound);
+      $("sound").textContent = sound ? "Son activé" : "Son coupé";
+      tone(420);
+    };
+    function controls(msg) {
+      $("msg").textContent = msg;
+      $("grow").disabled = busy || hearing || n === 4;
+      $("back").disabled = busy || hearing || !n;
+      $("hear").disabled = busy || (!hearing && spent === 5);
+      $("hear").textContent = hearing
+        ? "E · Revenir"
+        : "E · Écouter   " + (5 - spent) + "/5";
+      $("hear").setAttribute("aria-pressed", hearing);
+      $("arm").setAttribute(
+        "d",
+        busy || hearing ? "M5 -61L18 -49 38 -53" : "M5 -61L9 -44 12 -32",
+      );
+      $("hud").innerHTML = "";
+      for (let i = 0; i < 2; i++) {
+        let count = 3 - (i ? Math.min(2, n) : Math.max(0, n - 2));
+        $("hud").innerHTML +=
+          `<g transform="translate(${i ? 914 : 25} 24)"><rect width="261" height="58" rx="12" fill="#142c31" opacity=".93"/><text x="18" y="36" class="hud">${names[i]}</text>${[0, 1, 2].map((j) => '<use href="#drop" x="' + (154 + j * 38) + '" y="29" fill="' + (j < count ? colors[i] : "none") + '" stroke="' + colors[i] + '"/>').join("")}</g>`;
+        $("bank" + i).classList.toggle("dry", !count);
+      }
+    }
+    function paint(v) {
+      const portion = (k) =>
+        'pathLength="4" stroke-dasharray="' +
+        k +
+        ' 5" d="' +
+        path +
+        '" fill="none" stroke-linecap="round"';
+      $("memory").innerHTML = known
+        ? "<path " +
+          portion(known) +
+          ' stroke="#704832" stroke-width="3" opacity=".58"/>'
+        : "";
+      let html =
+        v > 0
+          ? "<path " +
+            portion(v) +
+            ' stroke="#48431f" stroke-width="13"/><path ' +
+            portion(v) +
+            ' stroke="#9e9a46" stroke-width="6"/>'
+          : "";
+      for (let i = 0; i < 16; i++) {
+        const t = 0.05 + i * 0.245;
+        if (t >= v) break;
+        let p = point(t),
+          s = Math.min(1, (v - t) * 4) * (0.63 + 0.18 * (i % 3));
+        html += `<use href="#leaf" transform="translate(${p.x} ${p.y}) rotate(${(i % 3) * 15 - 15}) scale(${-s} ${i % 2 ? s : -s})"/>`;
+      }
+      $("vine").innerHTML = html;
+    }
+    function animate(ms, frame, done) {
+      let start = performance.now(),
+        id = ++token;
+      function tick(now) {
+        if (id !== token) return;
+        let t = reduce
+          ? 1
+          : Math.min(1, Math.max(0, (now - start) / ms));
+        frame(t);
+        if (t < 1) requestAnimationFrame(tick);
+        else done();
+      }
+      requestAnimationFrame(tick);
+    }
+    function listen() {
+      if ($("hear").disabled) return;
+      hearing = !hearing;
+      $("land").classList.toggle("on", hearing);
+      if (!hearing) {
+        token++;
+        $("radius").setAttribute("r", 0);
+        controls("Les trajets révélés par l’Écoute s’effacent.");
+        return;
+      }
+      spent++;
+      tone(230);
+      controls(
+        "Les quatre points indiquent où la plante puisera son eau. Appuie sur E pour revenir.",
+      );
+      animate(
+        1250,
+        (t) => {
+          for (let id of ["radius", "ring"]) $(id).setAttribute("r", 1060 * t);
+        },
+        () => {},
+      );
+    }
+    // Salle 31, plante S. Les cases x = 8, 7, 6, 5 consomment une goutte chacune.
+    function step(dir) {
+      if ($(dir > 0 ? "grow" : "back").disabled) return;
+      const k = dir > 0 ? n : n - 1,
+        zone = +(8 - k >= 7),
+        p = point(k + 0.5);
+      busy = true;
+      tone(320 + zone * 110);
+      controls(
+        names[zone] +
+          (dir > 0
+            ? " · L’humidité se rassemble."
+            : " · L’eau retourne à la roche."),
+      );
+      animate(
+        900,
+        (t) => {
+          let u = dir > 0 ? t : 1 - t,
+            progress = Math.max(0, (u - 0.42) / 0.58);
+          paint(k + progress);
+          let f = Math.min(1, u / 0.52);
+          $("particles").innerHTML = Array.from({ length: 18 }, (_, i) => {
+            let a = i * 2.4,
+              r = (1 - f) * (62 + i * 5),
+              x = p.x + Math.cos(a) * r * 0.44,
+              y = p.y + Math.sin(a) * r;
+            return (
+              '<circle cx="' +
+              x +
+              '" cy="' +
+              y +
+              '" r="' +
+              (2 + (i % 4)) +
+              '" fill="' +
+              colors[zone] +
+              '" stroke="#574634" stroke-width=".6" opacity="' +
+              Math.sin(Math.PI * f) +
+              '"/>'
+            );
+          }).join("");
+        },
+        () => {
+          n += dir;
+          known = Math.max(known, n);
+          busy = false;
+          paint(n);
+          $("particles").innerHTML = "";
+          controls(
+            names[zone] +
+              (dir > 0 ? " · Une goutte utilisée." : " · Une goutte rendue.") +
+              (n === 4
+                ? " Le pont est complet."
+                : n === 2 && dir > 0
+                  ? " Quelle réserve alimentera la prochaine pousse ?"
+                  : ""),
+          );
+        },
+      );
+    }
+    function reset() {
+      token++;
+      n = known = spent = 0;
+      busy = hearing = false;
+      $("radius").setAttribute("r", 0);
+      $("land").classList.remove("on");
+      $("particles").innerHTML = "";
+      paint(0);
+      controls(
+        "Fais pousser le pont depuis la rive droite. Observe les gouttes à chaque étape.",
+      );
+    }
+    $("grow").onclick = () => step(1);
+    $("back").onclick = () => step(-1);
+    $("reset").onclick = reset;
+    $("hear").onclick = listen;
+    document.addEventListener("keydown", (e) => {
+      if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+      const fn = {
+        arrowup: () => step(1),
+        arrowdown: () => step(-1),
+        r: reset,
+        e: listen,
+        escape: () => hearing && listen(),
+      }[e.key.toLowerCase()];
+      if (fn) {
+        e.preventDefault();
+        fn();
+      }
+    });
+    reset();
+  </script>
+</html>
